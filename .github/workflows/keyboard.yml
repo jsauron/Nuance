@@ -5,7 +5,7 @@ permissions:
 jobs:
   keyboard:
     runs-on: macos-26
-    timeout-minutes: 12
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v6
         with:

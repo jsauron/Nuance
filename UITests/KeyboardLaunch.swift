@@ -37,8 +37,19 @@ final class KeyboardLaunch: XCTestCase {
         else { visit("Nuance") }
         let azerty = settings.switches.matching(NSPredicate(format: "label CONTAINS[c] 'AZERTY'")).firstMatch
         if azerty.waitForExistence(timeout: 3) {
-            if azerty.value as? String != "1" { azerty.tap() }
-            settings.buttons["Done"].tap()
+            let qwerty = settings.switches.matching(NSPredicate(format: "label CONTAINS[c] 'QWERTY'")).firstMatch
+            for toggle in [azerty, qwerty] {
+                XCTAssertTrue(toggle.waitForExistence(timeout: 3))
+                if toggle.value as? String != "1" {
+                    toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+                }
+                let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)
+                XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed)
+            }
+            let done = settings.buttons["Done"].firstMatch
+            XCTAssertTrue(done.isEnabled)
+            done.tap()
+            XCTAssertTrue(azerty.waitForNonExistence(timeout: 6))
         }
         XCTAssertTrue(add.waitForExistence(timeout: 6))
         XCTAssertTrue(settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Nuance'")).firstMatch.waitForExistence(timeout: 4))
