@@ -1,0 +1,13 @@
+.DS_Store
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.env
+
+*.p8
+*.p12
+*.mobileprovision
+.env.*
+
+build/
+Aura-unsigned.zip

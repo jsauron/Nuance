@@ -1,0 +1,25 @@
+name: iOS
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Swift offline checks
+        run: Scripts/check.sh
+      - name: Compile app and embedded keyboard for iPhone
+        run: |
+          xcodebuild -version
+          xcodebuild -quiet -project Aura.xcodeproj -scheme Aura -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          test -f build/Build/Products/Debug-iphoneos/Aura.app/PlugIns/AuraKeyboard.appex/AuraKeyboard
+          ditto -c -k --keepParent build/Build/Products/Debug-iphoneos/Aura.app Aura-unsigned.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aura-unsigned
+          path: Aura-unsigned.zip
+          retention-days: 3

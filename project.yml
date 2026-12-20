@@ -1,0 +1,61 @@
+name: Aura
+options:
+  bundleIdPrefix: fr.jeannesauron.auraprivee
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  Aura:
+    type: application
+    platform: iOS
+    sources: [App, Core]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.auraprivee
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Aura
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+    dependencies:
+      - target: AuraKeyboard
+        embed: true
+  AuraKeyboard:
+    type: app-extension
+    platform: iOS
+    sources: [Keyboard, Core]
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Aura
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: true
+            PrefersRightToLeft: false
+            PrimaryLanguage: fr-FR
+            RequestsOpenAccess: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.auraprivee.keyboard
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+  AuraTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests, Core]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.auraprivee.tests
+schemes:
+  Aura:
+    build:
+      targets:
+        Aura: all
+        AuraTests: [test]
+    test:
+      targets: [AuraTests]
