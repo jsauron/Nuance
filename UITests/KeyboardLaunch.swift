@@ -42,7 +42,9 @@ final class KeyboardLaunch: XCTestCase {
         }
         XCTAssertTrue(add.waitForExistence(timeout: 6))
         XCTAssertTrue(settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Nuance'")).firstMatch.waitForExistence(timeout: 4))
-        app.activate()
+        print("UI_STATE", settings.debugDescription.split(separator: "\n").filter { $0.contains("Nuance") })
+        app.terminate()
+        app.launch()
         let trial = app.buttons["Essayer le clavier"]
         XCTAssertTrue(trial.waitForExistence(timeout: 5))
         trial.tap()
@@ -52,11 +54,19 @@ final class KeyboardLaunch: XCTestCase {
         let keys = app.keyboards.firstMatch
         XCTAssertTrue(keys.waitForExistence(timeout: 5))
         let review = app.buttons["Nuance"].firstMatch
-        for _ in 0..<4 {
+        for _ in 0..<6 {
             if review.waitForExistence(timeout: 2) { break }
             let globe = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'next keyboard' OR label CONTAINS[c] 'switch keyboard' OR identifier == 'NextKeyboard'")).firstMatch
-            guard globe.exists else { break }
-            globe.tap()
+            if globe.exists { globe.tap(); continue }
+            let emoji = app.buttons["Emoji"].firstMatch
+            guard emoji.waitForExistence(timeout: 2) else { break }
+            emoji.press(forDuration: 0.8)
+            let choice = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Nuance AZERTY' OR label BEGINSWITH[c] 'AZERTY'")).firstMatch
+            if choice.waitForExistence(timeout: 2), choice.isHittable {
+                choice.tap()
+            } else if emoji.isHittable {
+                emoji.tap()
+            }
         }
         if !review.waitForExistence(timeout: 5) { XCTFail(String(app.debugDescription.suffix(3500))); return }
         let first = app.buttons.matching(NSPredicate(format: "label ==[c] 'a'")).firstMatch
