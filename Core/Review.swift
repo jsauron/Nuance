@@ -5,7 +5,11 @@ struct DraftSnapshot: Equatable {
     let selected: String?
     let before: String?
     let after: String?
-    var draft: String { selected ?? ((before ?? "") + (after ?? "")) }
+    var hasSelection: Bool { selected?.isEmpty == false }
+    var draft: String {
+        if let selected, !selected.isEmpty { return selected }
+        return (before ?? "") + (after ?? "")
+    }
     // Swift String equality normalizes Unicode. Editing requires byte-for-byte identity.
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.document == rhs.document &&

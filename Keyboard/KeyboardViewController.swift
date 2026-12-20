@@ -43,7 +43,11 @@ final class KeyboardViewController: UIInputViewController {
         bar.addArrangedSubview(button("Clavier") { [weak self] in self?.showKeys() })
         bar.heightAnchor.constraint(equalToConstant: 40).isActive = true
         root.addArrangedSubview(bar)
-        status.font = .preferredFont(forTextStyle: .caption1); status.textAlignment = .center
+        status.font = .preferredFont(forTextStyle: .subheadline)
+        status.textAlignment = .center
+        status.adjustsFontSizeToFitWidth = true
+        status.minimumScaleFactor = 0.75
+        status.heightAnchor.constraint(greaterThanOrEqualToConstant: 24).isActive = true
         root.addArrangedSubview(status)
         detail.numberOfLines = 0; detail.font = .preferredFont(forTextStyle: .footnote)
         detail.translatesAutoresizingMaskIntoConstraints = false
@@ -61,6 +65,11 @@ final class KeyboardViewController: UIInputViewController {
         showKeys()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        checkDocument()
+        refreshCue()
+    }
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
         fieldChanged()
@@ -94,7 +103,13 @@ final class KeyboardViewController: UIInputViewController {
     }
     private func refreshCue() {
         let sample = snapshot.draft
-        status.text = NuanceEngine.cue(sample) == nil ? "Nuance · conseil à la demande" : "Nuance · passage à relire"
+        guard scroll.isHidden else { return }
+        let flagged = NuanceEngine.cue(sample) != nil
+        status.backgroundColor = flagged ? .systemYellow : .clear
+        status.textColor = flagged ? .black : .secondaryLabel
+        status.text = flagged ? "Passage à relire · touche ✦ Nuance" :
+            (sample.isEmpty ? "Nuance actif · écris ou sélectionne du texte" : "Touche ✦ Nuance pour analyser")
+
     }
     private func button(_ title: String, action: @escaping () -> Void) -> UIButton {
         let b = UIButton(type: .system)
@@ -139,6 +154,8 @@ final class KeyboardViewController: UIInputViewController {
     }
     private func showCard(_ message: String) {
         keys.isHidden = true; scroll.isHidden = false; apply.isHidden = true
+        status.backgroundColor = .clear
+        status.textColor = .label
         scroll.contentOffset = .zero
         detail.text = message
     }
@@ -170,7 +187,7 @@ final class KeyboardViewController: UIInputViewController {
             \(advice.rewrite.isEmpty ? "" : "Proposition : " + advice.rewrite)
 
             \(advice.source) · \(turns.count) messages importés
-            \(original.selected == nil ? "Contexte de saisie limité. Sélectionne le texte à remplacer puis relance Nuance." : "")
+            \(!original.hasSelection ? "Contexte de saisie limité. Sélectionne le texte à remplacer puis relance Nuance." : "")
             """
             if original.canReplace(self.snapshot, with: advice.rewrite) {
                 self.selectedSnapshot = original; self.rewrite = advice.rewrite

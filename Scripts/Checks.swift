@@ -19,6 +19,11 @@ import Foundation
         c.add(String(repeating:"a", count:1001), as:.me)
         check(c.turns.isEmpty, "pas de coupure")
         let example = "J'ai peur que tu aies une mauvaise image de moi, je voulais juste t'expliquer encore..."
+        let emptySelection = DraftSnapshot(document: UUID(), selected: "", before: "Tu m’en ", after: "veux ?")
+        check(NuanceEngine.cue(emptySelection.draft) != nil, "sélection vide au milieu")
+        check(!emptySelection.canReplace(emptySelection, with: "test"), "sélection vide non modifiable")
+        let selectedOnly = DraftSnapshot(document: UUID(), selected: "Merci", before: example, after: nil)
+        check(NuanceEngine.cue(selectedOnly.draft) == nil, "sélection prioritaire")
         check(NuanceEngine.cue(example) != nil, "alerte")
         check(!NuanceEngine.fallback(example).rewrite.isEmpty, "reformulation")
         for text in ["À demain à 10 h", "Tu me manques ❤️", "Je préfère ne pas venir", "J’ai besoin de temps", "Merci, à demain !"] {

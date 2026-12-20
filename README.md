@@ -16,14 +16,14 @@ Tu choisis les extraits de conversation qui éclairent ton brouillon. L’analys
 
 ## État du prototype
 
-Projet natif iOS 26+, hôte SwiftUI et clavier UIKit. Projet Xcode généré avec XcodeGen 2.49.1. Le Mac de préparation dispose de Swift 6.3.3 et des Command Line Tools. Le moteur et l’hôte compilent avec le SDK macOS. Les 34 contrôles de Scripts/check.sh passent sur Mac. La compilation iOS se fait sur GitHub Actions. Signature, XCTest, exécution du modèle dans l’extension et essais iPhone restent à valider.
+Projet natif iOS 26+, hôte SwiftUI et clavier UIKit. Projet Xcode généré avec XcodeGen 2.49.1. Le Mac de préparation dispose de Swift 6.3.3 et des Command Line Tools. Le moteur et l’hôte compilent avec le SDK macOS. Les 37 contrôles de Scripts/check.sh passent sur Mac. La compilation iOS se fait sur GitHub Actions. La signature a été validée avec le build 3 sur TestFlight interne. XCTest, exécution du modèle dans l’extension et essais iPhone restent à valider.
 
 ## Installation
 
 1. Installer Xcode avec le SDK iOS 26 ou ultérieur et terminer son premier lancement. Exécuter ./Scripts/build-ios.sh pour compiler sans signature. Pour ajouter XCTest, définir SIMULATOR_ID avec l’UUID d’un simulateur iOS 26 installé.
 2. Ouvrir Nuance.xcodeproj. Pour Nuance et NuanceKeyboard, choisir la même équipe dans Signing & Capabilities. Les identifiants proposés sont fr.jeannesauron.nuance et son suffixe .keyboard. Adapter les deux si indisponibles. Le projet est déjà généré. Après modification des sources ajoutées ou des cibles dans project.yml, xcodegen generate recrée le projet et peut écraser les réglages locaux de signature.
 3. Brancher l’iPhone déverrouillé, accepter la confiance et activer le mode développeur si demandé. Choisir le schéma Nuance puis l’iPhone et lancer Run.
-4. Sur l’iPhone, ouvrir Réglages › Général › Clavier › Claviers › Ajouter un clavier › Nuance. Tester sans accès complet dans Notes, puis Messages et WhatsApp avec des exemples fictifs. Suivre Docs/TESTS.md.
+4. Sur l’iPhone, ouvrir Réglages › Général › Clavier › Claviers › Ajouter un clavier › Nuance. Dans Notes, maintenir 🌐 et choisir Nuance. Vérifier que les boutons ✦ Nuance, Contexte et Clavier apparaissent. Tester « Tu m’en veux ? » sans accès complet dans Notes, puis Messages et WhatsApp avec des exemples fictifs. Suivre Docs/TESTS.md.
 
 ## Utilisation
 
