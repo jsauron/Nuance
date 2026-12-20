@@ -28,4 +28,4 @@ Avec un brouillon fictif, le service Apple a renvoyé une erreur dans l’enviro
 
 ## Compilation distante
 
-Après activation de Scripts/ios.yml dans .github/workflows, dans GitHub Actions, sélectionner iOS puis Run workflow. Le Mac hébergé exécute les contrôles Swift, compile pour iPhone et vérifie que le binaire du clavier est intégré. L’archive non signée est disponible trois jours si la compilation réussit. L’installation sur iPhone exige une signature Apple. Ce workflow ne publie rien sur TestFlight.
+Dans GitHub Actions, sélectionner iOS puis Run workflow. Le Mac hébergé exécute les contrôles Swift, compile pour iPhone et vérifie que le binaire du clavier est intégré. L’archive non signée est disponible trois jours si la compilation réussit. L’installation sur iPhone exige une signature Apple. Ce workflow ne publie rien sur TestFlight.
