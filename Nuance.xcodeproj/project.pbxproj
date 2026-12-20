@@ -51,6 +51,7 @@
 		4889BB1AA04049AA3640A47D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4C4E6873B17526CC00B87860 /* Review.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Review.swift; sourceTree = "<group>"; };
 		5D62374A0E7C80F1A297F068 /* NuanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuanceTests.swift; sourceTree = "<group>"; };
+		5E4A2589810140CFA7BCA73C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		67C8C2914A2F44EFD6FA8183 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
 		83408AF83919C06CA95AC92E /* NuanceKeyboard.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = NuanceKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		DA1A8C5FFB816A54B4253354 /* NuanceTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NuanceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -83,6 +84,7 @@
 			isa = PBXGroup;
 			children = (
 				4889BB1AA04049AA3640A47D /* Assets.xcassets */,
+				5E4A2589810140CFA7BCA73C /* Info.plist */,
 				DD46CFFFD31660DCFC5F8BE5 /* NuanceApp.swift */,
 			);
 			path = App;
@@ -271,6 +273,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Nuance;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -291,6 +294,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Nuance;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

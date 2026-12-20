@@ -40,22 +40,8 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          set -euo pipefail
-          : "${ASC_KEY:?}" "${ASC_KEY_ID:?}" "${ASC_ISSUER_ID:?}" "${TEAM_ID:?}"
-          umask 077
-          key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
-          trap 'rm -f "$key"' EXIT
-          printf '%s\n' "$ASC_KEY" > "$key"
-          unset ASC_KEY
-          opts="$RUNNER_TEMP/ExportOptions.plist"
-          plutil -create xml1 "$opts"
-          plutil -insert method -string app-store-connect "$opts"
-          plutil -insert destination -string upload "$opts"
-          plutil -insert signingStyle -string automatic "$opts"
-          plutil -insert teamID -string "$TEAM_ID" "$opts"
-          plutil -insert testFlightInternalTestingOnly -bool YES "$opts"
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Nuance.xcarchive" \
-            -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist "$opts" \
-            -allowProvisioningUpdates -authenticationKeyPath "$key" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          APPLE_P12: ${{ secrets.APPLE_P12 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          APP_PROFILE: ${{ secrets.APP_PROFILE }}
+          KEYBOARD_PROFILE: ${{ secrets.KEYBOARD_PROFILE }}
+        run: bash Scripts/export-testflight.sh
