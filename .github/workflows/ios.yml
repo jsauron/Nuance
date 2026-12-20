@@ -15,11 +15,11 @@ jobs:
       - name: Compile app and embedded keyboard for iPhone
         run: |
           xcodebuild -version
-          xcodebuild -quiet -project Aura.xcodeproj -scheme Aura -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
-          test -f build/Build/Products/Debug-iphoneos/Aura.app/PlugIns/AuraKeyboard.appex/AuraKeyboard
-          ditto -c -k --keepParent build/Build/Products/Debug-iphoneos/Aura.app Aura-unsigned.zip
+          xcodebuild -quiet -project Nuance.xcodeproj -scheme Nuance -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          test -f build/Build/Products/Debug-iphoneos/Nuance.app/PlugIns/NuanceKeyboard.appex/NuanceKeyboard
+          ditto -c -k --keepParent build/Build/Products/Debug-iphoneos/Nuance.app Nuance-unsigned.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Aura-unsigned
-          path: Aura-unsigned.zip
+          name: Nuance-unsigned
+          path: Nuance-unsigned.zip
           retention-days: 3

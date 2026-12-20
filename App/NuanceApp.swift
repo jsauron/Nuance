@@ -1,6 +1,6 @@
 import SwiftUI
 
-@main struct AuraApp: App {
+@main struct NuanceApp: App {
     var body: some Scene { WindowGroup { SandboxView() } }
 }
 struct SandboxView: View {
@@ -31,14 +31,18 @@ struct SandboxView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Text("Trouve les mots justes avant d’envoyer.").font(.headline)
+                    Text("Nuance t’aide à repérer une phrase trop vive, à alléger une explication ou à poser une limite. Tu choisis ce que tu gardes.").font(.subheadline)
+                }
                 Section("Installer le clavier") {
-                    Text("Réglages › Général › Clavier › Claviers › Ajouter un clavier › Aura. Utilise ensuite la touche globe.")
-                    Text("Analyse locale. Le passage en arrière-plan efface ce formulaire. Dans le clavier, sélectionne ton texte avant de toucher Aura.")
+                    Text("Réglages › Général › Clavier › Claviers › Ajouter un clavier › Nuance. Utilise ensuite la touche globe.")
+                    Text("Analyse locale. Le passage en arrière-plan efface ce formulaire. Dans le clavier, sélectionne ton texte avant de toucher Nuance.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Section("Brouillon de test") {
+                Section("Ton brouillon") {
                     TextEditor(text: $draft).frame(minHeight: 100)
-                    if AuraEngine.cue(draft) != nil { Text("À relire").foregroundStyle(.orange) }
+                    if NuanceEngine.cue(draft) != nil { Text("À relire").foregroundStyle(.orange) }
                 }
                 Section("Contexte facultatif — une ligne par message") {
                     Text("Moi: … / Autre: … (3 derniers messages par personne)")
@@ -58,7 +62,7 @@ struct SandboxView: View {
                     loading = true
                     advice = nil
                     task = Task {
-                        let result = await AuraEngine.analyze(snapshot, context: turns)
+                        let result = await NuanceEngine.analyze(snapshot, context: turns)
                         if generation == token {
                             if draft == snapshot && transcript == contextSnapshot { advice = result }
                             loading = false
@@ -75,7 +79,7 @@ struct SandboxView: View {
                 }
                 Button("Effacer la session", role: .destructive) { reset() }
             }
-            .navigationTitle("Aura")
+            .navigationTitle("Nuance")
             .autocorrectionDisabled()
             .onChange(of: draft) { invalidate() }
             .onChange(of: transcript) { invalidate() }

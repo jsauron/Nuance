@@ -38,7 +38,7 @@ final class KeyboardViewController: UIInputViewController {
         let height = view.heightAnchor.constraint(equalToConstant: 310)
         height.priority = .defaultHigh; height.isActive = true
         bar.axis = .horizontal; bar.spacing = 5; bar.distribution = .fillEqually
-        bar.addArrangedSubview(button("✦ Aura") { [weak self] in self?.analyze() })
+        bar.addArrangedSubview(button("✦ Nuance") { [weak self] in self?.analyze() })
         bar.addArrangedSubview(button("Contexte") { [weak self] in self?.showContext() })
         bar.addArrangedSubview(button("Clavier") { [weak self] in self?.showKeys() })
         bar.heightAnchor.constraint(equalToConstant: 40).isActive = true
@@ -94,7 +94,7 @@ final class KeyboardViewController: UIInputViewController {
     }
     private func refreshCue() {
         let sample = snapshot.draft
-        status.text = AuraEngine.cue(sample) == nil ? "Aura · conseil à la demande" : "Aura · passage à relire"
+        status.text = NuanceEngine.cue(sample) == nil ? "Nuance · conseil à la demande" : "Nuance · passage à relire"
     }
     private func button(_ title: String, action: @escaping () -> Void) -> UIButton {
         let b = UIButton(type: .system)
@@ -158,7 +158,7 @@ final class KeyboardViewController: UIInputViewController {
 
         showCard("Analyse locale…")
         analysisTask = Task { [weak self] in
-            let advice = await AuraEngine.analyze(draft, context: turns)
+            let advice = await NuanceEngine.analyze(draft, context: turns)
             guard let self, !Task.isCancelled, self.generation == token, self.viewIfLoaded?.window != nil else { return }
             guard self.snapshot == original else { self.showKeys(); return }
             self.detail.text = """
@@ -170,7 +170,7 @@ final class KeyboardViewController: UIInputViewController {
             \(advice.rewrite.isEmpty ? "" : "Proposition : " + advice.rewrite)
 
             \(advice.source) · \(turns.count) messages importés
-            \(original.selected == nil ? "Contexte de saisie limité. Sélectionne le texte à remplacer puis relance Aura." : "")
+            \(original.selected == nil ? "Contexte de saisie limité. Sélectionne le texte à remplacer puis relance Nuance." : "")
             """
             if original.canReplace(self.snapshot, with: advice.rewrite) {
                 self.selectedSnapshot = original; self.rewrite = advice.rewrite
@@ -181,7 +181,7 @@ final class KeyboardViewController: UIInputViewController {
     private func applyRewrite() {
         checkDocument()
         guard let original = selectedSnapshot, original.canReplace(snapshot, with: rewrite)
-        else { showKeys(); status.text = "Sélection incertaine · relance Aura"; return }
+        else { showKeys(); status.text = "Sélection incertaine · relance Nuance"; return }
         let value = rewrite
         invalidate()
         textDocumentProxy.insertText(value)
@@ -210,7 +210,7 @@ final class KeyboardViewController: UIInputViewController {
         guard importing else { return }
         // Deliberate tap only. Clipboard availability depends on platform permission.
         guard let text = UIPasteboard.general.string, !text.isEmpty else {
-            detail.text = "Presse-papiers indisponible. Vérifie les autorisations ou passe par l'app Aura."; return
+            detail.text = "Presse-papiers indisponible. Vérifie les autorisations ou passe par l'app Nuance."; return
         }
         if let speaker {
             guard text.count <= 1000 else { detail.text = "Message trop long (1 000 caractères maximum)."; return }
@@ -226,7 +226,7 @@ final class KeyboardViewController: UIInputViewController {
         detail.text = """
         Colle avec Moi ou Autre, ou remplace le contexte avec Bloc (lignes « Moi: … » et « Autre: … »).
         3 derniers par personne · 1 000 caractères max. Les lignes non reconnues sont ignorées.
-        Vérifie les auteurs puis touche ✦ Aura. Clavier annule et efface.
+        Vérifie les auteurs puis touche ✦ Nuance. Clavier annule et efface.
         
         """ + context.turns.map { "\($0.speaker.rawValue) · \($0.text)" }.joined(separator: "\n")
     }

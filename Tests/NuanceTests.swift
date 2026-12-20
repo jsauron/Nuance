@@ -1,5 +1,5 @@
 import XCTest
-final class AuraTests: XCTestCase {
+final class NuanceTests: XCTestCase {
     func testLastThreePerSpeakerPreserveOrder() {
         var c = ContextBuffer()
         c.add("a", as: .me); c.add("b", as: .other); c.add("c", as: .me)
@@ -13,8 +13,8 @@ final class AuraTests: XCTestCase {
         XCTAssertEqual(c.turns.map(\.speaker), [.me, .other, .me])
     }
     func testCueAndFallback() {
-        XCTAssertNotNil(AuraEngine.cue("J’ai peur que tu me juges"))
-        XCTAssertNil(AuraEngine.cue("Merci, à demain !"))
-        XCTAssertTrue(AuraEngine.fallback("Merci, à demain !").rewrite.isEmpty)
+        XCTAssertNotNil(NuanceEngine.cue("J’ai peur que tu me juges"))
+        XCTAssertNil(NuanceEngine.cue("Merci, à demain !"))
+        XCTAssertTrue(NuanceEngine.fallback("Merci, à demain !").rewrite.isEmpty)
     }
 }

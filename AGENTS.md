@@ -1,4 +1,4 @@
-# Aura — instructions Codex
+# Nuance — instructions Codex
 Read README.md and Docs/PRODUCT.md before coding. User is Jeanne, first and only target for V1. Start by generating an Xcode project, validating build, then testing keyboard extension on a real device. Do not claim device compatibility without evidence.
 - Scope V1 only: emotional overexposure, impulsive wording, overexplaining, validation seeking, clear boundaries, honest authentic rewrites + user-supplied recent conversational context. No persona modes, subscriptions, analytics, accounts, or model memory.
 - Work in Swift, UIKit keyboard extension + SwiftUI host, iOS 26+ for model experiment. Keyboard remains functional without network/full access. Keep model backend replaceable. Start with Apple Foundation Models on-device, verify extension availability, fall back to local rules explicitly labeled. Never fabricate a psychological score.

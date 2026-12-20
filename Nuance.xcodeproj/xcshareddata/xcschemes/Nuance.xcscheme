@@ -16,10 +16,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "544833A0C6516D03E8600760"
-               BuildableName = "Aura.app"
-               BlueprintName = "Aura"
-               ReferencedContainer = "container:Aura.xcodeproj">
+               BlueprintIdentifier = "501D9E22BF7046D1C8F089C9"
+               BuildableName = "Nuance.app"
+               BlueprintName = "Nuance"
+               ReferencedContainer = "container:Nuance.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -30,10 +30,10 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "D2A143BC3FFBF9FC613E6D9C"
-               BuildableName = "AuraTests.xctest"
-               BlueprintName = "AuraTests"
-               ReferencedContainer = "container:Aura.xcodeproj">
+               BlueprintIdentifier = "00F263911DDF7550B00162BD"
+               BuildableName = "NuanceTests.xctest"
+               BlueprintName = "NuanceTests"
+               ReferencedContainer = "container:Nuance.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -47,10 +47,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "544833A0C6516D03E8600760"
-            BuildableName = "Aura.app"
-            BlueprintName = "Aura"
-            ReferencedContainer = "container:Aura.xcodeproj">
+            BlueprintIdentifier = "501D9E22BF7046D1C8F089C9"
+            BuildableName = "Nuance.app"
+            BlueprintName = "Nuance"
+            ReferencedContainer = "container:Nuance.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -59,10 +59,10 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "D2A143BC3FFBF9FC613E6D9C"
-               BuildableName = "AuraTests.xctest"
-               BlueprintName = "AuraTests"
-               ReferencedContainer = "container:Aura.xcodeproj">
+               BlueprintIdentifier = "00F263911DDF7550B00162BD"
+               BuildableName = "NuanceTests.xctest"
+               BlueprintName = "NuanceTests"
+               ReferencedContainer = "container:Nuance.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -83,10 +83,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "544833A0C6516D03E8600760"
-            BuildableName = "Aura.app"
-            BlueprintName = "Aura"
-            ReferencedContainer = "container:Aura.xcodeproj">
+            BlueprintIdentifier = "501D9E22BF7046D1C8F089C9"
+            BuildableName = "Nuance.app"
+            BlueprintName = "Nuance"
+            ReferencedContainer = "container:Nuance.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -100,10 +100,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "544833A0C6516D03E8600760"
-            BuildableName = "Aura.app"
-            BlueprintName = "Aura"
-            ReferencedContainer = "container:Aura.xcodeproj">
+            BlueprintIdentifier = "501D9E22BF7046D1C8F089C9"
+            BuildableName = "Nuance.app"
+            BlueprintName = "Nuance"
+            ReferencedContainer = "container:Nuance.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

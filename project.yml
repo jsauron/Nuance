@@ -1,6 +1,6 @@
-name: Aura
+name: Nuance
 options:
-  bundleIdPrefix: fr.jeannesauron.auraprivee
+  bundleIdPrefix: fr.jeannesauron.nuance
   deploymentTarget:
     iOS: "26.0"
 settings:
@@ -8,28 +8,28 @@ settings:
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
 targets:
-  Aura:
+  Nuance:
     type: application
     platform: iOS
     sources: [App, Core]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.auraprivee
+        PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.nuance
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Aura
+        INFOPLIST_KEY_CFBundleDisplayName: Nuance
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
     dependencies:
-      - target: AuraKeyboard
+      - target: NuanceKeyboard
         embed: true
-  AuraKeyboard:
+  NuanceKeyboard:
     type: app-extension
     platform: iOS
     sources: [Keyboard, Core]
     info:
       path: Keyboard/Info.plist
       properties:
-        CFBundleDisplayName: Aura
+        CFBundleDisplayName: Nuance
         NSExtension:
           NSExtensionPointIdentifier: com.apple.keyboard-service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
@@ -40,22 +40,22 @@ targets:
             RequestsOpenAccess: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.auraprivee.keyboard
+        PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.nuance.keyboard
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
-  AuraTests:
+  NuanceTests:
     type: bundle.unit-test
     platform: iOS
     sources: [Tests, Core]
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.auraprivee.tests
+        PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.nuance.tests
 schemes:
-  Aura:
+  Nuance:
     build:
       targets:
-        Aura: all
-        AuraTests: [test]
+        Nuance: all
+        NuanceTests: [test]
     test:
-      targets: [AuraTests]
+      targets: [NuanceTests]

@@ -7,36 +7,36 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0682EE4C28ADCBA7A2D62AEF /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9CABD014C0A33C0FB213DDB /* KeyboardViewController.swift */; };
-		0A7D60F675AA87AE80AB4D08 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85C8451C810EE5408383ED34 /* Review.swift */; };
-		104CFAF6ED9F78339C4159C4 /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CCB2B2ACA671BB8B783159 /* Analysis.swift */; };
-		14D2E57B915DF27AEB38629A /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CCB2B2ACA671BB8B783159 /* Analysis.swift */; };
-		2379030C009CAC1FE3DA7108 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85C8451C810EE5408383ED34 /* Review.swift */; };
-		292C54300F1CD4BF2A5E45CA /* AuraApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DADD8821F9A122DCD2B2410C /* AuraApp.swift */; };
-		917ED53DD71EC081C004B10C /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CCB2B2ACA671BB8B783159 /* Analysis.swift */; };
-		98DC351677DE5C0D89D2BE27 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85C8451C810EE5408383ED34 /* Review.swift */; };
-		B2F1075F72E0ADAC7A7EDF2A /* AuraKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E2334C10F57E190E40C2EC9B /* AuraKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		D516EC30C554DBDEB38B8A66 /* AuraTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8437A53BABD0DFDA329B341F /* AuraTests.swift */; };
+		0CCD9BD9F7159355E7D33133 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4E6873B17526CC00B87860 /* Review.swift */; };
+		288FA9F8A5D79CC0FC176E40 /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0767E3CD9B0C08E1674D8A4B /* Analysis.swift */; };
+		2EBBF8B6DE62906912E73E52 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4E6873B17526CC00B87860 /* Review.swift */; };
+		490F55B5663310C50EB8AFDA /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0767E3CD9B0C08E1674D8A4B /* Analysis.swift */; };
+		550DDD4497B4FB09FBEB0C0E /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0767E3CD9B0C08E1674D8A4B /* Analysis.swift */; };
+		6812F8739F84573890CC4534 /* NuanceKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 83408AF83919C06CA95AC92E /* NuanceKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		72D89717B6842D7FC557BCC3 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4E6873B17526CC00B87860 /* Review.swift */; };
+		A867A746C6C06059650BEAE2 /* NuanceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD46CFFFD31660DCFC5F8BE5 /* NuanceApp.swift */; };
+		C55D07C9EB55654E5C4ADEA9 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67C8C2914A2F44EFD6FA8183 /* KeyboardViewController.swift */; };
+		F264EF1DD4500A1BC714CF27 /* NuanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D62374A0E7C80F1A297F068 /* NuanceTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		435F1DCDC6DB8E621A6F2698 /* PBXContainerItemProxy */ = {
+		057379A2EB8BCC58E6193C5E /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 8BD77261975AF982E9387AD3 /* Project object */;
+			containerPortal = 2B327B3EEC1FF1639088DFBA /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 2913D4FF0FAAE309E45C3469;
-			remoteInfo = AuraKeyboard;
+			remoteGlobalIDString = F7B4A5620C3E59497BAD2138;
+			remoteInfo = NuanceKeyboard;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		BAC04DE8E5642772346945E8 /* Embed Foundation Extensions */ = {
+		5250A4602B615F04DB5D30B0 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				B2F1075F72E0ADAC7A7EDF2A /* AuraKeyboard.appex in Embed Foundation Extensions */,
+				6812F8739F84573890CC4534 /* NuanceKeyboard.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -44,251 +44,251 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		35CCB2B2ACA671BB8B783159 /* Analysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analysis.swift; sourceTree = "<group>"; };
-		4A9E59AC258B2C2BA91E5EF7 /* Aura.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Aura.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		8437A53BABD0DFDA329B341F /* AuraTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuraTests.swift; sourceTree = "<group>"; };
-		85C8451C810EE5408383ED34 /* Review.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Review.swift; sourceTree = "<group>"; };
-		D8CF4CF9E7D0954FEFB3E954 /* AuraTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AuraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		DADD8821F9A122DCD2B2410C /* AuraApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuraApp.swift; sourceTree = "<group>"; };
-		E2334C10F57E190E40C2EC9B /* AuraKeyboard.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = AuraKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		F7ECD8C6FF700451195D06A6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		F9CABD014C0A33C0FB213DDB /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
+		0376F0CC1883B1B542BADDF4 /* Nuance.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Nuance.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0767E3CD9B0C08E1674D8A4B /* Analysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analysis.swift; sourceTree = "<group>"; };
+		10A939CC0C704DE2F77B9552 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		4C4E6873B17526CC00B87860 /* Review.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Review.swift; sourceTree = "<group>"; };
+		5D62374A0E7C80F1A297F068 /* NuanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuanceTests.swift; sourceTree = "<group>"; };
+		67C8C2914A2F44EFD6FA8183 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
+		83408AF83919C06CA95AC92E /* NuanceKeyboard.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = NuanceKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		DA1A8C5FFB816A54B4253354 /* NuanceTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NuanceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DD46CFFFD31660DCFC5F8BE5 /* NuanceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuanceApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
-		1A691351EBE1DD7961333418 = {
+		18FEA688D15F981D8B3BCA78 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				4FF6091456E7CF68B40FD507 /* App */,
-				3E01F0F358794973732802E6 /* Core */,
-				32DF7D832937ED35AD621912 /* Keyboard */,
-				68E5BCBE6D7D7BBEA181B025 /* Tests */,
-				FF88EA15285C2C6E8FC84561 /* Products */,
+				0376F0CC1883B1B542BADDF4 /* Nuance.app */,
+				83408AF83919C06CA95AC92E /* NuanceKeyboard.appex */,
+				DA1A8C5FFB816A54B4253354 /* NuanceTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		62833C338B527B4AA2542882 = {
+			isa = PBXGroup;
+			children = (
+				6B6B457F67BB54EB97792825 /* App */,
+				B328AE9C60513D32564E95CC /* Core */,
+				C21DA7A1FE47840DD775F879 /* Keyboard */,
+				D0F7B4A9AA6E05A1868446FA /* Tests */,
+				18FEA688D15F981D8B3BCA78 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		32DF7D832937ED35AD621912 /* Keyboard */ = {
+		6B6B457F67BB54EB97792825 /* App */ = {
 			isa = PBXGroup;
 			children = (
-				F7ECD8C6FF700451195D06A6 /* Info.plist */,
-				F9CABD014C0A33C0FB213DDB /* KeyboardViewController.swift */,
-			);
-			path = Keyboard;
-			sourceTree = "<group>";
-		};
-		3E01F0F358794973732802E6 /* Core */ = {
-			isa = PBXGroup;
-			children = (
-				35CCB2B2ACA671BB8B783159 /* Analysis.swift */,
-				85C8451C810EE5408383ED34 /* Review.swift */,
-			);
-			path = Core;
-			sourceTree = "<group>";
-		};
-		4FF6091456E7CF68B40FD507 /* App */ = {
-			isa = PBXGroup;
-			children = (
-				DADD8821F9A122DCD2B2410C /* AuraApp.swift */,
+				DD46CFFFD31660DCFC5F8BE5 /* NuanceApp.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
 		};
-		68E5BCBE6D7D7BBEA181B025 /* Tests */ = {
+		B328AE9C60513D32564E95CC /* Core */ = {
 			isa = PBXGroup;
 			children = (
-				8437A53BABD0DFDA329B341F /* AuraTests.swift */,
+				0767E3CD9B0C08E1674D8A4B /* Analysis.swift */,
+				4C4E6873B17526CC00B87860 /* Review.swift */,
 			);
-			path = Tests;
+			path = Core;
 			sourceTree = "<group>";
 		};
-		FF88EA15285C2C6E8FC84561 /* Products */ = {
+		C21DA7A1FE47840DD775F879 /* Keyboard */ = {
 			isa = PBXGroup;
 			children = (
-				4A9E59AC258B2C2BA91E5EF7 /* Aura.app */,
-				E2334C10F57E190E40C2EC9B /* AuraKeyboard.appex */,
-				D8CF4CF9E7D0954FEFB3E954 /* AuraTests.xctest */,
+				10A939CC0C704DE2F77B9552 /* Info.plist */,
+				67C8C2914A2F44EFD6FA8183 /* KeyboardViewController.swift */,
 			);
-			name = Products;
+			path = Keyboard;
+			sourceTree = "<group>";
+		};
+		D0F7B4A9AA6E05A1868446FA /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				5D62374A0E7C80F1A297F068 /* NuanceTests.swift */,
+			);
+			path = Tests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		2913D4FF0FAAE309E45C3469 /* AuraKeyboard */ = {
+		00F263911DDF7550B00162BD /* NuanceTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 1A564C2EE92518D4D1DEF20E /* Build configuration list for PBXNativeTarget "AuraKeyboard" */;
+			buildConfigurationList = 52C5063F95DE1818EF4B8A16 /* Build configuration list for PBXNativeTarget "NuanceTests" */;
 			buildPhases = (
-				159871F4D6C1A73BD970848E /* Sources */,
+				A1861BFA7F09F59116925C2C /* Sources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
-			name = AuraKeyboard;
+			name = NuanceTests;
 			packageProductDependencies = (
 			);
-			productName = AuraKeyboard;
-			productReference = E2334C10F57E190E40C2EC9B /* AuraKeyboard.appex */;
-			productType = "com.apple.product-type.app-extension";
+			productName = NuanceTests;
+			productReference = DA1A8C5FFB816A54B4253354 /* NuanceTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		544833A0C6516D03E8600760 /* Aura */ = {
+		501D9E22BF7046D1C8F089C9 /* Nuance */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 2DA791177B86A5E946FD17AD /* Build configuration list for PBXNativeTarget "Aura" */;
+			buildConfigurationList = 01CE7EF54447CD3B399E8384 /* Build configuration list for PBXNativeTarget "Nuance" */;
 			buildPhases = (
-				74A1051E0E2F723FE993F5BC /* Sources */,
-				BAC04DE8E5642772346945E8 /* Embed Foundation Extensions */,
+				BE68836D9017889407FDA838 /* Sources */,
+				5250A4602B615F04DB5D30B0 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				28169F9D6D4C82873EABAB6F /* PBXTargetDependency */,
+				0D6A7D3ED1FBF1B4C611FAB8 /* PBXTargetDependency */,
 			);
-			name = Aura;
+			name = Nuance;
 			packageProductDependencies = (
 			);
-			productName = Aura;
-			productReference = 4A9E59AC258B2C2BA91E5EF7 /* Aura.app */;
+			productName = Nuance;
+			productReference = 0376F0CC1883B1B542BADDF4 /* Nuance.app */;
 			productType = "com.apple.product-type.application";
 		};
-		D2A143BC3FFBF9FC613E6D9C /* AuraTests */ = {
+		F7B4A5620C3E59497BAD2138 /* NuanceKeyboard */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 02D60E80C51CAF8FFD577266 /* Build configuration list for PBXNativeTarget "AuraTests" */;
+			buildConfigurationList = 877FCAD05D6BC6189E1F651D /* Build configuration list for PBXNativeTarget "NuanceKeyboard" */;
 			buildPhases = (
-				DFF9EB951BB2866292C24BA7 /* Sources */,
+				46182B2649DC9850D7533921 /* Sources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
-			name = AuraTests;
+			name = NuanceKeyboard;
 			packageProductDependencies = (
 			);
-			productName = AuraTests;
-			productReference = D8CF4CF9E7D0954FEFB3E954 /* AuraTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
+			productName = NuanceKeyboard;
+			productReference = 83408AF83919C06CA95AC92E /* NuanceKeyboard.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		8BD77261975AF982E9387AD3 /* Project object */ = {
+		2B327B3EEC1FF1639088DFBA /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
-					2913D4FF0FAAE309E45C3469 = {
+					00F263911DDF7550B00162BD = {
 						ProvisioningStyle = Automatic;
 					};
-					544833A0C6516D03E8600760 = {
+					501D9E22BF7046D1C8F089C9 = {
 						ProvisioningStyle = Automatic;
 					};
-					D2A143BC3FFBF9FC613E6D9C = {
+					F7B4A5620C3E59497BAD2138 = {
 						ProvisioningStyle = Automatic;
 					};
 				};
 			};
-			buildConfigurationList = 5BE1483D97C2A0314A01DE80 /* Build configuration list for PBXProject "Aura" */;
+			buildConfigurationList = EE0FCAF8C62B1C4D86928E4D /* Build configuration list for PBXProject "Nuance" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
 				en,
 			);
-			mainGroup = 1A691351EBE1DD7961333418;
+			mainGroup = 62833C338B527B4AA2542882;
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
-			productRefGroup = FF88EA15285C2C6E8FC84561 /* Products */;
+			productRefGroup = 18FEA688D15F981D8B3BCA78 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				544833A0C6516D03E8600760 /* Aura */,
-				2913D4FF0FAAE309E45C3469 /* AuraKeyboard */,
-				D2A143BC3FFBF9FC613E6D9C /* AuraTests */,
+				501D9E22BF7046D1C8F089C9 /* Nuance */,
+				F7B4A5620C3E59497BAD2138 /* NuanceKeyboard */,
+				00F263911DDF7550B00162BD /* NuanceTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXSourcesBuildPhase section */
-		159871F4D6C1A73BD970848E /* Sources */ = {
+		46182B2649DC9850D7533921 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				104CFAF6ED9F78339C4159C4 /* Analysis.swift in Sources */,
-				0682EE4C28ADCBA7A2D62AEF /* KeyboardViewController.swift in Sources */,
-				98DC351677DE5C0D89D2BE27 /* Review.swift in Sources */,
+				550DDD4497B4FB09FBEB0C0E /* Analysis.swift in Sources */,
+				C55D07C9EB55654E5C4ADEA9 /* KeyboardViewController.swift in Sources */,
+				2EBBF8B6DE62906912E73E52 /* Review.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		74A1051E0E2F723FE993F5BC /* Sources */ = {
+		A1861BFA7F09F59116925C2C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				14D2E57B915DF27AEB38629A /* Analysis.swift in Sources */,
-				292C54300F1CD4BF2A5E45CA /* AuraApp.swift in Sources */,
-				0A7D60F675AA87AE80AB4D08 /* Review.swift in Sources */,
+				288FA9F8A5D79CC0FC176E40 /* Analysis.swift in Sources */,
+				F264EF1DD4500A1BC714CF27 /* NuanceTests.swift in Sources */,
+				72D89717B6842D7FC557BCC3 /* Review.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		DFF9EB951BB2866292C24BA7 /* Sources */ = {
+		BE68836D9017889407FDA838 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				917ED53DD71EC081C004B10C /* Analysis.swift in Sources */,
-				D516EC30C554DBDEB38B8A66 /* AuraTests.swift in Sources */,
-				2379030C009CAC1FE3DA7108 /* Review.swift in Sources */,
+				490F55B5663310C50EB8AFDA /* Analysis.swift in Sources */,
+				A867A746C6C06059650BEAE2 /* NuanceApp.swift in Sources */,
+				0CCD9BD9F7159355E7D33133 /* Review.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		28169F9D6D4C82873EABAB6F /* PBXTargetDependency */ = {
+		0D6A7D3ED1FBF1B4C611FAB8 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 2913D4FF0FAAE309E45C3469 /* AuraKeyboard */;
-			targetProxy = 435F1DCDC6DB8E621A6F2698 /* PBXContainerItemProxy */;
+			target = F7B4A5620C3E59497BAD2138 /* NuanceKeyboard */;
+			targetProxy = 057379A2EB8BCC58E6193C5E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		1AF98EADB6D93512BF1EE4FA /* Debug */ = {
+		36FF37160364B9649A0175CB /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Aura;
+				INFOPLIST_KEY_CFBundleDisplayName = Nuance;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.auraprivee;
-				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		285729BD2F4393A23943EF8B /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Aura;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.auraprivee;
+				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.nuance;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
-		6D5817E3EE64F9F8282A5D72 /* Release */ = {
+		4D8F8BDEA35C51B4FAA1D684 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Nuance;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.nuance;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		4F65160DD46268BB5ECAA16B /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
@@ -298,14 +298,14 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.auraprivee.keyboard;
+				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.nuance.keyboard;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
-		86740795EF8F84B55AC1C4DD /* Release */ = {
+		5F4AAF307AEDAD670BCCAC6C /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
@@ -315,13 +315,30 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.auraprivee.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.nuance.tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
-			name = Release;
+			name = Debug;
 		};
-		86832F75465E67ED3C92C09B /* Release */ = {
+		70F8F990018127511B0CD96D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Keyboard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.nuance.keyboard;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7808185CAD753CBBE7D23AAC /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -378,7 +395,7 @@
 			};
 			name = Release;
 		};
-		C9706578557311FAF48F009D /* Debug */ = {
+		CF40CCF8FDACCB992A9A9AF7 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -442,7 +459,7 @@
 			};
 			name = Debug;
 		};
-		DBD11031BF12504E7FD563A9 /* Debug */ = {
+		F977619D88DA792E9738BAD3 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
@@ -452,69 +469,52 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.auraprivee.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.nuance.tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
-			name = Debug;
-		};
-		E7991D6F4E2D621F0BC2D65C /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				INFOPLIST_FILE = Keyboard/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.auraprivee.keyboard;
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
+			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		02D60E80C51CAF8FFD577266 /* Build configuration list for PBXNativeTarget "AuraTests" */ = {
+		01CE7EF54447CD3B399E8384 /* Build configuration list for PBXNativeTarget "Nuance" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				DBD11031BF12504E7FD563A9 /* Debug */,
-				86740795EF8F84B55AC1C4DD /* Release */,
+				4D8F8BDEA35C51B4FAA1D684 /* Debug */,
+				36FF37160364B9649A0175CB /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		1A564C2EE92518D4D1DEF20E /* Build configuration list for PBXNativeTarget "AuraKeyboard" */ = {
+		52C5063F95DE1818EF4B8A16 /* Build configuration list for PBXNativeTarget "NuanceTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				E7991D6F4E2D621F0BC2D65C /* Debug */,
-				6D5817E3EE64F9F8282A5D72 /* Release */,
+				5F4AAF307AEDAD670BCCAC6C /* Debug */,
+				F977619D88DA792E9738BAD3 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		2DA791177B86A5E946FD17AD /* Build configuration list for PBXNativeTarget "Aura" */ = {
+		877FCAD05D6BC6189E1F651D /* Build configuration list for PBXNativeTarget "NuanceKeyboard" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				1AF98EADB6D93512BF1EE4FA /* Debug */,
-				285729BD2F4393A23943EF8B /* Release */,
+				70F8F990018127511B0CD96D /* Debug */,
+				4F65160DD46268BB5ECAA16B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		5BE1483D97C2A0314A01DE80 /* Build configuration list for PBXProject "Aura" */ = {
+		EE0FCAF8C62B1C4D86928E4D /* Build configuration list for PBXProject "Nuance" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				C9706578557311FAF48F009D /* Debug */,
-				86832F75465E67ED3C92C09B /* Release */,
+				CF40CCF8FDACCB992A9A9AF7 /* Debug */,
+				7808185CAD753CBBE7D23AAC /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = 8BD77261975AF982E9387AD3 /* Project object */;
+	rootObject = 2B327B3EEC1FF1639088DFBA /* Project object */;
 }
