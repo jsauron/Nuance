@@ -14,14 +14,20 @@ final class GlassKey: UIButton {
         super.init(frame: .zero)
         let pill = style == .pill || style == .primary
         let light = UIColor.white
-        let colors: [UIColor] = orange
-            ? [0xffca77, 0xff8922, 0xd94c00, 0xec5900, 0xff9300, 0xffc362].map {
-                UIColor(red: CGFloat($0 >> 16) / 255, green: CGFloat(($0 >> 8) & 255) / 255,
-                        blue: CGFloat($0 & 255) / 255, alpha: 1)
+        let colors: [UIColor]
+        if orange {
+            let shades: [Int] = [0xffca77, 0xff8922, 0xd94c00, 0xec5900, 0xff9300, 0xffc362]
+            colors = shades.map { rgb in
+                let red = CGFloat(rgb >> 16) / 255
+                let green = CGFloat((rgb >> 8) & 255) / 255
+                let blue = CGFloat(rgb & 255) / 255
+                return UIColor(red: red, green: green, blue: blue, alpha: 1)
             }
-            : [0.38, 0.23, 0.14, 0.16, 0.21, 0.3].map {
-                UIColor(white: $0, alpha: style == .utility ? 0.68 : 0.87)
-            }
+        } else {
+            let shades: [CGFloat] = [0.38, 0.23, 0.14, 0.16, 0.21, 0.3]
+            let opacity: CGFloat = style == .utility ? 0.68 : 0.87
+            colors = shades.map { UIColor(white: $0, alpha: opacity) }
+        }
         face.colors = colors.map(\.cgColor)
         face.locations = [0, 0.12, 0.43, 0.65, 0.91, 1]
         face.cornerCurve = .continuous
