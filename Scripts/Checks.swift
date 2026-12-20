@@ -7,6 +7,15 @@ import Foundation
             precondition(condition, label)
             count += 1
         }
+        let evening = "Franchement j’ai trop aimé notre soirée, j’arrête pas d’y penser depuis hier, j’espère que toi aussi et que je ne me fais pas de films haha."
+        check(NuanceEngine.cue(evening) != nil, "réciprocité")
+        check(NuanceEngine.fallback(evening).rewrite == "J’ai vraiment aimé notre soirée, ça m’a fait plaisir de te voir.", "version brève")
+        check(NuanceEngine.fallback(evening + " Tu veux qu’on se revoie ?").rewrite.isEmpty, "question préservée")
+        let invitation = Turn(speaker: .other, text: "Tu as aimé notre soirée ?")
+        check(NuanceEngine.fallback(evening, context: [invitation]).rewrite.isEmpty, "ressenti sollicité")
+        check(NuanceEngine.cue("J’ai adoré notre soirée, j’ai envie de te revoir !") == nil, "enthousiasme")
+        check(NuanceEngine.fallback("J’ai envie de te parler de mon diagnostic.").counsel.hasPrefix("Conserver"), "confidence choisie")
+        check(NuanceEngine.cue("Tu me manques et j’ai besoin de ton soutien.") == nil, "soutien")
         var c = ContextBuffer()
         c.importLabeled("Moi: a\nAutre: b\nMoi: c\nAutre: d\nMoi: e\nAutre: f\nMoi: g\nAutre: tu peux m’expliquer ?\ninconnu: non")
         check(c.turns.map(\.text) == ["c","d","e","f","g","tu peux m’expliquer ?"], "ordre")

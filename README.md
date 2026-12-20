@@ -4,6 +4,8 @@
 
 *Say what you mean. Mean what you say.*
 
+**Be honest. Keep some mystery.**
+
 ## Tu peux être honnête sans tout dévoiler.
 
 Parfois, en voulant être comprise, tu en dis plus sur toi que tu ne l’aurais voulu. À qui tu ouvres ton intimité, jusqu’où et à quel moment, c’est toi qui le décides.
@@ -16,7 +18,7 @@ Tu choisis les extraits de conversation qui éclairent ton brouillon. L’analys
 
 ## État du prototype
 
-Projet natif iOS 26+, hôte SwiftUI et clavier UIKit. Projet Xcode généré avec XcodeGen 2.49.1. Le Mac de préparation dispose de Swift 6.3.3 et des Command Line Tools. Le moteur et l’hôte compilent avec le SDK macOS. Les 37 contrôles de Scripts/check.sh passent sur Mac. La compilation iOS se fait sur GitHub Actions. La signature a été validée avec le build 3 sur TestFlight interne. XCTest, exécution du modèle dans l’extension et essais iPhone restent à valider.
+Projet natif iOS 26+, hôte SwiftUI et clavier UIKit. Projet Xcode généré avec XcodeGen 2.49.1. Le Mac de préparation dispose de Swift 6.3.3 et des Command Line Tools. Le moteur et l’hôte compilent avec le SDK macOS. Les 44 contrôles de Scripts/check.sh passent sur Mac. La compilation iOS se fait sur GitHub Actions. La signature a été validée avec le build 3 sur TestFlight interne. XCTest, exécution du modèle dans l’extension et essais iPhone restent à valider.
 
 ## Installation
 
@@ -50,4 +52,4 @@ Dans GitHub Actions, sélectionner iOS puis Run workflow. Le Mac hébergé exéc
 
 ## Découvrir Nuance
 
-L’accueil propose trois exemples fictifs interactifs avec les règles locales. Les touches de lettres y sont illustratives. Pour écrire avec le vrai clavier, choisir « Essayer le clavier ». Le guide « Installer le clavier » ouvre les réglages de l’app via le raccourci public iOS et indique aussi le parcours manuel complet. L’illustration ne détecte pas l’état du clavier.
+L’accueil propose quatre exemples fictifs interactifs avec les règles locales. Les touches de lettres y sont illustratives. Pour écrire avec le vrai clavier, choisir « Essayer le clavier ». Le guide « Installer le clavier » ouvre les réglages de l’app via le raccourci public iOS et indique aussi le parcours manuel complet. L’illustration ne détecte pas l’état du clavier.

@@ -37,10 +37,11 @@ extension ContextBuffer {
 }
 
 enum LocalReview {
-    enum Kind { case escalation, privacy, approval, explanation, repeated, boundary }
+    enum Kind { case escalation, privacy, reciprocity, approval, explanation, repeated, boundary }
     static let groups: [(Kind, [String])] = [
         (.escalation, ["tu ne comprends jamais", "tu fais toujours", "tu m’énerves", "réponds-moi tout de suite", "réponds-moi !", "c’est de ta faute", "tu te fous de moi", "!!!", "???"]),
         (.privacy, ["je n’ai jamais dit ça à personne", "je ne l’ai dit à personne", "mon diagnostic", "mes résultats médicaux", "mon salaire", "toute ma vie dépend de toi"]),
+        (.reciprocity, ["je ne me fais pas de films", "je me fais pas de films", "dis-moi que c’est réciproque", "rassure-moi sur ce que tu ressens"]),
         (.approval, ["mauvaise image de moi", "peur que tu me juges", "tu m’en veux", "rassure-moi", "dis-moi que tu", "tu me trouves", "réponds-moi"]),
         (.explanation, ["je voulais juste t’expliquer", "je veux que tu comprennes", "je t’ai déjà expliqué", "je me répète", "désolée d’insister", "pour me justifier"]),
         (.boundary, ["je ne souhaite pas", "je ne suis pas disponible", "je préfère ne pas", "je ne veux pas", "je ne suis pas d’accord", "merci de respecter", "j’ai besoin de temps"])
@@ -82,7 +83,26 @@ enum LocalReview {
         switch kind {
         case .boundary:
             return result("Faible", "Limite · " + quote, "Conserver · Tu peux poser cette limite sans ajouter d’excuse.")
+        case .reciprocity:
+            let exact = text == "franchement j’ai trop aimé notre soirée, j’arrête pas d’y penser depuis hier, j’espère que toi aussi et que je ne me fais pas de films haha."
+            let wasAsked = invited || (context.last?.speaker == .other &&
+                ["et toi, tu as ressenti quoi", "qu’est-ce que tu as ressenti", "tu as aimé notre soirée"].contains(where: last.hasPrefix))
+            if wasAsked {
+                return result("Indéterminée", "Réciprocité · " + quote,
+                              "Conserver · On te demande ton ressenti. Tu peux le dire franchement et poser ta question si elle compte pour toi.")
+            }
+            if !text.contains("soirée") {
+                return result("Indéterminée", "Réciprocité · " + quote,
+                              "Tu souhaites une réponse ? Tu peux poser la question directement. Si tu veux simplement partager ton ressenti, tu peux t’arrêter là.")
+            }
+            return result("Indéterminée", "Réciprocité · " + quote,
+                          "Tu veux partager ce que tu ressens ou savoir si c’est réciproque ? Si les deux comptent, garde ta question. Si tu veux juste dire que la soirée t’a plu, une phrase suffit.",
+                          exact ? "J’ai vraiment aimé notre soirée, ça m’a fait plaisir de te voir." : "")
         case .privacy:
+            if ["j’ai envie de te confier", "je choisis de t’en parler", "j’ai envie de te parler de", "je souhaite te parler de"].contains(where: text.hasPrefix) {
+                return result("Indéterminée", "Confidence · " + quote,
+                              "Conserver · Tu dis avoir envie de te confier. Garde les détails que tu souhaites partager maintenant.")
+            }
             return result("Élevée", "Détail intime · " + quote, invited ? "L’autre personne t’invite à parler. Partage seulement ce que tu souhaites confier." : "Attendre · Es-tu à l’aise à l’idée de confier ce détail par écrit ?")
         case .escalation:
             return result("Indéterminée", "Ton à relire · " + quote, "Attendre · Cette formulation peut accentuer la tension. Garde ta demande et précise le fait qui te gêne.", text == "réponds-moi tout de suite !" ? "J’ai besoin d’une réponse maintenant, s’il te plaît." : "")

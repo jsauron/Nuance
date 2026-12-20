@@ -50,7 +50,7 @@ struct NuanceHome: View {
                     Text("Être honnête,\n\(Text("sans tout dévoiler.").foregroundColor(nuanceBlue))")
                         .font(.system(.largeTitle, design: .serif, weight: .medium))
                         .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                    Text("Avant d’envoyer, le clavier Nuance t’aide à choisir ce que tu veux dire et ce que tu préfères garder pour toi.")
+                    Text("Tu peux montrer ton intérêt et garder une part de mystère. Avant d’envoyer, le clavier Nuance t’aide à choisir ce que tu as envie de partager, et quand.")
                         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 KeyboardDemo()
@@ -67,6 +67,9 @@ struct NuanceHome: View {
                     Label("Comment tes messages restent privés", systemImage: "lock")
                         .font(.subheadline.weight(.medium)).foregroundStyle(nuanceBlue)
                 }
+                Text("Be honest. Keep some mystery.")
+                    .font(.system(.title3, design: .serif)).foregroundStyle(nuanceBlue)
+                    .frame(maxWidth: .infinity)
                 Text("Say what you mean. Mean what you say.")
                     .font(.system(.footnote, design: .serif)).italic().foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -203,7 +206,8 @@ private struct KeyboardDemo: View {
         let message: String
     }
     private let examples = [
-        Example(title: "Trop en dire", message: "J’ai peur que tu aies une mauvaise image de moi, je voulais juste t’expliquer encore…"),
+        Example(title: "Après une soirée", message: "Franchement j’ai trop aimé notre soirée, j’arrête pas d’y penser depuis hier, j’espère que toi aussi et que je ne me fais pas de films haha."),
+        Example(title: "Se justifier", message: "J’ai peur que tu aies une mauvaise image de moi, je voulais juste t’expliquer encore…"),
         Example(title: "Réagir à chaud", message: "Réponds-moi tout de suite !"),
         Example(title: "Poser une limite", message: "Je préfère ne pas en parler ce soir.")
     ]
@@ -222,7 +226,7 @@ private struct KeyboardDemo: View {
             HStack {
                 Text("Le clavier en action").font(.headline)
                 Spacer()
-                Text("Exemple \(index + 1)/3").foregroundStyle(.secondary).font(.caption.monospacedDigit())
+                Text("Exemple \(index + 1)/\(examples.count)").foregroundStyle(.secondary).font(.caption.monospacedDigit())
             }
             VStack(spacing: 0) {
                 HStack {
