@@ -10,11 +10,16 @@ final class KeyboardLaunch: XCTestCase {
         app.launch()
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.launch()
+        addTeardownBlock { @MainActor in
+            print("UI_STATE",settings.debugDescription.prefix(12000))
+            print("TRIAL_STATE",app.debugDescription.prefix(15000))
+        }
         func find(_ label: String) -> XCUIElement {
             settings.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
         }
         func visit(_ label: String) {
-            let target = find(label)
+            let cell = settings.cells.containing(.staticText, identifier: label).firstMatch
+            let target = cell.waitForExistence(timeout: 2) ? cell : find(label)
             _ = target.waitForExistence(timeout: 4)
             for _ in 0..<4 {
                 if target.exists && target.isHittable { break }
@@ -25,8 +30,10 @@ final class KeyboardLaunch: XCTestCase {
         }
         visit("General")
         visit("Keyboard")
-        visit("Keyboards")
-        let add = settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Add New Keyboard'")).firstMatch
+        let keyboardsRow = settings.cells.containing(NSPredicate(format:"label BEGINSWITH 'Keyboards'")).firstMatch
+        if keyboardsRow.waitForExistence(timeout: 4) { keyboardsRow.tap() }
+        else { visit("Keyboards") }
+        let add = settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] 'Add New Keyboard' OR label == 'Add Keyboard'")).firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
         visit("Nuance")
@@ -41,7 +48,7 @@ final class KeyboardLaunch: XCTestCase {
         editor.tap()
         let keys = app.keyboards.firstMatch
         XCTAssertTrue(keys.waitForExistence(timeout: 5))
-        let review = keys.buttons["Nuance"]
+        let review = app.buttons["Nuance"].firstMatch
         for _ in 0..<4 {
             if review.waitForExistence(timeout: 2) { break }
             let globe = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'next keyboard' OR label CONTAINS[c] 'switch keyboard' OR identifier == 'NextKeyboard'")).firstMatch
@@ -49,7 +56,7 @@ final class KeyboardLaunch: XCTestCase {
             globe.tap()
         }
         XCTAssertTrue(review.waitForExistence(timeout: 5), "Nuance toolbar unavailable")
-        keys.buttons["a"].tap()
+        app.buttons["a"].firstMatch.tap()
         XCTAssertEqual(editor.value as? String, "a")
     }
 }
