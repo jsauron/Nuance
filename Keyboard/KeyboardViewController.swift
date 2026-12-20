@@ -21,11 +21,18 @@ final class KeyboardViewController: UIInputViewController {
     private let status = UILabel()
     private let detail = UILabel()
     private let scroll = UIScrollView()
-    private lazy var apply = button("Remplacer la sélection") { [weak self] in self?.applyRewrite() }
+    private let graphite = CAGradientLayer()
+    private let panel = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
+    private lazy var review = button("Nuance", .primary) { [weak self] in self?.analyze() }
+    private lazy var apply = button("Remplacer la sélection", .primary) { [weak self] in self?.applyRewrite() }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .secondarySystemBackground
+        overrideUserInterfaceStyle = .dark
+        view.backgroundColor = .black
+        graphite.colors = [0.22, 0.075, 0.12, 0.055].map { UIColor(white: $0, alpha: 1).cgColor }
+        graphite.locations = [0, 0.2, 0.58, 1]
+        view.layer.insertSublayer(graphite, at: 0)
         root.axis = .vertical; root.spacing = 5
         root.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(root)
@@ -38,33 +45,54 @@ final class KeyboardViewController: UIInputViewController {
         let height = view.heightAnchor.constraint(equalToConstant: 310)
         height.priority = .defaultHigh; height.isActive = true
         bar.axis = .horizontal; bar.spacing = 5; bar.distribution = .fillEqually
-        bar.addArrangedSubview(button("✦ Nuance") { [weak self] in self?.analyze() })
+        bar.addArrangedSubview(review)
         bar.addArrangedSubview(button("Contexte") { [weak self] in self?.showContext() })
         bar.addArrangedSubview(button("Clavier") { [weak self] in self?.showKeys() })
         bar.heightAnchor.constraint(equalToConstant: 40).isActive = true
         root.addArrangedSubview(bar)
-        status.font = .preferredFont(forTextStyle: .subheadline)
+        status.font = .systemFont(ofSize: 13, weight: .medium)
         status.textAlignment = .center
         status.adjustsFontSizeToFitWidth = true
         status.minimumScaleFactor = 0.75
         status.heightAnchor.constraint(greaterThanOrEqualToConstant: 24).isActive = true
         root.addArrangedSubview(status)
+        panel.clipsToBounds = true
+        panel.layer.cornerRadius = 18
+        panel.layer.cornerCurve = .continuous
+        panel.layer.borderWidth = 1
+        panel.layer.borderColor = UIColor.white.withAlphaComponent(0.23).cgColor
+        panel.contentView.addSubview(scroll)
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.indicatorStyle = .white
+        NSLayoutConstraint.activate([
+            scroll.topAnchor.constraint(equalTo: panel.contentView.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: panel.contentView.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: panel.contentView.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: panel.contentView.trailingAnchor)
+        ])
+        let applyHeight = apply.heightAnchor.constraint(equalToConstant: 44)
+        applyHeight.priority = UILayoutPriority(999)
+        applyHeight.isActive = true
         detail.numberOfLines = 0; detail.font = .preferredFont(forTextStyle: .footnote)
         detail.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(detail)
         NSLayoutConstraint.activate([
-            detail.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 6),
-            detail.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -6),
-            detail.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 6),
-            detail.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -6),
-            detail.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -12)
+            detail.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 14),
+            detail.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -14),
+            detail.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 14),
+            detail.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -14),
+            detail.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -28)
         ])
-        root.addArrangedSubview(scroll); root.addArrangedSubview(apply)
-        keys.axis = .vertical; keys.spacing = 4; keys.distribution = .fillEqually
+        root.addArrangedSubview(panel); root.addArrangedSubview(apply)
+        keys.axis = .vertical; keys.spacing = 6; keys.distribution = .fillEqually
         root.addArrangedSubview(keys)
         showKeys()
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        graphite.frame = view.bounds
+    }
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         checkDocument()
@@ -82,13 +110,13 @@ final class KeyboardViewController: UIInputViewController {
         guard isViewLoaded else { return }
         checkDocument()
         context.clear()
-        if !scroll.isHidden { showKeys() }
+        if !panel.isHidden { showKeys() }
         else { invalidate(); refreshCue() }
     }
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         invalidate(); context.clear(); documentID = nil; detail.text = nil
-        if isViewLoaded { showKeys(); status.text = nil }
+        if isViewLoaded { showKeys(); review.markForReview(false); status.text = nil }
     }
     private func checkDocument() {
         let current = textDocumentProxy.documentIdentifier
@@ -102,61 +130,104 @@ final class KeyboardViewController: UIInputViewController {
         if isViewLoaded { apply.isEnabled = false }
     }
     private func refreshCue() {
+        guard panel.isHidden else { return }
         let sample = snapshot.draft
-        guard scroll.isHidden else { return }
         let flagged = NuanceEngine.cue(sample) != nil
-        status.backgroundColor = flagged ? .systemYellow : .clear
-        status.textColor = flagged ? .black : .secondaryLabel
-        status.text = flagged ? "Passage à relire · touche ✦ Nuance" :
-            (sample.isEmpty ? "Nuance actif · écris ou sélectionne du texte" : "Touche ✦ Nuance pour analyser")
+        review.markForReview(flagged)
+        status.textColor = flagged ? .systemOrange : .secondaryLabel
+        status.text = flagged ? "Passage à relire · touche Nuance" :
+            (sample.isEmpty ? "Nuance actif · écris ou sélectionne du texte" : "Touche Nuance pour analyser")
 
     }
-    private func button(_ title: String, action: @escaping () -> Void) -> UIButton {
-        let b = UIButton(type: .system)
-        var config = UIButton.Configuration.filled()
-        config.title = title; config.baseBackgroundColor = .tertiarySystemBackground
-        config.baseForegroundColor = .label; config.cornerStyle = .medium
-        config.contentInsets = NSDirectionalEdgeInsets(top: 3, leading: 2, bottom: 3, trailing: 2)
-        b.configuration = config
-        b.titleLabel?.adjustsFontSizeToFitWidth = true
-        b.addAction(UIAction { _ in action() }, for: .touchUpInside)
-        return b
+    private func button(_ title: String, _ style: GlassKey.Style = .pill, symbol: String? = nil,
+                        action: @escaping () -> Void) -> GlassKey {
+        let key = GlassKey(title, style: style, symbol: symbol)
+        key.addAction(UIAction { _ in action() }, for: .touchUpInside)
+        return key
     }
+
+    private func edit(_ value: String?) {
+        if let value { textDocumentProxy.insertText(value) }
+        else { textDocumentProxy.deleteBackward() }
+        fieldChanged()
+        // Some hosts refresh the proxy only after the key event returns.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.viewIfLoaded?.window != nil, self.panel.isHidden else { return }
+            self.refreshCue()
+        }
+    }
+
     private func buildKeys() {
-        for sub in keys.arrangedSubviews { keys.removeArrangedSubview(sub); sub.removeFromSuperview() }
-        let rows = numeric ? ["1234567890", "@#€%&*-+=", "éèêàùç'.,?", "!:/;()ôîâë"] : ["azertyuiop", "qsdfghjklm", "wxcvbn'.,?"]
-        for letters in rows {
-            let row = UIStackView(); row.axis = .horizontal; row.spacing = 3; row.distribution = .fillEqually
+        keys.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let rows = numeric ? ["1234567890", "@#€%&*-+=", "éèêàùç'.,?", "!:/;()ôîâë"] :
+            ["azertyuiop", "qsdfghjklm", "wxcvbn'"]
+        for (index, letters) in rows.enumerated() {
+            let row = UIStackView()
+            row.spacing = 4
+            row.distribution = .fillEqually
+            let controls = !numeric && index == 2
+            if controls {
+                row.addArrangedSubview(button("Majuscule", .utility, symbol: shifted ? "shift.fill" : "shift") { [weak self] in
+                    self?.shifted.toggle()
+                    self?.buildKeys()
+                })
+            }
             for char in letters {
                 let value = shifted ? String(char).uppercased() : String(char)
-                row.addArrangedSubview(button(value) { [weak self] in
+                row.addArrangedSubview(button(value, .letter) { [weak self] in
                     guard let self else { return }
-                    self.textDocumentProxy.insertText(value)
+                    self.edit(value)
                     if self.shifted { self.shifted = false; self.buildKeys() }
-                    self.refreshCue()
                 })
+            }
+            if controls || (numeric && index == 1) {
+                row.addArrangedSubview(button("Effacer", .utility, symbol: "delete.left") { [weak self] in self?.edit(nil) })
             }
             keys.addArrangedSubview(row)
         }
-        let bottom = UIStackView(); bottom.axis = .horizontal; bottom.spacing = 3; bottom.distribution = .fillEqually
-        bottom.addArrangedSubview(button("🌐") { [weak self] in self?.advanceToNextInputMode() })
-        bottom.addArrangedSubview(button(numeric ? "ABC" : "123") { [weak self] in guard let self else { return }; self.numeric.toggle(); self.buildKeys() })
-        bottom.addArrangedSubview(button("⇧") { [weak self] in guard let self else { return }; self.shifted.toggle(); self.buildKeys() })
-        bottom.addArrangedSubview(button("espace") { [weak self] in self?.textDocumentProxy.insertText(" "); self?.refreshCue() })
-        bottom.addArrangedSubview(button("⌫") { [weak self] in self?.textDocumentProxy.deleteBackward(); self?.refreshCue() })
-        bottom.addArrangedSubview(button("↵") { [weak self] in self?.textDocumentProxy.insertText("\n"); self?.refreshCue() })
+        let bottom = UIStackView()
+        bottom.spacing = 5
+        let mode = button(numeric ? "ABC" : "123", .utility) { [weak self] in
+            guard let self else { return }
+            self.numeric.toggle()
+            self.buildKeys()
+        }
+        let globe = GlassKey("Changer de clavier", style: .utility, symbol: "globe")
+        globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
+        let space = button("espace", .letter) { [weak self] in self?.edit(" ") }
+        space.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
+        let enter = button("Retour", .enter, symbol: "return") { [weak self] in self?.edit("\n") }
+        for key in [mode, globe, space, enter] { bottom.addArrangedSubview(key) }
+        NSLayoutConstraint.activate([
+            mode.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.15),
+            globe.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.13),
+            enter.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.2)
+        ])
         keys.addArrangedSubview(bottom)
     }
     private func showKeys() {
         invalidate()
         importing = false; context.clear(); detail.text = nil
-        scroll.isHidden = true; apply.isHidden = true; keys.isHidden = false; buildKeys(); refreshCue()
+        panel.isHidden = true; apply.isHidden = true; keys.isHidden = false; buildKeys(); refreshCue()
     }
     private func showCard(_ message: String) {
-        keys.isHidden = true; scroll.isHidden = false; apply.isHidden = true
+        keys.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        keys.isHidden = true; panel.isHidden = false; apply.isHidden = true
+        review.markForReview(false)
+        if !UIAccessibility.isReduceMotionEnabled {
+            let reveal = CABasicAnimation(keyPath: "transform.translation.y")
+            reveal.fromValue = 16
+            reveal.toValue = 0
+            reveal.duration = 0.22
+            reveal.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.layer.add(reveal, forKey: "reveal")
+        }
         status.backgroundColor = .clear
         status.textColor = .label
         scroll.contentOffset = .zero
+        detail.attributedText = nil
+        detail.textColor = .label
+        detail.font = .preferredFont(forTextStyle: .footnote)
         detail.text = message
     }
     private func analyze() {
@@ -178,17 +249,26 @@ final class KeyboardViewController: UIInputViewController {
             let advice = await NuanceEngine.analyze(draft, context: turns)
             guard let self, !Task.isCancelled, self.generation == token, self.viewIfLoaded?.window != nil else { return }
             guard self.snapshot == original else { self.showKeys(); return }
-            self.detail.text = """
-            Exposition : \(advice.exposure)
-            \(advice.signal)
-
-            Conseil : \(advice.counsel)
-
-            \(advice.rewrite.isEmpty ? "" : "Proposition : " + advice.rewrite)
-
-            \(advice.source) · \(turns.count) messages importés
-            \(!original.hasSelection ? "Contexte de saisie limité. Sélectionne le texte à remplacer puis relance Nuance." : "")
-            """
+            let text = NSMutableAttributedString(string: "")
+            func line(_ message: String, _ style: UIFont.TextStyle, _ color: UIColor) {
+                guard !message.isEmpty else { return }
+                let prefix = text.length == 0 ? "" : "\n\n"
+                text.append(NSAttributedString(string: prefix + message, attributes: [
+                    .font: UIFont.preferredFont(forTextStyle: style), .foregroundColor: color
+                ]))
+            }
+            line("Exposition · " + advice.exposure, .headline, .systemOrange)
+            line(advice.signal, .subheadline, .secondaryLabel)
+            line(advice.counsel, .body, .label)
+            if !advice.rewrite.isEmpty {
+                line("Proposition", .headline, .systemOrange)
+                line(advice.rewrite, .body, .label)
+            }
+            if !original.hasSelection {
+                line("Extrait limité. Sélectionne le passage puis relance Nuance pour le remplacer.", .footnote, .secondaryLabel)
+            }
+            self.status.text = advice.source + " · " + summary
+            self.detail.attributedText = text
             if original.canReplace(self.snapshot, with: advice.rewrite) {
                 self.selectedSnapshot = original; self.rewrite = advice.rewrite
                 self.apply.isHidden = false; self.apply.isEnabled = true
@@ -210,7 +290,6 @@ final class KeyboardViewController: UIInputViewController {
         showCard("")
         // Keyboard extension presents a small panel rather than opening other apps.
         keys.isHidden = false
-        for sub in keys.arrangedSubviews { keys.removeArrangedSubview(sub); sub.removeFromSuperview() }
         let row = UIStackView(); row.axis = .horizontal; row.spacing = 4; row.distribution = .fillEqually
         row.addArrangedSubview(button("Moi") { [weak self] in self?.importClipboard(.me) })
         row.addArrangedSubview(button("Autre") { [weak self] in self?.importClipboard(.other) })
@@ -243,7 +322,7 @@ final class KeyboardViewController: UIInputViewController {
         detail.text = """
         Colle avec Moi ou Autre, ou remplace le contexte avec Bloc (lignes « Moi: … » et « Autre: … »).
         3 derniers par personne · 1 000 caractères max. Les lignes non reconnues sont ignorées.
-        Vérifie les auteurs puis touche ✦ Nuance. Clavier annule et efface.
+        Vérifie les auteurs puis touche Nuance. Clavier annule et efface.
         
         """ + context.turns.map { "\($0.speaker.rawValue) · \($0.text)" }.joined(separator: "\n")
     }

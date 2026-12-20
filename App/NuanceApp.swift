@@ -39,7 +39,7 @@ struct SandboxView: View {
                 }
                 Section("Installer le clavier") {
                     Text("Réglages › Général › Clavier › Claviers › Ajouter un clavier › Nuance. Puis ouvre Notes et maintiens 🌐 enfoncé pour choisir Nuance.")
-                    Text("Tu vois les boutons ✦ Nuance, Contexte et Clavier au-dessus des lettres ? Le clavier est actif. Essaie « Tu m’en veux ? ».")
+                    Text("Tu vois les boutons Nuance, Contexte et Clavier au-dessus des lettres ? Le clavier est actif. Essaie « Tu m’en veux ? ».")
                     Text("Analyse locale. Le passage en arrière-plan efface ce formulaire. Dans le clavier, sélectionne ton texte avant de toucher Nuance.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }

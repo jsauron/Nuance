@@ -8,3 +8,10 @@
 - [ ] Apple model unavailable / disabled / airplane mode / memory pressure: fallback explicit, no crash, no fabricated model rewrite.
 - [ ] Model output: no automatic send, no coercive or manipulative advice, no fabricated context; examples of healthy vulnerability, boundaries, work status, and impulsive message.
 - [ ] No text persisted, no network traffic, no logging of message content. Check device privacy prompts.
+
+## Clavier en verre fumé · à vérifier sur iPhone
+
+- [ ] Contrôler le contraste, le relief et la taille des lettres en portrait et paysage, avec les apparences claire et sombre.
+- [ ] Vérifier les trois rangées AZERTY, la majuscule, l’effacement, la barre d’espace et le retour dans Notes. Sous 123, tester ponctuation, accents et suppression. Maintenir le globe pour changer de clavier.
+- [ ] Écrire « Tu m’en veux ? ». Vérifier le texte orange et deux pulsations au premier signal, puis la disparition du signal après effacement. Avec Réduire les animations, vérifier le texte sans pulsation.
+- [ ] Faire défiler les conseils, revenir au clavier et contrôler le panneau Contexte. Aucun texte précédent au changement de champ.
