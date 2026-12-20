@@ -15,6 +15,7 @@
 		5F784430FB11C44128BCE981 /* GlassKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4C4F43286DBF8A6816750E1 /* GlassKey.swift */; };
 		6812F8739F84573890CC4534 /* NuanceKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 83408AF83919C06CA95AC92E /* NuanceKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		72D89717B6842D7FC557BCC3 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4E6873B17526CC00B87860 /* Review.swift */; };
+		8C57D3ABCF35A33BFF868A1B /* NuanceHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAAD014A7E40D8E3BBFFAD79 /* NuanceHome.swift */; };
 		A867A746C6C06059650BEAE2 /* NuanceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD46CFFFD31660DCFC5F8BE5 /* NuanceApp.swift */; };
 		B4EF750B4EBADA032ABF4FAB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4889BB1AA04049AA3640A47D /* Assets.xcassets */; };
 		C55D07C9EB55654E5C4ADEA9 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67C8C2914A2F44EFD6FA8183 /* KeyboardViewController.swift */; };
@@ -58,6 +59,7 @@
 		DA1A8C5FFB816A54B4253354 /* NuanceTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NuanceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DD46CFFFD31660DCFC5F8BE5 /* NuanceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuanceApp.swift; sourceTree = "<group>"; };
 		E4C4F43286DBF8A6816750E1 /* GlassKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassKey.swift; sourceTree = "<group>"; };
+		FAAD014A7E40D8E3BBFFAD79 /* NuanceHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuanceHome.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -88,6 +90,7 @@
 				4889BB1AA04049AA3640A47D /* Assets.xcassets */,
 				5E4A2589810140CFA7BCA73C /* Info.plist */,
 				DD46CFFFD31660DCFC5F8BE5 /* NuanceApp.swift */,
+				FAAD014A7E40D8E3BBFFAD79 /* NuanceHome.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -256,6 +259,7 @@
 			files = (
 				490F55B5663310C50EB8AFDA /* Analysis.swift in Sources */,
 				A867A746C6C06059650BEAE2 /* NuanceApp.swift in Sources */,
+				8C57D3ABCF35A33BFF868A1B /* NuanceHome.swift in Sources */,
 				0CCD9BD9F7159355E7D33133 /* Review.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

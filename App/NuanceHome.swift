@@ -1,0 +1,319 @@
+import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
+
+private let amber = Color(red: 1, green: 0.55, blue: 0.17)
+
+private struct Canvas: View {
+    var body: some View {
+        ZStack {
+            Color(white: 0.045)
+            RadialGradient(colors: [amber.opacity(0.16), .clear],
+                           center: .topTrailing, startRadius: 0, endRadius: 370)
+        }.ignoresSafeArea()
+    }
+}
+
+private struct ActionStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline).foregroundStyle(.black)
+            .padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 52)
+            .background(amber.gradient, in: Capsule())
+            .overlay(Capsule().stroke(.white.opacity(0.28)))
+            .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
+
+private enum Page: String, Identifiable {
+    case setup = "Installer Nuance", privacy = "Tes messages", trial = "Essai privé"
+    var id: String { rawValue }
+}
+
+struct NuanceHome: View {
+    @State private var page: Page?
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                HStack(spacing: 10) {
+                    Image("NuanceMark").resizable().frame(width: 44, height: 44)
+                        .clipShape(RoundedRectangle(cornerRadius: 11)).accessibilityHidden(true)
+                    Text("Nuance").font(.title2.bold())
+                    Spacer()
+                    Button { page = .privacy } label: {
+                        Image(systemName: "lock.shield").font(.title3).frame(width: 44, height: 44)
+                            .background(.thinMaterial, in: Circle())
+                    }.accessibilityLabel("Confidentialité")
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Être honnête,\n\(Text("sans tout dévoiler.").foregroundColor(amber))")
+                        .font(.system(.largeTitle, design: .serif, weight: .medium))
+                        .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                    Text("Avant d’envoyer, le clavier Nuance t’aide à choisir ce que tu veux dire et ce que tu préfères garder pour toi.")
+                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                KeyboardDemo()
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Dans tes conversations").font(.title2.bold())
+                    Hint(icon: "text.cursor", title: "Écris comme d’habitude",
+                         bodyText: "Dans Messages ou WhatsApp, sélectionne le passage à relire. Le clavier peut ne voir qu’un extrait autour du curseur.")
+                    Hint(icon: "bubble.left.and.bubble.right", title: "Ajoute du contexte si tu veux",
+                         bodyText: "Nuance ne voit pas la conversation. Avec Contexte, tu peux ajouter jusqu’à trois messages de chaque personne pour une seule analyse.")
+                    Hint(icon: "checkmark.circle", title: "Tu gardes le dernier mot",
+                         bodyText: "Touche Nuance pour un conseil. Garde tes mots ou remplace la sélection si la proposition te convient. Rien ne part tout seul.")
+                }
+                Button { page = .privacy } label: {
+                    Label("Comment tes messages restent privés", systemImage: "lock")
+                        .font(.subheadline.weight(.medium)).foregroundStyle(amber)
+                }
+                Text("Say what you mean. Mean what you say.")
+                    .font(.system(.footnote, design: .serif)).italic().foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+            }.frame(maxWidth: 550).padding(.horizontal, 20).padding(.top, 10)
+        }
+        .background(Canvas())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                Button { page = .setup } label: {
+                    Label("Installer le clavier", systemImage: "keyboard")
+                }.buttonStyle(ActionStyle())
+                Button { page = .trial } label: {
+                    Label("Essayer le clavier", systemImage: "arrow.right.circle")
+                        .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                }
+            }.padding(.horizontal, 20).padding(.top, 12)
+                .background(.ultraThinMaterial)
+        }
+        .sheet(item: $page) { item in
+            if item == .trial {
+                SandboxView().overlay(alignment: .topTrailing) {
+                    closeButton
+                }
+            } else {
+                NavigationStack {
+                    ScrollView {
+                        if item == .setup {
+                            SetupGuide { page = .trial }
+                        } else {
+                            PrivacyGuide()
+                        }
+                    }
+                    .background(Canvas())
+                    .navigationTitle(item.rawValue)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { closeButton } }
+                }
+            }
+        }
+        .preferredColorScheme(.dark).tint(.white)
+    }
+    private var closeButton: some View {
+        Button { page = nil } label: {
+            Image(systemName: "xmark").frame(width: 40, height: 40).background(.thinMaterial, in: Circle())
+        }.accessibilityLabel("Fermer").padding(4)
+    }
+}
+
+private struct Hint: View {
+    let icon: String
+    let title: String
+    let bodyText: String
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon).foregroundStyle(amber).frame(width: 24).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline)
+                Text(bodyText).font(.subheadline).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+private struct SetupGuide: View {
+    let tryIt: () -> Void
+    @Environment(\.openURL) private var openURL
+    @State private var failed = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("1. Active Nuance").font(.title2.bold())
+            Text("Dans les réglages de Nuance, touche Claviers puis active Nuance. Tu peux laisser l’accès complet désactivé.")
+            VStack(spacing: 12) {
+                HStack {
+                    Image(systemName: "keyboard")
+                    Text("Claviers")
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                }
+                Divider()
+                HStack {
+                    Text("Nuance")
+                    Spacer()
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    Text("Activé").font(.caption).foregroundStyle(.green)
+                }
+            }.padding().background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18))
+                .accessibilityElement(children: .ignore).accessibilityLabel("Exemple de réglage, Nuance activé")
+            Text("Illustration · le réglage se fait dans iOS").font(.caption).foregroundStyle(.secondary)
+            Button {
+                #if os(iOS)
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url) { accepted in failed = !accepted }
+                } else { failed = true }
+                #else
+                failed = true
+                #endif
+            } label: {
+                Label("Ouvrir les réglages de Nuance", systemImage: "gearshape")
+            }.buttonStyle(ActionStyle())
+            if failed { Text("Ouvre l’app Réglages et suis le chemin ci-dessous.").foregroundStyle(amber) }
+            Text("Tu ne vois pas Claviers ?").font(.headline)
+            Text("Réglages → Général → Clavier → Claviers → Ajouter un clavier → Nuance")
+                .font(.subheadline).foregroundStyle(.secondary)
+            Divider()
+            Text("2. Change de clavier").font(.title2.bold())
+            Text("Ouvre une note ou fais un essai ici. Maintiens le doigt sur le globe ou la touche emoji, puis choisis Nuance.")
+            HStack {
+                Image(systemName: "globe").font(.title2).padding(12).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+                Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                Text("Nuance").font(.headline)
+                Spacer()
+                Image(systemName: "checkmark").foregroundStyle(amber)
+            }.accessibilityHidden(true)
+            Text("Le bouton orange Nuance au-dessus des lettres confirme que tu utilises le bon clavier.").foregroundStyle(.secondary)
+            Button("Essayer le clavier", action: tryIt).buttonStyle(ActionStyle())
+        }.frame(maxWidth: 550).padding(20)
+    }
+}
+
+private struct PrivacyGuide: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Hint(icon: "iphone", title: "Sur ton iPhone", bodyText: "Pendant la frappe, des règles locales repèrent certaines expressions. Quand tu touches Nuance, l’IA d’Apple prend le relais si elle est disponible. Sinon, le clavier indique « Règles locales ».")
+            Hint(icon: "eye.slash", title: "Seulement ce que tu partages", bodyText: "Le clavier ne parcourt pas tes conversations. Il lit la sélection ou un extrait du champ de saisie. Il ne consulte le presse-papiers que si tu demandes un collage.")
+            Hint(icon: "hand.raised", title: "L’accès complet est facultatif", bodyText: "Tu peux écrire et demander conseil sans l’activer. Si iOS refuse le collage dans le clavier, utilise l’essai privé de l’app.")
+            Hint(icon: "eraser", title: "Aucun historique dans Nuance", bodyText: "Le contexte importé s’efface après l’analyse ou à la fermeture du clavier. Avant de changer de conversation, touche Effacer dans Contexte. Le presse-papiers reste géré par iOS.")
+        }.frame(maxWidth: 550).padding(20)
+    }
+}
+
+private struct KeyboardDemo: View {
+    private struct Example {
+        let title: String
+        let message: String
+    }
+    private let examples = [
+        Example(title: "Trop en dire", message: "J’ai peur que tu aies une mauvaise image de moi, je voulais juste t’expliquer encore…"),
+        Example(title: "Réagir à chaud", message: "Réponds-moi tout de suite !"),
+        Example(title: "Poser une limite", message: "Je préfère ne pas en parler ce soir.")
+    ]
+    @State private var index = 0
+    @State private var expanded = false
+    @State private var contextHelp = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var current: Example { examples[index] }
+    private var advice: Advice {
+        let turns: [Turn] = contextHelp ? [Turn(speaker: .me, text: "Je cherche mes mots."),
+                                           Turn(speaker: .other, text: "Tu peux m’expliquer ?")] : []
+        return NuanceEngine.fallback(current.message, context: turns)
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Le clavier en action").font(.headline)
+                Spacer()
+                Text("Exemple \(index + 1)/3").foregroundStyle(.secondary).font(.caption.monospacedDigit())
+            }
+            VStack(spacing: 0) {
+                HStack {
+                    Button { change(-1) } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44) }
+                        .accessibilityLabel("Exemple précédent")
+                    Spacer()
+                    Text(current.title).font(.subheadline.bold()).multilineTextAlignment(.center)
+                    Spacer()
+                    Button { change(1) } label: { Image(systemName: "chevron.right").frame(width: 44, height: 44) }
+                        .accessibilityLabel("Exemple suivant")
+                }.foregroundStyle(amber)
+                Text(current.message).font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true).padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 16))
+                    .padding(.horizontal, 12).padding(.bottom, 14)
+                Divider()
+                VStack(spacing: 10) {
+                    if expanded {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Conseil de Nuance").font(.headline).foregroundStyle(amber)
+                            Text(advice.counsel).font(.subheadline)
+                            if !advice.rewrite.isEmpty {
+                                Divider()
+                                Text("« \(advice.rewrite) »").font(.system(.body, design: .serif)).italic()
+                            }
+                            Text("Exemple · règles locales").font(.caption).foregroundStyle(.secondary)
+                            Button("Revoir le clavier") { expanded = false }
+                                .font(.subheadline.bold()).frame(minHeight: 44).foregroundStyle(amber)
+                        }.fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+                    } else {
+                        HStack(spacing: 6) {
+                            Button { expanded = true } label: {
+                                Text("Nuance").font(.subheadline.bold())
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                                    .background(LinearGradient(colors: [.orange, Color(red: 0.73, green: 0.24, blue: 0), .orange], startPoint: .top, endPoint: .bottom), in: Capsule())
+                                    .overlay(Capsule().stroke(.white.opacity(0.5)))
+                            }.buttonStyle(.plain).accessibilityLabel("Nuance, voir le conseil de cet exemple")
+                            Button("Contexte") { contextHelp = true }
+                                .frame(maxWidth: .infinity, minHeight: 44).background(.thinMaterial, in: Capsule())
+                            Button("Clavier") { contextHelp = false }
+                                .frame(maxWidth: .infinity, minHeight: 44).background(.thinMaterial, in: Capsule())
+                        }.font(.caption.weight(.medium))
+                        if contextHelp {
+                            Text("Exemple de contexte").font(.headline).foregroundStyle(amber)
+                            Text("Moi: Je cherche mes mots.\nAutre: Tu peux m’expliquer ?")
+                                .frame(maxWidth: .infinity, alignment: .leading).font(.subheadline)
+                            Text("Dans le vrai clavier, copie les messages de ton choix puis touche Bloc. Vérifie les auteurs avant de demander conseil.").font(.footnote).foregroundStyle(.secondary)
+                            Button("Retour au clavier") { contextHelp = false }.foregroundStyle(amber)
+                        } else {
+                            Text("Touche Nuance pour voir le conseil").font(.caption.weight(.medium)).foregroundStyle(amber)
+                            MiniKeys().accessibilityHidden(true)
+                        }
+                    }
+                }.padding(10).background(Color.white.opacity(0.045))
+            }
+            .background(Color(white: 0.09), in: RoundedRectangle(cornerRadius: 24))
+            .clipShape(RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.18)))
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: expanded)
+        }
+    }
+    private func change(_ step: Int) {
+        index = (index + step + examples.count) % examples.count
+        expanded = false
+        contextHelp = false
+    }
+}
+
+private struct MiniKeys: View {
+    private func key(_ value: String) -> some View {
+        Text(value).font(.system(size: 14, weight: .medium)).lineLimit(1).minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity, minHeight: 29)
+            .background(LinearGradient(colors: [Color(white: 0.33), Color(white: 0.16), Color(white: 0.23)], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(.white.opacity(0.22), lineWidth: 0.7))
+    }
+    var body: some View {
+        VStack(spacing: 4) {
+            ForEach(["azertyuiop", "qsdfghjklm", "⇧wxcvbn’⌫"], id: \.self) { row in
+                HStack(spacing: 3) {
+                    ForEach(Array(row), id: \.self) { char in key(String(char)) }
+                }
+            }
+            HStack(spacing: 4) {
+                key("123").frame(width: 44)
+                Image(systemName: "globe").frame(width: 30)
+                key("espace")
+                Image(systemName: "return").frame(width: 52, height: 29)
+                    .background(amber.gradient, in: RoundedRectangle(cornerRadius: 7))
+            }
+        }
+    }
+}

@@ -15,3 +15,10 @@
 - [ ] Vérifier les trois rangées AZERTY, la majuscule, l’effacement, la barre d’espace et le retour dans Notes. Sous 123, tester ponctuation, accents et suppression. Maintenir le globe pour changer de clavier.
 - [ ] Écrire « Tu m’en veux ? ». Vérifier le texte orange et deux pulsations au premier signal, puis la disparition du signal après effacement. Avec Réduire les animations, vérifier le texte sans pulsation.
 - [ ] Faire défiler les conseils, revenir au clavier et contrôler le panneau Contexte. Aucun texte précédent au changement de champ.
+
+## Accueil et installation
+
+- [ ] Vérifier les trois exemples, la carte de conseil, le contexte fictif et le retour au clavier. Changer d’exemple doit réinitialiser la carte et le contexte.
+- [ ] Ouvrir les réglages depuis le guide. Vérifier le parcours de repli manuel sur un iPhone où Nuance n’est pas encore activé.
+- [ ] Au retour, toucher Essayer le clavier. Basculer avec le globe, taper une phrase fictive, fermer et rouvrir l’essai pour vérifier l’effacement.
+- [ ] Vérifier les grandes tailles de texte et VoiceOver, les commandes en bas de l’écran et la fermeture des panneaux.

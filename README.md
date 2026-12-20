@@ -47,3 +47,7 @@ Avec un brouillon fictif, le service Apple a renvoyé une erreur dans l’enviro
 ## Compilation distante
 
 Dans GitHub Actions, sélectionner iOS puis Run workflow. Le Mac hébergé exécute les contrôles Swift, compile pour iPhone et vérifie que le binaire du clavier est intégré. L’archive non signée est disponible trois jours si la compilation réussit. L’installation sur iPhone exige une signature Apple. Ce workflow ne publie rien sur TestFlight.
+
+## Découvrir Nuance
+
+L’accueil propose trois exemples fictifs interactifs avec les règles locales. Les touches de lettres y sont illustratives. Pour écrire avec le vrai clavier, choisir « Essayer le clavier ». Le guide « Installer le clavier » ouvre les réglages de l’app via le raccourci public iOS et indique aussi le parcours manuel complet. L’illustration ne détecte pas l’état du clavier.

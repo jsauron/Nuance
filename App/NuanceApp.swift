@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main struct NuanceApp: App {
-    var body: some Scene { WindowGroup { SandboxView() } }
+    var body: some Scene { WindowGroup { NuanceHome() } }
 }
 struct SandboxView: View {
     @State private var draft = ""
@@ -31,19 +31,11 @@ struct SandboxView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Text("The Emotionally Intelligent Keyboard").font(.subheadline).foregroundStyle(.secondary)
-                    Text("Tu peux être honnête sans tout dévoiler.").font(.title3.bold())
-                    Text("Avant d’envoyer, Nuance t’aide à choisir ce que tu veux partager, avec qui et à quel moment.").font(.body)
-                    Text("Say what you mean. Mean what you say.").font(.footnote).italic()
+                Section("Essayer le clavier") {
+                    Text("Touche le champ, maintiens la touche globe enfoncée et choisis Nuance. Essaie ensuite « Tu m’en veux ? ».")
+                    Text("Rien ne sera envoyé. Cette page s’efface quand tu quittes l’app.").font(.footnote).foregroundStyle(.secondary)
                 }
-                Section("Installer le clavier") {
-                    Text("Réglages › Général › Clavier › Claviers › Ajouter un clavier › Nuance. Puis ouvre Notes et maintiens 🌐 enfoncé pour choisir Nuance.")
-                    Text("Tu vois les boutons Nuance, Contexte et Clavier au-dessus des lettres ? Le clavier est actif. Essaie « Tu m’en veux ? ».")
-                    Text("Analyse locale. Le passage en arrière-plan efface ce formulaire. Dans le clavier, sélectionne ton texte avant de toucher Nuance.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                Section("Ton brouillon") {
+                Section("Ton message") {
                     TextEditor(text: $draft).frame(minHeight: 100)
                     if NuanceEngine.cue(draft) != nil { Text("À relire").foregroundStyle(.orange) }
                 }
@@ -82,7 +74,8 @@ struct SandboxView: View {
                 }
                 Button("Effacer la session", role: .destructive) { reset() }
             }
-            .navigationTitle("Nuance")
+            .navigationTitle("Essai privé")
+            .onDisappear { reset() }
             .autocorrectionDisabled()
             .onChange(of: draft) { invalidate() }
             .onChange(of: transcript) { invalidate() }
