@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 umask 077
-: "${APPLE_P12:?}" "${P12_PASSWORD:?}" "${APP_PROFILE:?}" "${KEYBOARD_PROFILE:?}"
+: "${APPLE_P12:?}" "${P12_PASSWORD:?}" "${APP_PROFILE:?}" "${KEYBOARD_PROFILE:?}" "${QWERTY_PROFILE:?}"
 dir="$(mktemp -d "$RUNNER_TEMP/nuance.XXXXXX")"
 chain="$dir/nuance.keychain-db"
 password="$(openssl rand -hex 32)"
@@ -43,7 +43,8 @@ install_profile() {
 }
 install_profile fr.jeannesauron.nuance "$APP_PROFILE"
 install_profile fr.jeannesauron.nuance.keyboard "$KEYBOARD_PROFILE"
-unset APP_PROFILE KEYBOARD_PROFILE
+install_profile fr.jeannesauron.nuance.qwerty "$QWERTY_PROFILE"
+unset APP_PROFILE KEYBOARD_PROFILE QWERTY_PROFILE
 printf '%s\n' "$ASC_KEY" > "$dir/key.p8"
 unset ASC_KEY
 xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Nuance.xcarchive" \

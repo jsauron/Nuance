@@ -32,9 +32,16 @@ final class KeyboardLaunch: XCTestCase {
         let add = settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] 'Add New Keyboard' OR label == 'Add Keyboard'")).firstMatch
         if !add.waitForExistence(timeout: 5) { XCTFail(String(settings.debugDescription.prefix(3500))); return }
         add.tap()
-        visit("Nuance")
+        let nuance = settings.cells.containing(NSPredicate(format: "label BEGINSWITH[c] 'Nuance'")).firstMatch
+        if nuance.waitForExistence(timeout: 3) { nuance.tap() }
+        else { visit("Nuance") }
+        let azerty = settings.switches.matching(NSPredicate(format: "label CONTAINS[c] 'AZERTY'")).firstMatch
+        if azerty.waitForExistence(timeout: 3) {
+            if azerty.value as? String != "1" { azerty.tap() }
+            settings.buttons["Done"].tap()
+        }
         XCTAssertTrue(add.waitForExistence(timeout: 6))
-        XCTAssertTrue(find("Nuance").waitForExistence(timeout: 4))
+        XCTAssertTrue(settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Nuance'")).firstMatch.waitForExistence(timeout: 4))
         app.activate()
         let trial = app.buttons["Essayer le clavier"]
         XCTAssertTrue(trial.waitForExistence(timeout: 5))
@@ -52,7 +59,9 @@ final class KeyboardLaunch: XCTestCase {
             globe.tap()
         }
         if !review.waitForExistence(timeout: 5) { XCTFail(String(app.debugDescription.suffix(3500))); return }
-        app.buttons["a"].firstMatch.tap()
-        XCTAssertEqual(editor.value as? String, "a")
+        let first = app.buttons.matching(NSPredicate(format: "label ==[c] 'a'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 3))
+        first.tap()
+        XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
     }
 }

@@ -12,11 +12,17 @@ jobs:
           persist-credentials: false
       - name: Swift offline checks
         run: Scripts/check.sh
+      - name: Evaluate 200 fictional conversations locally
+        run: Scripts/benchmark.sh
       - name: Compile app and embedded keyboard for iPhone
         run: |
           xcodebuild -version
           xcodebuild -quiet -project Nuance.xcodeproj -scheme Nuance -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
           test -f build/Build/Products/Debug-iphoneos/Nuance.app/PlugIns/NuanceKeyboard.appex/NuanceKeyboard
+          test -f build/Build/Products/Debug-iphoneos/Nuance.app/PlugIns/NuanceQwerty.appex/NuanceQwerty
+          for keyboard in build/Build/Products/Debug-iphoneos/Nuance.app/PlugIns/*.appex; do
+            test "$(plutil -extract NSExtension.NSExtensionAttributes.RequestsOpenAccess raw "$keyboard/Info.plist")" = false
+          done
           ditto -c -k --keepParent build/Build/Products/Debug-iphoneos/Nuance.app Nuance-unsigned.zip
       - uses: actions/upload-artifact@v4
         with:

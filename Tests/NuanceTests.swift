@@ -17,4 +17,82 @@ final class NuanceTests: XCTestCase {
         XCTAssertNil(NuanceEngine.cue("Merci, à demain !"))
         XCTAssertTrue(NuanceEngine.fallback("Merci, à demain !").rewrite.isEmpty)
     }
+
+    func testSpecificCuesAndChosenDisclosure() {
+        XCTAssertNil(NuanceEngine.cue("Bravo !!!"))
+        XCTAssertNil(NuanceEngine.cue("J’ai envie de te parler de mon diagnostic."))
+        XCTAssertNotNil(NuanceEngine.cue("J'attendais ton message et je voulais pas te déranger."))
+        XCTAssertNotEqual(NuanceEngine.cue("Mon salaire"), NuanceEngine.cue("Tu fais toujours ça"))
+        XCTAssertEqual(NuanceEngine.fallback("Je voulais juste t’expliquer que je rentre demain.").rewrite, "Je rentre demain.")
+    }
+
+    func testSemanticCueRequiresEvidence() {
+        let draft = "Tu es sûre que tout va bien ? Promis tout est OK entre nous ?"
+        XCTAssertTrue(SemanticCue.eligible(draft))
+        XCTAssertFalse(SemanticCue.eligible("À demain !"))
+        XCTAssertFalse(SemanticCue.eligible(String(repeating: draft, count: 50)))
+        XCTAssertEqual(SemanticCue.verified("reassurance", evidence: "Promis tout est OK", draft: draft), .reassurance)
+        XCTAssertEqual(SemanticCue.verified("quiet", evidence: "", draft: draft), .quiet)
+        XCTAssertNil(SemanticCue.verified("privacy", evidence: "détail inventé", draft: draft))
+        XCTAssertNil(SemanticCue.verified("unknown", evidence: draft, draft: draft))
+    }
+
+    func testPrivacyAndContext() {
+        let draft = "J’ai regardé mon téléphone toute la soirée, je sais pas pourquoi je te raconte ça."
+        XCTAssertNotNil(NuanceEngine.cue(draft))
+        XCTAssertNil(NuanceEngine.cue("J’ai passé toute la soirée avec toi et j’ai adoré."))
+        let invitation = Turn(speaker: .other, text: "Tu veux en parler ?")
+        XCTAssertTrue(NuanceEngine.fallback(draft, context: [invitation]).counsel.hasPrefix("Conserver"))
+        XCTAssertTrue(NuanceEngine.fallback(draft).counsel.hasPrefix("Attendre"))
+        XCTAssertEqual(NuanceEngine.fallback("Tu m’en veux ? Promis ?").rewrite, "Tu m’en veux ?")
+        XCTAssertTrue(NuanceEngine.fallback("Tu m’en veux ? Tu es sûre de rentrer demain ?").rewrite.isEmpty)
+    }
+
+    func testRewritePreservesBoundaries() {
+        XCTAssertFalse(ReviewGuard.safeRewrite("Je veux venir.", draft: "Je ne veux pas venir."))
+        XCTAssertFalse(ReviewGuard.safeRewrite("Ça ira.", draft: "J’ai peur de sa réponse."))
+        XCTAssertFalse(ReviewGuard.safeRewrite("À 19 h ?", draft: "À 18 h ?"))
+        XCTAssertFalse(ReviewGuard.safeRewrite("Tu viens.", draft: "Tu viens ?"))
+        XCTAssertTrue(ReviewGuard.safeRewrite("J’ai besoin de temps.", draft: "Je voulais juste t’expliquer que j’ai besoin de temps."))
+    }
+
+    func testDiscretionDoesNotEraseIntent() {
+        let message = "J’ai envie de te revoir. J’ai regardé mon téléphone toute la soirée."
+        XCTAssertEqual(ReadingCue.local(message).0, .reserve)
+        XCTAssertEqual(NuanceEngine.fallback(message).rewrite, "J’ai envie de te revoir.")
+        XCTAssertEqual(ReadingCue.local("J’ai envie de te revoir.").0, .neutral)
+        XCTAssertEqual(ReadingCue.local("Réponds-moi tout de suite !").0, .pause)
+        XCTAssertEqual(ReadingCue.local("Je voulais juste t’expliquer").0, .shorten)
+        XCTAssertTrue(NuanceEngine.fallback(message + " Ça m’a blessée.").rewrite.isEmpty)
+    }
+
+    func testConciseWithoutErasingMeaning() {
+        XCTAssertEqual(LocalReview.concise("Je voulais juste te dire que je ne veux pas venir."), "Je ne veux pas venir.")
+        XCTAssertEqual(LocalReview.concise("Je voulais juste te dire qu’il est déjà 18 h."), "Il est déjà 18 h.")
+        XCTAssertNil(LocalReview.concise("Je voulais juste te dire que j’ai besoin de ton soutien."))
+        XCTAssertNil(LocalReview.concise("Je te dis non."))
+    }
+
+    func testAuthorChangesNeverDiscardAnotherTurn() {
+        var context = ContextBuffer()
+        context.add("a", as: .me)
+        context.add("b", as: .me)
+        context.add("c", as: .me)
+        context.add("d", as: .other)
+        XCTAssertFalse(context.swapAuthor(3))
+        XCTAssertEqual(context.turns.count, 4)
+        context.remove(1)
+        XCTAssertTrue(context.swapAuthor(2))
+        XCTAssertEqual(context.turns.map(\.speaker), [.me, .me, .me])
+        XCTAssertEqual(context.consume().map(\.text), ["a", "c", "d"])
+        XCTAssertTrue(context.turns.isEmpty)
+    }
+
+    func testExplicitIntentionProtectsDisclosure() {
+        let draft = "J’ai envie de te revoir. J’ai regardé mon téléphone toute la soirée."
+        let feeling = ReviewContext(relationship: .new, intention: .feeling)
+        XCTAssertTrue(NuanceEngine.fallback(draft, details: feeling).rewrite.isEmpty)
+        XCTAssertFalse(ReviewContext(situation: "Une confidence").hasPreferences)
+        XCTAssertTrue(ReviewContext().isEmpty)
+    }
 }

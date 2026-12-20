@@ -8,22 +8,37 @@
 
 /* Begin PBXBuildFile section */
 		0CCD9BD9F7159355E7D33133 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4E6873B17526CC00B87860 /* Review.swift */; };
+		17492786D053895A1F211A96 /* Typing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12C7CE039C4AE5E3DD21AEBC /* Typing.swift */; };
+		2235F9BCD960421972A61CF8 /* Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 10A939CC0C704DE2F77B9552 /* Info.plist */; };
+		2652D18E3C6FA25E6E9A41C8 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 09972FC5543BF29FD707F1DA /* PrivacyInfo.xcprivacy */; };
 		288FA9F8A5D79CC0FC176E40 /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0767E3CD9B0C08E1674D8A4B /* Analysis.swift */; };
 		2EBBF8B6DE62906912E73E52 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4E6873B17526CC00B87860 /* Review.swift */; };
+		3BA812C6E8177781703C07C8 /* Typing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12C7CE039C4AE5E3DD21AEBC /* Typing.swift */; };
+		423FAFE82E3C11737744B825 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 09972FC5543BF29FD707F1DA /* PrivacyInfo.xcprivacy */; };
 		490F55B5663310C50EB8AFDA /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0767E3CD9B0C08E1674D8A4B /* Analysis.swift */; };
 		4D252DC25494C712FC80BF3A /* GlassKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4C4F43286DBF8A6816750E1 /* GlassKey.swift */; };
 		550DDD4497B4FB09FBEB0C0E /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0767E3CD9B0C08E1674D8A4B /* Analysis.swift */; };
 		5F784430FB11C44128BCE981 /* GlassKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4C4F43286DBF8A6816750E1 /* GlassKey.swift */; };
+		612AD909935C6210A079E9E6 /* Typing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12C7CE039C4AE5E3DD21AEBC /* Typing.swift */; };
 		6812F8739F84573890CC4534 /* NuanceKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 83408AF83919C06CA95AC92E /* NuanceKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		7003CA28F3631F4FC5646F2E /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4E6873B17526CC00B87860 /* Review.swift */; };
 		72D89717B6842D7FC557BCC3 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4E6873B17526CC00B87860 /* Review.swift */; };
+		7547737C11B5A52DD2604536 /* GlassKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4C4F43286DBF8A6816750E1 /* GlassKey.swift */; };
 		7BE17DFF2BDCC88F867A4253 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67C8C2914A2F44EFD6FA8183 /* KeyboardViewController.swift */; };
+		7C21515ED51515A6A8D42566 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67C8C2914A2F44EFD6FA8183 /* KeyboardViewController.swift */; };
 		831CE58761D3D34656387A36 /* KeyboardLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C71D6F7EE37B03F4390478E /* KeyboardLaunch.swift */; };
 		8A3F5E6D0A319B7552213E44 /* KeyboardStartupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45220C1C38DBDAD73D073147 /* KeyboardStartupTests.swift */; };
 		8C57D3ABCF35A33BFF868A1B /* NuanceHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAAD014A7E40D8E3BBFFAD79 /* NuanceHome.swift */; };
+		93CDBBB979126AE761C162DC /* NuanceQwerty.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7BB4C81C389C57EF07E1A979 /* NuanceQwerty.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9424B2C459FFE73EAB708FCE /* InteractionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92955CBA7905B81992C535FD /* InteractionTests.swift */; };
 		A867A746C6C06059650BEAE2 /* NuanceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD46CFFFD31660DCFC5F8BE5 /* NuanceApp.swift */; };
 		B4EF750B4EBADA032ABF4FAB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4889BB1AA04049AA3640A47D /* Assets.xcassets */; };
+		B7B1026FCE9E380CE15008E9 /* Typing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12C7CE039C4AE5E3DD21AEBC /* Typing.swift */; };
 		C55D07C9EB55654E5C4ADEA9 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67C8C2914A2F44EFD6FA8183 /* KeyboardViewController.swift */; };
+		D5E92476E112F789F82F6AB7 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 09972FC5543BF29FD707F1DA /* PrivacyInfo.xcprivacy */; };
+		E67E5263CB19489580ED007B /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0767E3CD9B0C08E1674D8A4B /* Analysis.swift */; };
 		F264EF1DD4500A1BC714CF27 /* NuanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D62374A0E7C80F1A297F068 /* NuanceTests.swift */; };
+		FBB3580B4FC765887815E9B1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 09972FC5543BF29FD707F1DA /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -33,6 +48,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = F7B4A5620C3E59497BAD2138;
 			remoteInfo = NuanceKeyboard;
+		};
+		094178DE6E0B65808CE65850 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2B327B3EEC1FF1639088DFBA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BB4129890DD762425A7C1072;
+			remoteInfo = NuanceQwerty;
 		};
 		1B3EC6A327C3BD7BBF2614E0 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -51,6 +73,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				6812F8739F84573890CC4534 /* NuanceKeyboard.appex in Embed Foundation Extensions */,
+				93CDBBB979126AE761C162DC /* NuanceQwerty.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -60,7 +83,9 @@
 /* Begin PBXFileReference section */
 		0376F0CC1883B1B542BADDF4 /* Nuance.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Nuance.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0767E3CD9B0C08E1674D8A4B /* Analysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analysis.swift; sourceTree = "<group>"; };
+		09972FC5543BF29FD707F1DA /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		10A939CC0C704DE2F77B9552 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		12C7CE039C4AE5E3DD21AEBC /* Typing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typing.swift; sourceTree = "<group>"; };
 		45220C1C38DBDAD73D073147 /* KeyboardStartupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardStartupTests.swift; sourceTree = "<group>"; };
 		4889BB1AA04049AA3640A47D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4C4E6873B17526CC00B87860 /* Review.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Review.swift; sourceTree = "<group>"; };
@@ -68,8 +93,10 @@
 		5E4A2589810140CFA7BCA73C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		67C8C2914A2F44EFD6FA8183 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
 		6C71D6F7EE37B03F4390478E /* KeyboardLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardLaunch.swift; sourceTree = "<group>"; };
+		7BB4C81C389C57EF07E1A979 /* NuanceQwerty.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = NuanceQwerty.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		83408AF83919C06CA95AC92E /* NuanceKeyboard.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = NuanceKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		873734675C04AEF34E27074D /* NuanceUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NuanceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		92955CBA7905B81992C535FD /* InteractionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractionTests.swift; sourceTree = "<group>"; };
 		DA1A8C5FFB816A54B4253354 /* NuanceTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NuanceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DD46CFFFD31660DCFC5F8BE5 /* NuanceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuanceApp.swift; sourceTree = "<group>"; };
 		E4C4F43286DBF8A6816750E1 /* GlassKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassKey.swift; sourceTree = "<group>"; };
@@ -82,6 +109,7 @@
 			children = (
 				0376F0CC1883B1B542BADDF4 /* Nuance.app */,
 				83408AF83919C06CA95AC92E /* NuanceKeyboard.appex */,
+				7BB4C81C389C57EF07E1A979 /* NuanceQwerty.appex */,
 				DA1A8C5FFB816A54B4253354 /* NuanceTests.xctest */,
 				873734675C04AEF34E27074D /* NuanceUITests.xctest */,
 			);
@@ -115,7 +143,9 @@
 			isa = PBXGroup;
 			children = (
 				0767E3CD9B0C08E1674D8A4B /* Analysis.swift */,
+				09972FC5543BF29FD707F1DA /* PrivacyInfo.xcprivacy */,
 				4C4E6873B17526CC00B87860 /* Review.swift */,
+				12C7CE039C4AE5E3DD21AEBC /* Typing.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -141,6 +171,7 @@
 		D0F7B4A9AA6E05A1868446FA /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				92955CBA7905B81992C535FD /* InteractionTests.swift */,
 				45220C1C38DBDAD73D073147 /* KeyboardStartupTests.swift */,
 				5D62374A0E7C80F1A297F068 /* NuanceTests.swift */,
 			);
@@ -155,6 +186,7 @@
 			buildConfigurationList = 52C5063F95DE1818EF4B8A16 /* Build configuration list for PBXNativeTarget "NuanceTests" */;
 			buildPhases = (
 				A1861BFA7F09F59116925C2C /* Sources */,
+				A0F9C3F11470709D9B535A5A /* Resources */,
 			);
 			buildRules = (
 			);
@@ -179,6 +211,7 @@
 			);
 			dependencies = (
 				0D6A7D3ED1FBF1B4C611FAB8 /* PBXTargetDependency */,
+				D3DCD2F530BA53833C1C099D /* PBXTargetDependency */,
 			);
 			name = Nuance;
 			packageProductDependencies = (
@@ -205,11 +238,30 @@
 			productReference = 873734675C04AEF34E27074D /* NuanceUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		BB4129890DD762425A7C1072 /* NuanceQwerty */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 66CEA5BEBA886E8D6C965B17 /* Build configuration list for PBXNativeTarget "NuanceQwerty" */;
+			buildPhases = (
+				4A6347D7EE4B517043100136 /* Sources */,
+				513A233038866E2BDF3DF771 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NuanceQwerty;
+			packageProductDependencies = (
+			);
+			productName = NuanceQwerty;
+			productReference = 7BB4C81C389C57EF07E1A979 /* NuanceQwerty.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		F7B4A5620C3E59497BAD2138 /* NuanceKeyboard */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 877FCAD05D6BC6189E1F651D /* Build configuration list for PBXNativeTarget "NuanceKeyboard" */;
 			buildPhases = (
 				46182B2649DC9850D7533921 /* Sources */,
+				D5B7756783DB723EA074AB69 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -241,6 +293,9 @@
 						ProvisioningStyle = Automatic;
 						TestTargetID = 501D9E22BF7046D1C8F089C9;
 					};
+					BB4129890DD762425A7C1072 = {
+						ProvisioningStyle = Automatic;
+					};
 					F7B4A5620C3E59497BAD2138 = {
 						ProvisioningStyle = Automatic;
 					};
@@ -262,6 +317,7 @@
 			targets = (
 				501D9E22BF7046D1C8F089C9 /* Nuance */,
 				F7B4A5620C3E59497BAD2138 /* NuanceKeyboard */,
+				BB4129890DD762425A7C1072 /* NuanceQwerty */,
 				00F263911DDF7550B00162BD /* NuanceTests */,
 				673D868E13184ECB86682C49 /* NuanceUITests */,
 			);
@@ -274,6 +330,32 @@
 			buildActionMask = 2147483647;
 			files = (
 				B4EF750B4EBADA032ABF4FAB /* Assets.xcassets in Resources */,
+				423FAFE82E3C11737744B825 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		513A233038866E2BDF3DF771 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2235F9BCD960421972A61CF8 /* Info.plist in Resources */,
+				FBB3580B4FC765887815E9B1 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A0F9C3F11470709D9B535A5A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D5E92476E112F789F82F6AB7 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D5B7756783DB723EA074AB69 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2652D18E3C6FA25E6E9A41C8 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -288,6 +370,19 @@
 				5F784430FB11C44128BCE981 /* GlassKey.swift in Sources */,
 				C55D07C9EB55654E5C4ADEA9 /* KeyboardViewController.swift in Sources */,
 				2EBBF8B6DE62906912E73E52 /* Review.swift in Sources */,
+				3BA812C6E8177781703C07C8 /* Typing.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4A6347D7EE4B517043100136 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E67E5263CB19489580ED007B /* Analysis.swift in Sources */,
+				7547737C11B5A52DD2604536 /* GlassKey.swift in Sources */,
+				7C21515ED51515A6A8D42566 /* KeyboardViewController.swift in Sources */,
+				7003CA28F3631F4FC5646F2E /* Review.swift in Sources */,
+				17492786D053895A1F211A96 /* Typing.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -297,10 +392,12 @@
 			files = (
 				288FA9F8A5D79CC0FC176E40 /* Analysis.swift in Sources */,
 				4D252DC25494C712FC80BF3A /* GlassKey.swift in Sources */,
+				9424B2C459FFE73EAB708FCE /* InteractionTests.swift in Sources */,
 				8A3F5E6D0A319B7552213E44 /* KeyboardStartupTests.swift in Sources */,
 				7BE17DFF2BDCC88F867A4253 /* KeyboardViewController.swift in Sources */,
 				F264EF1DD4500A1BC714CF27 /* NuanceTests.swift in Sources */,
 				72D89717B6842D7FC557BCC3 /* Review.swift in Sources */,
+				B7B1026FCE9E380CE15008E9 /* Typing.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -312,6 +409,7 @@
 				A867A746C6C06059650BEAE2 /* NuanceApp.swift in Sources */,
 				8C57D3ABCF35A33BFF868A1B /* NuanceHome.swift in Sources */,
 				0CCD9BD9F7159355E7D33133 /* Review.swift in Sources */,
+				612AD909935C6210A079E9E6 /* Typing.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -330,6 +428,11 @@
 			isa = PBXTargetDependency;
 			target = F7B4A5620C3E59497BAD2138 /* NuanceKeyboard */;
 			targetProxy = 057379A2EB8BCC58E6193C5E /* PBXContainerItemProxy */;
+		};
+		D3DCD2F530BA53833C1C099D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BB4129890DD762425A7C1072 /* NuanceQwerty */;
+			targetProxy = 094178DE6E0B65808CE65850 /* PBXContainerItemProxy */;
 		};
 		F0E2260273E8AFCFA67A3020 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -491,6 +594,24 @@
 			};
 			name = Release;
 		};
+		B77DDFA17F7B3A4FBC8FC546 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Qwerty/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.nuance.qwerty;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) QWERTY";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
 		CEEF5A5A29B5CEDB1CD6F286 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -608,6 +729,24 @@
 			};
 			name = Release;
 		};
+		F9B91E2DC2720132C4F5BCB3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Qwerty/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.nuance.qwerty;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) QWERTY";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -625,6 +764,15 @@
 			buildConfigurations = (
 				5F4AAF307AEDAD670BCCAC6C /* Debug */,
 				F977619D88DA792E9738BAD3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		66CEA5BEBA886E8D6C965B17 /* Build configuration list for PBXNativeTarget "NuanceQwerty" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B77DDFA17F7B3A4FBC8FC546 /* Debug */,
+				F9B91E2DC2720132C4F5BCB3 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

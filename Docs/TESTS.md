@@ -22,3 +22,12 @@
 - [ ] Ouvrir les réglages depuis le guide. Vérifier le parcours de repli manuel sur un iPhone où Nuance n’est pas encore activé.
 - [ ] Au retour, toucher Essayer le clavier. Basculer avec le globe, taper une phrase fictive, fermer et rouvrir l’essai pour vérifier l’effacement.
 - [ ] Vérifier les grandes tailles de texte et VoiceOver, les commandes en bas de l’écran et la fermeture des panneaux.
+
+## Lot suivant, à lancer après accord
+
+- Scripts/check.sh puis Scripts/benchmark.sh. Les 200 paires fictives ont chacune un message reçu et un brouillon. Codes de relecture attendus : 0 neutre, I intimité, R réserve, C clarification, P pause. L’étiquette vise la frappe sans contexte. L’analyse détaillée reçoit le message précédent.
+- Scripts/benchmark.sh --apple sur Mac compatible. Comparer les cas admissibles et séparer le secours local. Le filtre de fidélité signale des écarts potentiels. Relire manuellement les cas signalés et un échantillon de chaque thème, notamment la négation, la chaleur et le consentement. Un succès sur Mac ne valide pas l’extension.
+- Sur iPhone, ouvrir les deux claviers en modes clair et sombre, sans accès complet. Vérifier le statut réel, le collage natif et le repli par saisie manuelle. Vérifier le traitement hors ligne, sans trafic attribuable à Nuance dans Instruments. Ne jamais exporter les messages dans les traces.
+- Sur chaque disposition, saisir rapidement 10 fois un paragraphe fictif connu à deux pouces. Comparer les chaînes obtenues, viser zéro frappe perdue. Filmer à haute fréquence sur texte fictif pour mesurer le délai entre contact et aperçu (objectif inférieur à 50 ms). Profilage Instruments, objectif zéro plantage, une génération active au maximum par processus. Reprendre la saisie avant et pendant l’analyse, vérifier l’annulation, les retards et la mémoire.
+- Tester double espace, majuscules, ponctuation française et anglaise, correction multiterme sélectionnée, répétition d’effacement et interruption immédiate au changement de champ. Tester un déplacement du curseur entre les espaces et avant acceptation d’une suggestion.
+- Éditer une bulle et sa situation. Vérifier qu’aucune lettre privée ne figure dans la messagerie. Vérifier doublons, bascule de fil, fin du délai de deux minutes, fermeture du clavier, oubli des préférences et expiration facultative après 24 h. Utiliser uniquement des identités fictives pour la capture. Contrôler les groupes, masques et auteurs avant transfert.

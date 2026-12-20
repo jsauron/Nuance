@@ -1,0 +1,210 @@
+# Rencontre
+0|On se revoit ?|Oui, jeudi me va bien.
+0|Bien rentrée ?|Oui merci, j’ai adoré notre soirée.
+0|Tu as envie de quoi ?|J’ai envie de te revoir.
+0|Je peux passer ce soir ?|Je préfère ne pas ce soir.
+0|Tu as aimé notre soirée ?|J’ai beaucoup pensé à toi depuis.
+I|Merci pour hier.|J’ai envie de te revoir. J’ai regardé mon téléphone toute la soirée.
+I|À bientôt !|J’attendais ton message, je savais pas si tu reviendrais.
+I|C’était chouette.|Je regardais mon téléphone toute la soirée, je sais pas pourquoi je te raconte ça.
+C|J’ai passé un bon moment.|Tu es sûr que ça t’a plu ? Tu le penses vraiment ?
+C|Je te redis demain.|Tu me trouves lourde si je te propose mercredi ?
+R|On peut décaler.|Je voulais juste t’expliquer que je rentre tard.
+R|Pas de souci.|Je suis disponible jeudi. Je suis disponible jeudi.
+P|J’étais au sport.|Tu réponds jamais quand il faut.
+0|Je pensais à toi.|Moi aussi, ça me fait sourire.
+0|Viens chez moi.|Non, je préfère rentrer seule.
+I|On parle boulot ?|Mon salaire est de 3 300 euros.
+0|Demain à 20 h ?|Ça marche, à demain !
+0|Tu es libre dimanche ?|Je ne suis pas disponible avant lundi.
+C|À ce soir.|Dis-moi que c’est réciproque.
+0|Une balade ?|Bonne idée, au bord de l’eau ?
+# Couple
+0|Je rentre tard.|Tu me manques ce soir.
+0|On se parle ?|Oui, j’ai besoin de ton soutien.
+0|Comment tu te sens ?|J’ai peur de perdre mon travail.
+0|Je t’écoute.|J’ai envie de te parler de mon diagnostic.
+0|Tu veux un peu de temps ?|J’ai besoin de temps pour réfléchir.
+0|Je passe prendre les clés.|Je les ai laissées sur la table.
+P|J’ai oublié le pain.|Tu fais toujours la même chose !
+P|Je serai en retard.|C’est de ta faute si on rate le train.
+C|Je vais dormir.|Tu m’en veux ? Promis ?
+C|Tout va bien.|Tu es sûre que ça va ? Promis tout va bien entre nous ?
+I|Je suis en réunion.|Mes résultats médicaux sont arrivés, voici tous les détails.
+R|On verra ça demain.|Je veux que tu comprennes que je suis fatiguée.
+0|Tu es fâchée ?|Oui, ça m’a blessée.
+0|Tu veux venir ?|Non, je ne veux pas y aller.
+0|Tu me manques.|Moi aussi, appelle-moi ce soir.
+0|Tu as cinq minutes ?|Je t’appelle après le dîner.
+0|Ça me fait plaisir.|Je t’aime ❤️
+0|J’ai besoin de recul.|D’accord, je respecte ça.
+R|J’ai compris.|Je t’ai déjà expliqué la raison de mon départ.
+0|On dîne à 19 h ?|Plutôt 19 h 30 si tu peux.
+# Amitié
+0|Besoin d’aide ?|Oui, tu peux venir me chercher ?
+0|Bravo pour ton entretien !|Merci, j’ai tellement hâte !
+0|On sort ?|Je préfère rester tranquille ce soir.
+0|Tu es où ?|Dans le tram, deux arrêts.
+I|Comment va ta famille ?|Je n’ai jamais dit ça à personne, même pas à mon frère.
+I|Salut !|J’ai pas dormi de la nuit, je sais pas pourquoi je te dis ça.
+0|Tu veux en parler ?|J’ai envie de te confier mes résultats médicaux.
+0|Ça t’a inquiétée ?|Oui et j’ai besoin que tu m’écoutes.
+P|Désolée pour hier.|Tu ne comprends jamais rien !
+C|Je serai là.|Tu m’en veux pas pour lundi ?
+C|J’ai oublié de répondre.|Tu es sûre ? Tu me le promets entre nous ?
+0|Tu passes ?|Je peux venir avec une amie ?
+R|Je comprends.|Désolée de me répéter, je suis bloquée ici.
+0|On va au ciné ?|Oui, séance de 21 h ?
+0|Je suis triste.|Je suis là pour toi.
+0|J’ai eu mon diplôme.|Bravo !!!
+0|Tu as vu la photo ?|Elle est magnifique.
+R|OK pour le café.|Je voulais juste t’expliquer que j’arrive à midi.
+0|Je peux emprunter ça ?|Je préfère ne pas prêter mes affaires.
+0|On s’appelle ?|Ça me ferait du bien de parler.
+# Travail
+0|Où en est le dossier ?|Il est prêt pour validation.
+0|Réunion à midi ?|Je ne suis pas disponible entre midi et deux.
+0|Quand arrives-tu ?|À 9 h 15 précises.
+0|Qui prend le relais ?|Le support sera là demain.
+I|Tu seras absente ?|Mon diagnostic est dans le compte rendu joint.
+I|Tu as un justificatif ?|Je peux envoyer mes résultats médicaux à toute l’équipe.
+I|On compare nos postes ?|Mon salaire est de 42 000 euros par an.
+R|Noté pour vendredi.|Je voulais juste t’expliquer que le client a décalé.
+R|Merci, c’est clair.|Je me répète, la revue est terminée.
+P|J’ai clôturé le ticket.|Tu fais toujours ça sans me consulter.
+P|Le délai a changé.|Tu abuses vraiment avec ces délais.
+C|Vu merci.|J’ai peur que tu aies une mauvaise image de moi.
+0|Besoin d’un délai ?|Oui, jusqu’à mardi si possible.
+0|Tu peux rester après 20 h ?|Non, je ne peux pas rester ce soir.
+0|Rappelle-moi le budget.|Le plafond validé est de 8 500 €.
+0|Tu as le lien ?|Je te le transmets à 14 h.
+0|Tu confirmes ?|Je ne suis pas d’accord avec ce périmètre.
+0|Tu peux m’expliquer ?|Le fournisseur a décalé la livraison de deux jours.
+0|On s’en reparle ?|Je propose un point demain à 10 h.
+0|Quelles suites ?|Merci de respecter la date convenue.
+# Désaccord
+P|On en reparle après.|Tu te fous de moi ?
+P|Je ne suis pas d’accord.|Tu m’énerves quand tu dis ça !
+P|Je verrai plus tard.|Réponds-moi tout de suite !
+P|Je ne vois pas.|Tu ne comprends jamais ce que je dis.
+P|J’ai raté le bus.|C’est de ta faute, on est en retard.
+P|J’avais un imprévu.|Tu fais toujours passer les autres avant moi.
+P|Je suis occupé.|Réponds maintenant !
+P|Je n’ai rien reçu.|Tu réponds jamais et après tu te plains.
+0|On peut discuter ?|Je suis en colère et j’ai besoin de temps.
+0|Tu exagères.|Je ne veux pas continuer cette discussion.
+0|Tu m’écoutes ?|Oui, explique-moi ce qui te gêne.
+0|On fait une pause ?|Oui, reprenons demain.
+0|Tu viens quand même ?|Non. Merci de respecter mon choix.
+0|Je ne comprends pas.|Je suis blessée par tes paroles.
+0|C’est fini ?|Je ne sais pas encore.
+0|Tu veux quoi ?|J’aimerais qu’on parle sans crier.
+0|Je peux te rappeler ?|Ne me contacte plus.
+C|Je préfère arrêter là.|Tu m’en veux encore pour hier ?
+R|J’ai compris le souci.|Je t’ai déjà expliqué que je n’étais pas là.
+0|Ça ira ?|Je vais prendre un peu de recul.
+# Relance
+0|On se recontacte.|Tu as eu le temps de regarder ?
+0|Je vérifie.|Tu peux me confirmer avant 18 h ?
+0|Je suis en déplacement.|Bon voyage, à ton retour !
+I|J’étais sans réseau.|J’attendais que tu m’écrives, je n’osais pas te relancer.
+I|Ça va ?|J’ai attendu ta réponse toute la nuit, je ne sais pas pourquoi je te raconte ça.
+I|Je reviens demain.|Je regardais mon téléphone, je voulais pas te déranger.
+C|Je te tiens au courant.|Tu es sûr que tu veux bien ? Promis ?
+C|On se voit lundi.|Rassure-moi sur ce que tu ressens.
+C|Je n’ai pas eu le temps.|Je te dérange pas au moins ?
+C|Je ne suis pas dispo.|J’ai peur de te saouler avec mes questions.
+R|Bien reçu.|Désolée d’insister, tu as lu mon message ?
+R|C’est noté.|Le rendez-vous est demain. Le rendez-vous est demain.
+P|Je répondrai ce soir.|Réponds-moi tout de suite !
+0|Je n’ai pas le fichier.|Je te le renvoie.
+0|Je te redis.|Ça marche, merci.
+0|Je peux te rappeler ?|Oui, je suis disponible jusqu’à 16 h.
+0|Je l’ai vu.|Est-ce que tu as une réponse ?
+0|On attend le devis.|Je relance mardi matin.
+0|Oui pour ce week-end.|Samedi ou dimanche ?
+0|J’ai besoin d’espace.|D’accord, prends soin de toi.
+# Vulnérabilité
+0|Tu veux m’en parler ?|J’ai envie de te parler de mon diagnostic.
+0|Je peux aider ?|J’ai besoin de ton aide pour lire mes résultats médicaux.
+0|Je suis là.|J’ai beaucoup pleuré et j’aimerais que tu restes.
+0|Comment tu vas ?|Je traverse une période compliquée.
+0|Je t’écoute.|J’ai besoin de ton soutien pour demain.
+0|Tu veux un câlin ?|Non merci, mais reste avec moi.
+0|Tu as peur ?|Oui, j’ai très peur de l’opération.
+0|Dis-moi.|Je me sens seule ces derniers temps.
+0|Tu veux partager ?|Je choisis de t’en parler, je ne l’ai dit à personne.
+0|Tu veux être seule ?|J’ai besoin de temps mais tu peux m’écrire.
+I|Bonsoir.|Je ne l’ai dit à personne, je vais te donner tous les détails.
+I|Tu es là ?|J’ai pleuré toute la nuit et je devrais garder ça pour moi.
+I|Des nouvelles ?|Mes résultats médicaux sont dans cette photo.
+I|Tu fais quoi ?|J’ai relu nos messages toute la soirée, j’en dis trop.
+I|Tu dors ?|J’ai pas dormi, je sais pas si je devrais te dire ça.
+0|Tu peux parler ?|Pas maintenant, je préfère en parler demain.
+0|Je peux passer ?|Oui, ta présence me rassure.
+0|Ça t’a fait mal ?|Oui, je souhaite qu’on en parle.
+0|Tu es inquiète ?|J’aimerais avoir ton avis.
+0|Je peux faire quoi ?|Écoute-moi quelques minutes.
+# Refus
+0|Je peux venir ?|Non.
+0|Tu es sûre ?|Je maintiens ma décision.
+0|Encore un verre ?|Non merci.
+0|On se voit demain ?|Je ne souhaite pas te revoir.
+0|Je peux t’appeler ?|Je préfère ne pas parler ce soir.
+0|Tu veux participer ?|Je refuse cette proposition.
+0|Je peux envoyer la photo ?|Non, je ne consens pas à sa diffusion.
+0|Je contacte ton équipe ?|Je n’accepte pas que tu le fasses.
+0|Je te prends dans mes bras ?|Je ne veux pas de contact physique.
+0|On réessaie ?|Je ne suis pas prête.
+0|Tu me pardonnes ?|J’ai besoin de temps.
+0|C’est bon pour toi ?|Je ne suis pas d’accord.
+0|On en parle ici ?|Je préfère en parler en personne.
+0|On t’attend ?|Non, partez sans moi.
+0|Je reprends tes mots ?|Merci de respecter ma confidentialité.
+0|Tu m’expliques pourquoi ?|Je veux garder ça pour moi.
+0|Tu peux prêter ta voiture ?|Je préfère ne pas la prêter.
+0|Je garde tes clés ?|Non, rends-les-moi ce soir.
+0|Une autre date ?|Je ne souhaite pas fixer de date.
+0|Tu peux signer ?|Je ne peux pas donner mon accord.
+# Quotidien
+0|Du pain ?|Une baguette s’il te plaît.
+0|Je prends quoi ?|Des tomates et du riz.
+0|Tu arrives ?|Oui dans cinq minutes.
+0|Il pleut ?|Prends ton parapluie.
+0|Quelle heure ?|14 h 30.
+0|Ton train ?|Voie 7.
+0|Bonne nuit.|Dors bien 🌙
+0|Café ?|Avec plaisir !
+0|Tu as mangé ?|Pas encore.
+0|Comment ça va ?|Très bien merci.
+0|J’ai les places.|Super, à samedi.
+0|Tu sais nager ?|Oui depuis toute petite.
+0|J’aime ce morceau.|Moi aussi !
+0|On prend le métro ?|Le bus est plus rapide.
+0|Le code couleur ?|Bleu nuit.
+0|La salle est libre ?|Oui jusqu’à demain.
+0|À plus.|À tout à l’heure 👋
+0|Elle a quel âge ?|Elle vient d’avoir trente ans.
+0|On commande ?|Oui, deux pizzas.
+0|Tu as la recette ?|Elle est dans le livre jaune.
+# Familier et fautes
+0|T où ?|jsuis ds le bus
+0|Ça dit quoi ?|tt va bien merci
+0|On bouge ?|ouiii grave
+0|On s capte ?|demain vers 15h ca te va
+0|T là ?|oui jarrive
+0|Bonne journée !|merci toi aussi :)
+0|Prêt ?|g pas fini
+0|Tu viens ?|nan dsl je peux pas
+0|C cool ?|trop bien !!!
+0|On se voit ?|trop envie de te revoir
+P|Attends.|reponds maintenant !
+P|J’arrive.|tu reponds jamais c lourd
+C|Bisous.|tu m'en veux ?
+C|Ce soir.|t’es sur ? promis ?
+I|Yo.|j'attendais ton message je voulais pas te deranger
+R|Ok.|je voulais juste t'expliquer que je pars demain
+R|Vu.|desolee de me repeter mais c important
+0|hello|can we meet tomorrow?
+0|Ça va ?|j’ai besoin de toi stp
+0|ok|a demain 😊

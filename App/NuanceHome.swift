@@ -64,12 +64,26 @@ struct NuanceHome: View {
                         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 KeyboardDemo()
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("Les repères du clavier").font(.headline)
+                    ForEach([ReadingCue.neutral, .reserve, .shorten, .clarify, .pause], id: \.rawValue) { item in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text("●").foregroundStyle(item.tint)
+                            Text(item.rawValue).bold()
+                            Text(item.explanation).foregroundStyle(.secondary)
+                        }.font(.subheadline)
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Dans tes conversations").font(.title2.bold())
                     Hint(icon: "text.cursor", title: "Écris comme d’habitude",
                          bodyText: "Dans Messages ou WhatsApp, sélectionne le passage à relire. Le clavier peut ne voir qu’un extrait autour du curseur.")
                     Hint(icon: "bubble.left.and.bubble.right", title: "Ajoute du contexte si tu veux",
-                         bodyText: "Nuance ne voit pas la conversation. Avec Contexte, tu peux ajouter jusqu’à trois messages de chaque personne pour une seule analyse.")
+                         bodyText: "Nuance ne voit pas la conversation. Touche la bulle pour ajouter des messages, préciser la relation et choisir ton intention. Pour une capture d’écran, ouvre Essai privé.")
+                    Hint(icon: "hand.draw", title: "Accents et curseur",
+                         bodyText: "Maintiens une lettre et glisse vers son accent. Maintiens la barre espace et glisse à gauche ou à droite pour déplacer le curseur.")
+                    Hint(icon: "textformat.abc", title: "Corriger un mot",
+                         bodyText: "Touche une suggestion pour compléter un mot. Pour remplacer un mot, sélectionne-le puis touche la correction.")
                     Hint(icon: "checkmark.circle", title: "Tu gardes le dernier mot",
                          bodyText: "Touche Nuance pour un conseil. Garde tes mots ou remplace la sélection si la proposition te convient. Rien ne part tout seul.")
                 }
@@ -150,7 +164,7 @@ private struct SetupGuide: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text("1. Active Nuance").font(.title2.bold())
-            Text("Dans les réglages de Nuance, touche Claviers puis active Nuance. Tu peux laisser l’accès complet désactivé.")
+            Text("Choisis Nuance AZERTY, Nuance QWERTY ou les deux dans les réglages de clavier iOS. Tu peux laisser l’accès complet désactivé.")
             VStack(spacing: 12) {
                 HStack {
                     Image(systemName: "keyboard")
@@ -160,7 +174,7 @@ private struct SetupGuide: View {
                 }
                 Divider()
                 HStack {
-                    Text("Nuance")
+                    Text("Nuance AZERTY")
                     Spacer()
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                     Text("Activé").font(.caption).foregroundStyle(.green)
@@ -200,12 +214,38 @@ private struct SetupGuide: View {
 }
 
 private struct PrivacyGuide: View {
+    @Environment(\.scenePhase) private var phase
+    @State private var model = NuanceEngine.availability
+    @State private var expiration = ContextPreferences.expires
+    @State private var saved = ContextPreferences.saved
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Hint(icon: "iphone", title: "Sur ton iPhone", bodyText: "Pendant la frappe, des règles locales repèrent certaines expressions. Quand tu touches Nuance, l’IA d’Apple prend le relais si elle est disponible. Sinon, le clavier indique « Règles locales ».")
+            VStack(alignment: .leading, spacing: 14) {
+                Label("Confidentialité", systemImage: "lock.shield").font(.title2.bold())
+                LabeledContent("Analyse distante", value: "Aucune")
+                LabeledContent("Messages enregistrés", value: "Aucun")
+                LabeledContent("IA dans l’app", value: model)
+                LabeledContent("Accès complet", value: "Non demandé")
+                Text("Dans chaque clavier, ouvre ⚙ pour consulter son état réel et ses préférences.").font(.footnote).foregroundStyle(.secondary)
+                Divider()
+                Toggle("Expiration des choix après 24 h", isOn: $expiration)
+                    .onChange(of: expiration) {
+                        ContextPreferences.expires = expiration
+                        saved = ContextPreferences.saved
+                    }
+                Text(saved == nil ? "Aucun choix enregistré dans l’app." : "Relation et intention disponibles sur demande.").font(.footnote)
+                Button("Effacer mes préférences de l’app", role: .destructive) {
+                    ContextPreferences.forget()
+                    expiration = false
+                    saved = nil
+                }
+            }.padding().background(.thinMaterial, in: RoundedRectangle(cornerRadius: 20))
+            .onChange(of: phase) { if phase == .active { model = NuanceEngine.availability; saved = ContextPreferences.saved } }
+            Hint(icon: "iphone", title: "Sur ton iPhone", bodyText: "Après une pause, le clavier relit automatiquement le texte visible avec l’IA d’Apple si elle est disponible. La barre indique « IA Apple » ou « Règles locales ». Touche Nuance pour un conseil détaillé.")
             Hint(icon: "eye.slash", title: "Seulement ce que tu partages", bodyText: "Le clavier ne parcourt pas tes conversations. Il lit la sélection ou un extrait du champ de saisie. Il ne consulte le presse-papiers que si tu demandes un collage.")
-            Hint(icon: "hand.raised", title: "L’accès complet est facultatif", bodyText: "Tu peux écrire et demander conseil sans l’activer. Si iOS refuse le collage dans le clavier, utilise l’essai privé de l’app.")
-            Hint(icon: "eraser", title: "Aucun historique dans Nuance", bodyText: "Le contexte importé s’efface après l’analyse ou à la fermeture du clavier. Avant de changer de conversation, touche Effacer dans Contexte. Le presse-papiers reste géré par iOS.")
+            Hint(icon: "hand.raised", title: "Sans accès complet", bodyText: "Les deux claviers fonctionnent avec les permissions standard prévues. Si iOS refuse le collage dans le clavier, utilise l’essai privé de l’app.")
+            Hint(icon: "bookmark", title: "Reprendre tes choix", bodyText: "Tu peux mémoriser une relation et une intention sans nom ni message. Reprendre les applique à ta demande. Oublier les supprime. L’app et chaque clavier ont leurs propres choix.")
+            Hint(icon: "eraser", title: "Aucun historique dans Nuance", bodyText: "Le contexte importé s’efface après l’analyse ou à la fermeture du clavier. La bulle pleine signale un contexte à confirmer. Ferme-le avant de changer de conversation. Le presse-papiers reste géré par iOS.")
         }.frame(maxWidth: 550).padding(20)
     }
 }
@@ -216,6 +256,7 @@ private struct KeyboardDemo: View {
         let message: String
     }
     private let examples = [
+        Example(title: "Garder une part de mystère", message: "J’ai envie de te revoir. J’ai regardé mon téléphone toute la soirée."),
         Example(title: "Après une soirée", message: "Franchement j’ai trop aimé notre soirée, j’arrête pas d’y penser depuis hier, j’espère que toi aussi et que je ne me fais pas de films haha."),
         Example(title: "Se justifier", message: "J’ai peur que tu aies une mauvaise image de moi, je voulais juste t’expliquer encore…"),
         Example(title: "Réagir à chaud", message: "Réponds-moi tout de suite !"),
@@ -226,6 +267,7 @@ private struct KeyboardDemo: View {
     @State private var contextHelp = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var current: Example { examples[index] }
+    private var cue: (ReadingCue, String?) { ReadingCue.local(current.message) }
     private var advice: Advice {
         let turns: [Turn] = contextHelp ? [Turn(speaker: .me, text: "Je cherche mes mots."),
                                            Turn(speaker: .other, text: "Tu peux m’expliquer ?")] : []
@@ -271,7 +313,7 @@ private struct KeyboardDemo: View {
                     } else {
                         HStack(spacing: 6) {
                             Button { expanded = true } label: {
-                                Text("Nuance").font(.subheadline.bold()).foregroundStyle(.white)
+                                Text("✦  " + cue.0.rawValue).font(.subheadline.bold()).foregroundStyle(.white)
                                     .frame(maxWidth: .infinity, minHeight: 44)
                                     .background(LinearGradient(colors: [nuanceBlue, Color(red: 0, green: 0.31, blue: 0.8), .cyan], startPoint: .top, endPoint: .bottom), in: Capsule())
                                     .overlay(Capsule().stroke(.white.opacity(0.5)))
@@ -285,10 +327,13 @@ private struct KeyboardDemo: View {
                             Text("Exemple de contexte").font(.headline).foregroundStyle(nuanceBlue)
                             Text("Moi: Je cherche mes mots.\nAutre: Tu peux m’expliquer ?")
                                 .frame(maxWidth: .infinity, alignment: .leading).font(.subheadline)
-                            Text("Dans le vrai clavier, copie les messages de ton choix puis touche Bloc. Vérifie les auteurs avant de demander conseil.").font(.footnote).foregroundStyle(.secondary)
+                            Text("Copie son dernier message. Après avoir écrit ta réponse, touche la bulle puis l’icône de collage Reçu. Vérifie le texte avant de toucher Nuance.").font(.footnote).foregroundStyle(.secondary)
                             Button("Retour au clavier") { contextHelp = false }.foregroundStyle(nuanceBlue)
                         } else {
-                            Text("Touche Nuance pour voir le conseil").font(.caption.weight(.medium)).foregroundStyle(nuanceBlue)
+                            HStack(spacing: 6) {
+                                Circle().fill(cue.0.tint).frame(width: 9, height: 9)
+                                Text(cue.1 ?? "Touche Nuance pour voir le conseil").font(.caption.weight(.medium))
+                            }
                             MiniKeys().accessibilityHidden(true)
                         }
                     }
@@ -317,7 +362,7 @@ private struct MiniKeys: View {
     }
     var body: some View {
         VStack(spacing: 4) {
-            ForEach(["azertyuiop", "qsdfghjklm", "⇧wxcvbn’⌫"], id: \.self) { row in
+            ForEach(["azertyuiop", "qsdfghjklm", "⇧wxcvbn⌫"], id: \.self) { row in
                 HStack(spacing: 3) {
                     ForEach(Array(row), id: \.self) { char in key(String(char)) }
                 }
@@ -326,9 +371,30 @@ private struct MiniKeys: View {
                 key("123").frame(width: 44)
                 Image(systemName: "globe").frame(width: 30)
                 key("espace")
-                Image(systemName: "return").foregroundStyle(.white).frame(width: 52, height: 29)
+                Text("↵").font(.system(size: 21, weight: .semibold)).foregroundStyle(.white).frame(width: 52, height: 29)
                     .background(nuanceBlue.gradient, in: RoundedRectangle(cornerRadius: 7))
             }
+        }
+    }
+}
+
+private extension ReadingCue {
+    var tint: Color {
+        switch self {
+        case .neutral: return nuanceBlue
+        case .reserve: return .purple
+        case .shorten: return .yellow
+        case .clarify: return .orange
+        case .pause: return .red
+        }
+    }
+    var explanation: String {
+        switch self {
+        case .neutral: return "Relire à ta demande."
+        case .reserve: return "Choisis ce que tu veux confier."
+        case .clarify: return "Quelle réponse veux-tu obtenir ?"
+        case .shorten: return "Une phrase peut suffire."
+        case .pause: return "Relis le ton avant d’envoyer."
         }
     }
 }

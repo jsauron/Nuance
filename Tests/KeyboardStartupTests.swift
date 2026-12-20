@@ -42,7 +42,7 @@ final class KeyboardStartupTests: XCTestCase {
             view.frame = CGRect(origin: .zero, size: size)
             for style in [UIUserInterfaceStyle.light, .dark] {
                 keyboard.overrideUserInterfaceStyle = style
-                for action in ["123", "éè", "ABC"] {
+                for action in ["123", "#+=", "éè", "ABC"] {
                     view.setNeedsLayout()
                     view.layoutIfNeeded()
                     let visible = keys(view)
@@ -51,6 +51,12 @@ final class KeyboardStartupTests: XCTestCase {
                         let rect = key.convert(key.bounds, to: view)
                         XCTAssertTrue(view.bounds.contains(rect), "Outside keyboard: \(rect)")
                         XCTAssertGreaterThanOrEqual(rect.height, 20)
+                    }
+                    let enter = try XCTUnwrap(visible.first { $0.accessibilityLabel == "Retour" })
+                    XCTAssertEqual(enter.title(for: .normal), "↵")
+                    if action != "123" {
+                        let question = try XCTUnwrap(visible.first { $0.accessibilityLabel == "?" })
+                        XCTAssertEqual(question.convert(question.bounds, to: view).midX, view.bounds.midX, accuracy: 1)
                     }
                     try tap(action)
                 }

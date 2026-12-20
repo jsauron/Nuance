@@ -33,6 +33,8 @@ targets:
     dependencies:
       - target: NuanceKeyboard
         embed: true
+      - target: NuanceQwerty
+        embed: true
   NuanceKeyboard:
     type: app-extension
     platform: iOS
@@ -40,7 +42,7 @@ targets:
     info:
       path: Keyboard/Info.plist
       properties:
-        CFBundleDisplayName: Nuance
+        CFBundleDisplayName: Nuance AZERTY
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
@@ -50,11 +52,36 @@ targets:
             IsASCIICapable: true
             PrefersRightToLeft: false
             PrimaryLanguage: fr-FR
-            RequestsOpenAccess: true
+            RequestsOpenAccess: false
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.nuance.keyboard
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+  NuanceQwerty:
+    type: app-extension
+    platform: iOS
+    sources: [Keyboard, Core]
+    info:
+      path: Qwerty/Info.plist
+      properties:
+        CFBundleDisplayName: Nuance QWERTY
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: true
+            PrefersRightToLeft: false
+            PrimaryLanguage: en-US
+            RequestsOpenAccess: false
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.nuance.qwerty
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) QWERTY"
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
   NuanceTests:

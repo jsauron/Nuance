@@ -8,6 +8,13 @@ final class GlassKey: UIButton {
     }
     enum Style { case letter, utility, pill, primary, enter }
     private let style: Style
+    var acceptsTypingGap: Bool { style == .letter }
+    var typingActivation: (() -> Void)?
+    override func accessibilityActivate() -> Bool {
+        guard let typingActivation else { return super.accessibilityActivate() }
+        typingActivation()
+        return true
+    }
     private let face = CAGradientLayer()
     private let rim = CAGradientLayer()
     private let outline = CAShapeLayer()

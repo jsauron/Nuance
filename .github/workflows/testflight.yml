@@ -28,8 +28,10 @@ jobs:
           app="$RUNNER_TEMP/Nuance.xcarchive/Products/Applications/Nuance.app"
           keyboard="$app/PlugIns/NuanceKeyboard.appex"
           test -x "$keyboard/NuanceKeyboard"
+          qwerty="$app/PlugIns/NuanceQwerty.appex"
+          test -x "$qwerty/NuanceQwerty"
           test -f "$app/Assets.car"
-          for bundle in "$app" "$keyboard"; do
+          for bundle in "$app" "$keyboard" "$qwerty"; do
             test "$(plutil -extract CFBundleVersion raw "$bundle/Info.plist")" = "$GITHUB_RUN_NUMBER"
             test "$(plutil -extract CFBundleShortVersionString raw "$bundle/Info.plist")" = 1.0
           done
@@ -44,4 +46,5 @@ jobs:
           P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
           APP_PROFILE: ${{ secrets.APP_PROFILE }}
           KEYBOARD_PROFILE: ${{ secrets.KEYBOARD_PROFILE }}
+          QWERTY_PROFILE: ${{ secrets.QWERTY_PROFILE }}
         run: bash Scripts/export-testflight.sh

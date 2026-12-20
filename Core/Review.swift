@@ -36,25 +36,99 @@ extension ContextBuffer {
     }
 }
 
+enum ReadingCue: String {
+    case neutral = "Nuance"
+    case reserve = "Intimité"
+    case shorten = "Réserve"
+    case clarify = "À clarifier"
+    case pause = "Pause"
+
+    static func local(_ draft: String) -> (ReadingCue, String?) {
+        guard draft.count <= 2000, let (kind, _) = LocalReview.match(draft),
+              let hint = LocalReview.hint(draft, kind: kind) else { return (.neutral, nil) }
+        switch kind {
+        case .waiting, .privacy, .hesitation: return (.reserve, hint)
+        case .checking, .approval, .reciprocity: return (.clarify, hint)
+        case .explanation, .repeated: return (.shorten, hint)
+        case .escalation: return (.pause, hint)
+        case .boundary: return (.neutral, nil)
+        }
+    }
+}
+
 enum LocalReview {
-    enum Kind { case escalation, privacy, reciprocity, approval, explanation, repeated, boundary }
+    enum Kind { case hesitation, checking, waiting, escalation, privacy, reciprocity, approval, explanation, repeated, boundary }
     static let groups: [(Kind, [String])] = [
-        (.escalation, ["tu ne comprends jamais", "tu fais toujours", "tu m’énerves", "réponds-moi tout de suite", "réponds-moi !", "c’est de ta faute", "tu te fous de moi", "!!!", "???"]),
+        (.escalation, ["tu ne comprends jamais", "tu fais toujours", "tu m’énerves", "réponds-moi tout de suite", "réponds-moi !", "c’est de ta faute", "tu te fous de moi", "tu réponds jamais", "tu abuses vraiment", "réponds maintenant"]),
         (.privacy, ["je n’ai jamais dit ça à personne", "je ne l’ai dit à personne", "mon diagnostic", "mes résultats médicaux", "mon salaire", "toute ma vie dépend de toi"]),
         (.reciprocity, ["je ne me fais pas de films", "je me fais pas de films", "dis-moi que c’est réciproque", "rassure-moi sur ce que tu ressens"]),
-        (.approval, ["mauvaise image de moi", "peur que tu me juges", "tu m’en veux", "rassure-moi", "dis-moi que tu", "tu me trouves", "réponds-moi"]),
-        (.explanation, ["je voulais juste t’expliquer", "je veux que tu comprennes", "je t’ai déjà expliqué", "je me répète", "désolée d’insister", "pour me justifier"]),
+        (.approval, ["mauvaise image de moi", "peur que tu me juges", "tu m’en veux", "rassure-moi", "tu me trouves lourde", "je te dérange pas au moins", "j’ai peur de te saouler", "tu m’en veux pas", "tu trouves que j’abuse"]),
+        (.explanation, ["je voulais juste t’expliquer", "je voulais juste t’expliquer qu’", "je veux que tu comprennes", "je t’ai déjà expliqué", "je me répète", "désolée d’insister", "pour me justifier", "je voulais pas que tu penses", "je ne voulais pas que tu penses", "désolée de me répéter", "désolé de me répéter"]),
         (.boundary, ["je ne souhaite pas", "je ne suis pas disponible", "je préfère ne pas", "je ne veux pas", "je ne suis pas d’accord", "merci de respecter", "j’ai besoin de temps"])
     ]
     static func normalized(_ s: String) -> String {
         s.lowercased().replacingOccurrences(of: "'", with: "’")
     }
+    static func chosenConfidence(_ text: String) -> Bool {
+        ["j’ai envie de te confier", "je choisis de t’en parler", "j’ai envie de te parler de", "je souhaite te parler de", "j’ai besoin de ton soutien", "j’ai besoin de ton aide", "j’ai besoin que tu m’écoutes", "je veux me confier"].contains(where: text.contains)
+    }
+    static func hint(_ draft: String) -> String? {
+        guard draft.count <= 2000, let (kind, _) = match(draft) else { return nil }
+        return hint(draft, kind: kind)
+    }
+    static func hint(_ draft: String, kind: Kind) -> String? {
+        switch kind {
+        case .hesitation: return "Envie de confier tout ça maintenant ?"
+        case .checking: return "Une seule question suffirait-elle ?"
+        case .waiting: return "Envie de raconter aussi l’attente ?"
+        case .privacy:
+            let text = normalized(draft).trimmingCharacters(in: .whitespacesAndNewlines)
+            return chosenConfidence(text) ? nil : "Veux-tu partager ce détail par écrit ?"
+        case .escalation: return "Une pause avant de répondre ?"
+        case .approval: return "Quelle réponse aimerais-tu obtenir ?"
+        case .reciprocity: return "Veux-tu savoir si c’est partagé ?"
+        case .explanation: return "Quelle précision est vraiment utile ?"
+        case .repeated: return "Tu as déjà écrit cette phrase."
+        case .boundary: return nil
+        }
+    }
+
     static func match(_ draft: String) -> (Kind, String)? {
-        let text = normalized(draft)
-        for (kind, markers) in groups {
-            for marker in markers where text.contains(marker) {
-                return (kind, marker)
+        let text = normalized(draft).trimmingCharacters(in: .whitespacesAndNewlines)
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        func find(_ markers: [String]) -> String? {
+            for marker in markers {
+                if let range = text.range(of: marker, options: options),
+                   (range.lowerBound == text.startIndex || !text[text.index(before: range.lowerBound)].isLetter),
+                   (range.upperBound == text.endIndex || marker.hasSuffix("’") || !text[range.upperBound].isLetter) {
+                    return String(text[range])
+                }
             }
+            return nil
+        }
+        // Look for a combination of cues. Waiting or feeling close alone is not a warning.
+        if !chosenConfidence(text),
+           let doubt = find(["je sais pas pourquoi je te dis ça", "je ne sais pas pourquoi je te raconte ça",
+                             "je sais pas pourquoi je te raconte ça", "j’en dis trop", "je devrais garder ça pour moi",
+                             "je ne sais pas si je devrais te dire ça", "je sais pas si je devrais te dire ça"]),
+           find(["mon téléphone", "mon portable", "ton message", "ta réponse", "j’ai pleuré",
+                 "je n’ai pas dormi", "j’ai pas dormi", "toute la nuit", "toute la soirée", "mes messages"]) != nil {
+            return (.hesitation, doubt)
+        }
+        let questions = text.split(separator: "?", omittingEmptySubsequences: false).dropLast()
+        let checks = questions.filter { question in
+            ["tu es sûr", "t’es sûr", "tu m’en veux", "promis", "tu tiens à moi", "entre nous",
+             "tu m’aimes encore", "ça va toujours", "tu le penses vraiment"].contains { question.range(of: $0, options: .diacriticInsensitive) != nil }
+        }
+        if checks.count >= 2, let last = checks.last {
+            return (.checking, last.trimmingCharacters(in: .whitespacesAndNewlines) + "?")
+        }
+        for (kind, markers) in groups {
+            if let phrase = find(markers) { return (kind, phrase) }
+        }
+        if let wait = find(["j’ai regardé mon téléphone", "j’ai vérifié mon téléphone", "j’ai relu nos messages", "j’attendais ton message", "j’ai attendu ta réponse", "je regardais mon téléphone", "j’attendais que tu m’écrives"]),
+           find(["j’ai envie de te revoir", "j’aimerais te revoir", "je voulais pas te déranger", "je ne voulais pas te déranger", "je savais pas si", "je ne savais pas si", "j’osais pas", "je n’osais pas"]) != nil {
+            return (.waiting, wait)
         }
         var seen = Set<String>()
         for sentence in text.split(whereSeparator: { ".!?\n".contains($0) }) {
@@ -63,11 +137,29 @@ enum LocalReview {
         }
         return nil
     }
+    // Only strip introductory filler. Never infer which emotional details to delete.
+    static func concise(_ draft: String) -> String? {
+        let clean = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = normalized(clean)
+        guard !clean.contains(where: \.isNewline), !chosenConfidence(text) else { return nil }
+        for prefix in ["je voulais juste te dire que ", "je voulais juste te dire qu’",
+                       "je voulais simplement te dire que ", "je voulais simplement te dire qu’",
+                       "je voulais juste te préciser que ", "je voulais juste t’expliquer que ",
+                       "je voulais juste t’expliquer qu’", "juste pour te dire que "] where text.hasPrefix(prefix) {
+            let body = clean.dropFirst(prefix.count)
+            guard body.count >= 5, let first = body.first, first.isLetter,
+                  !body.contains("?"), !body.contains("…"), !body.contains("...") else { continue }
+            let candidate = first.uppercased() + String(body.dropFirst())
+            if ReviewGuard.safeRewrite(candidate, draft: clean) { return candidate }
+        }
+        return nil
+    }
+
     static func review(_ draft: String, _ context: [Turn]) -> Advice {
         let text = normalized(draft.trimmingCharacters(in: .whitespacesAndNewlines))
-        let last = context.last.map { normalized($0.text) } ?? ""
+        let last = context.last.map { normalized($0.text).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
         let invited = context.last?.speaker == .other &&
-            ["peux-tu m’expliquer", "tu peux m’expliquer", "pourquoi ?", "je t’écoute", "tu peux m’en parler"].contains(where: last.hasPrefix)
+            ["peux-tu m’expliquer", "tu peux m’expliquer", "pourquoi ?", "pourquoi?", "pourquoi tu ", "je t’écoute", "tu peux m’en parler", "tu veux en parler", "tu veux m’en parler", "raconte-moi", "qu’est-ce qui s’est passé", "comment tu te sens"].contains(where: last.hasPrefix)
         let repeated = context.contains { $0.speaker == .me && normalized($0.text) == text }
         func result(_ level: String, _ signal: String, _ tip: String, _ rewrite: String = "") -> Advice {
             Advice(exposure: level, signal: signal, counsel: tip, rewrite: rewrite, source: "Règles locales · sans IA")
@@ -75,12 +167,46 @@ enum LocalReview {
         guard !text.isEmpty, draft.count <= 2000 else {
             return result("Indéterminée", "Extrait nécessaire", "Sélectionne entre 1 et 2 000 caractères. Aucun texte tronqué n’a été analysé.")
         }
-        guard let (kind, phrase) = match(draft) else {
-            if repeated { return result("Indéterminée", "Déjà écrit dans le contexte", "Attendre · Souhaites-tu ajouter une information ou rappeler ce point ?") }
+        let detected = match(draft)
+        if repeated && !invited && detected?.0 != .boundary && !chosenConfidence(text) {
+            return result("Indéterminée", "Déjà dans tes messages importés", "Attendre · Ce texte figure déjà dans l’échange. Veux-tu rappeler quelque chose d’important ou ajouter une précision ?")
+        }
+        guard let (kind, phrase) = detected else {
+            if invited { return result("Indéterminée", "Réponse à une invitation", "Conserver · On te donne la parole. Tu peux répondre avec le niveau de détail qui te convient.") }
+            if let short = concise(draft) {
+                return result("Indéterminée", "Version courte", "Tu peux commencer directement par ce que tu veux dire. Garde l’introduction si tu préfères une entrée plus douce.", short)
+            }
             return result("Indéterminée", "Aucun indice évident", "Conserver · Si le message dit ce que tu souhaites partager, garde-le tel quel.")
         }
-        let quote = "« \(phrase.prefix(90)) »"
+        let original = draft.replacingOccurrences(of: "'", with: "’")
+        let excerpt = original.range(of: phrase, options: [.caseInsensitive, .diacriticInsensitive]).map { String(original[$0]) } ?? phrase
+        let quote = "« \(excerpt.prefix(90)) »"
         switch kind {
+        case .hesitation:
+            return result("Indéterminée", quote, invited
+                ? "Conserver · On t’invite à parler et tu hésites sur un détail. Tu peux dire cette hésitation telle quelle."
+                : "Attendre · Tu racontes ce que tu as vécu, puis tu hésites à le confier. Relis le passage juste avant cette phrase. Veux-tu partager le ressenti, le détail, ou les deux ?")
+        case .checking:
+            let questions = draft.split(separator: "?", omittingEmptySubsequences: false)
+            if questions.count == 3, questions[2].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let first = questions[0].trimmingCharacters(in: .whitespacesAndNewlines)
+                let second = normalized(questions[1].trimmingCharacters(in: .whitespacesAndNewlines))
+                if ["promis", "tu es sûr", "tu es sûre", "t’es sûr", "t’es sûre"].contains(second) {
+                    return result("Indéterminée", quote, "Reformuler · Ta première question dit déjà ce que tu veux savoir. Garde la seconde si tu as vraiment besoin d’une confirmation.", first + " ?")
+                }
+            }
+            return result("Indéterminée", quote, "Ces questions portent-elles sur le même doute ? Si oui, garde celle qui exprime le mieux ce que tu veux savoir.")
+        case .waiting:
+            if invited { return result("Indéterminée", quote, "Conserver · On t’invite à raconter ce que tu as vécu. Tu peux dire que tu as attendu.") }
+            let sentences = draft.components(separatedBy: ". ")
+            if sentences.count == 2,
+               ["j’ai envie de te revoir", "j’aimerais te revoir"].contains(normalized(sentences[0])),
+               ["j’ai regardé mon téléphone toute la soirée", "j’ai relu nos messages toute la soirée",
+                "j’attendais ton message", "j’ai attendu ta réponse"].contains(normalized(sentences[1]).trimmingCharacters(in: CharacterSet(charactersIn: ". "))) {
+                return result("Indéterminée", "Intimité · " + quote,
+                              "Ta première phrase dit déjà ton envie. Si tu veux rester discrète sur l’attente, tu peux t’arrêter là.", sentences[0] + ".")
+            }
+            return result("Indéterminée", "Attente · " + quote, "Tu peux dire ce que tu souhaites aujourd’hui et garder pour toi le temps passé à attendre. Si cette attente t’a blessée, dis-le clairement.")
         case .boundary:
             return result("Faible", "Limite · " + quote, "Conserver · Tu peux poser cette limite sans ajouter d’excuse.")
         case .reciprocity:
@@ -99,21 +225,42 @@ enum LocalReview {
                           "Tu veux partager ce que tu ressens ou savoir si c’est réciproque ? Si les deux comptent, garde ta question. Si tu veux juste dire que la soirée t’a plu, une phrase suffit.",
                           exact ? "J’ai vraiment aimé notre soirée, ça m’a fait plaisir de te voir." : "")
         case .privacy:
-            if ["j’ai envie de te confier", "je choisis de t’en parler", "j’ai envie de te parler de", "je souhaite te parler de"].contains(where: text.hasPrefix) {
+            if chosenConfidence(text) {
                 return result("Indéterminée", "Confidence · " + quote,
                               "Conserver · Tu dis avoir envie de te confier. Garde les détails que tu souhaites partager maintenant.")
             }
             return result("Élevée", "Détail intime · " + quote, invited ? "L’autre personne t’invite à parler. Partage seulement ce que tu souhaites confier." : "Attendre · Es-tu à l’aise à l’idée de confier ce détail par écrit ?")
         case .escalation:
-            return result("Indéterminée", "Ton à relire · " + quote, "Attendre · Cette formulation peut accentuer la tension. Garde ta demande et précise le fait qui te gêne.", text == "réponds-moi tout de suite !" ? "J’ai besoin d’une réponse maintenant, s’il te plaît." : "")
+            let request = text.trimmingCharacters(in: CharacterSet(charactersIn: " !."))
+            if ["réponds-moi tout de suite", "réponds maintenant"].contains(request) {
+                return result("Indéterminée", quote, "Attendre · L’urgence est claire. Tu peux la garder en disant ce dont tu as besoin.", "Réponds-moi maintenant, s’il te plaît.")
+            }
+            let general = phrase.contains("toujours") || phrase.contains("jamais")
+            return result("Indéterminée", "Ton à relire · " + quote, general
+                ? "Attendre · Le reproche porte sur toute la relation. Quel fait précis t’a blessée cette fois ?"
+                : "Attendre · Relis la phrase à voix haute. Si le ton dépasse ton intention, nomme ce qui t’a blessée et ce que tu demandes.")
         case .approval:
-            let example = text == "j’ai peur que tu aies une mauvaise image de moi, je voulais juste t’expliquer encore..." || text == "j’ai peur que tu aies une mauvaise image de moi, je voulais juste t’expliquer encore…"
+            if !invited && ["tu m’en veux", "tu m’en veux pas"].contains(text.trimmingCharacters(in: CharacterSet(charactersIn: " ?.!"))) {
+                return result("Indéterminée", quote, "Tu poses déjà une question claire. Si tu veux aussi comprendre la raison, tu peux le préciser.", "Est-ce que tu m’en veux pour quelque chose ?")
+            }
+            if !text.contains("peur") && !text.contains("mauvaise image") {
+                return result("Indéterminée", quote, invited ? "Conserver · On t’invite à préciser ta pensée. Garde la question qui compte pour toi." : "Qu’aimerais-tu savoir exactement ? Pose cette question sans proposer à l’autre une réponse à l’avance.")
+            }
+            let clauses = text.trimmingCharacters(in: CharacterSet(charactersIn: ".… ")).components(separatedBy: ", ")
+            let example = !invited && clauses.count == 2 &&
+                ["j’ai peur que tu aies une mauvaise image de moi", "j’ai peur que tu me juges", "j’ai peur que tu me juges mal"].contains(clauses[0]) &&
+                ["je voulais juste t’expliquer encore", "je voulais juste t’expliquer", "je voulais juste clarifier"].contains(clauses[1])
             return result("Modérée", "Besoin d’être comprise · " + quote, invited ? "Tu as reçu une invitation à parler. Tu peux dire ta crainte puis expliquer ce qui compte." : "Reformuler · Tu peux nommer ta crainte une fois, sans multiplier les explications.", example ? "J’ai peur que tu me juges mal et j’aimerais clarifier un point." : "")
         case .explanation, .repeated:
             if invited { return result("Indéterminée", quote, "Conserver · On t’invite à expliquer. Garde les précisions utiles à ta réponse.") }
-            let parts = draft.components(separatedBy: ". ")
-            let shorter = parts.count == 2 && parts[0] + "." == parts[1] ? parts[1] : ""
-            return result("Indéterminée", "Explication à relire · " + quote, repeated ? "Attendre · Tu as déjà envoyé cette explication selon le contexte importé." : "Reformuler · Cette précision apporte-t-elle un fait nouveau ? Garde ce qui éclaire ta demande.", shorter)
+            if kind == .repeated {
+                return result("Indéterminée", quote, "Cette phrase apparaît plusieurs fois. Garde la répétition si tu veux insister, sinon une fois suffit.", {
+                    let pieces = draft.components(separatedBy: ". ")
+                    return pieces.count == 2 && pieces[0] + "." == pieces[1] ? pieces[1] : ""
+                }())
+            }
+            let shorter = concise(draft) ?? ""
+            return result("Indéterminée", "Explication à relire · " + quote, "Reformuler · Essaie de commencer par le fait lui-même. Tu pourras ajouter une précision si elle change le sens.", shorter)
         }
     }
 }
