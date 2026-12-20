@@ -1,6 +1,6 @@
 # Nuance
 
-**Trouve les mots justes avant d’envoyer.**
+*Say what you mean. Mean what you say.*
 
 Nuance est un clavier iPhone qui t’aide à relire tes messages à tête reposée. Une phrase écrite sous le coup de l’émotion, une excuse de trop, une limite difficile à poser ? Touche **Nuance** pour repérer le passage qui mérite ton attention et comprendre pourquoi. Le clavier peut te proposer une formulation plus claire, te suggérer d’attendre ou te conseiller de garder tes mots.
 

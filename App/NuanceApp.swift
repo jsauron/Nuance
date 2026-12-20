@@ -32,7 +32,7 @@ struct SandboxView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Trouve les mots justes avant d’envoyer.").font(.headline)
+                    Text("Say what you mean. Mean what you say.").font(.headline).italic()
                     Text("Nuance t’aide à repérer une phrase trop vive, à alléger une explication ou à poser une limite. Tu choisis ce que tu gardes.").font(.subheadline)
                 }
                 Section("Installer le clavier") {
