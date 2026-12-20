@@ -30,6 +30,20 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "00F263911DDF7550B00162BD"
+               BuildableName = "NuanceTests.xctest"
+               BlueprintName = "NuanceTests"
+               ReferencedContainer = "container:Nuance.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "673D868E13184ECB86682C49"
                BuildableName = "NuanceUITests.xctest"
                BlueprintName = "NuanceUITests"
@@ -54,6 +68,17 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "00F263911DDF7550B00162BD"
+               BuildableName = "NuanceTests.xctest"
+               BlueprintName = "NuanceTests"
+               ReferencedContainer = "container:Nuance.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
          <TestableReference
             skipped = "NO"
             parallelizable = "NO">

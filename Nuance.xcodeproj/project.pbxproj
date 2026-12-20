@@ -11,11 +11,14 @@
 		288FA9F8A5D79CC0FC176E40 /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0767E3CD9B0C08E1674D8A4B /* Analysis.swift */; };
 		2EBBF8B6DE62906912E73E52 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4E6873B17526CC00B87860 /* Review.swift */; };
 		490F55B5663310C50EB8AFDA /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0767E3CD9B0C08E1674D8A4B /* Analysis.swift */; };
+		4D252DC25494C712FC80BF3A /* GlassKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4C4F43286DBF8A6816750E1 /* GlassKey.swift */; };
 		550DDD4497B4FB09FBEB0C0E /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0767E3CD9B0C08E1674D8A4B /* Analysis.swift */; };
 		5F784430FB11C44128BCE981 /* GlassKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4C4F43286DBF8A6816750E1 /* GlassKey.swift */; };
 		6812F8739F84573890CC4534 /* NuanceKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 83408AF83919C06CA95AC92E /* NuanceKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		72D89717B6842D7FC557BCC3 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4E6873B17526CC00B87860 /* Review.swift */; };
+		7BE17DFF2BDCC88F867A4253 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67C8C2914A2F44EFD6FA8183 /* KeyboardViewController.swift */; };
 		831CE58761D3D34656387A36 /* KeyboardLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C71D6F7EE37B03F4390478E /* KeyboardLaunch.swift */; };
+		8A3F5E6D0A319B7552213E44 /* KeyboardStartupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45220C1C38DBDAD73D073147 /* KeyboardStartupTests.swift */; };
 		8C57D3ABCF35A33BFF868A1B /* NuanceHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAAD014A7E40D8E3BBFFAD79 /* NuanceHome.swift */; };
 		A867A746C6C06059650BEAE2 /* NuanceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD46CFFFD31660DCFC5F8BE5 /* NuanceApp.swift */; };
 		B4EF750B4EBADA032ABF4FAB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4889BB1AA04049AA3640A47D /* Assets.xcassets */; };
@@ -58,6 +61,7 @@
 		0376F0CC1883B1B542BADDF4 /* Nuance.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Nuance.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0767E3CD9B0C08E1674D8A4B /* Analysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analysis.swift; sourceTree = "<group>"; };
 		10A939CC0C704DE2F77B9552 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		45220C1C38DBDAD73D073147 /* KeyboardStartupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardStartupTests.swift; sourceTree = "<group>"; };
 		4889BB1AA04049AA3640A47D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4C4E6873B17526CC00B87860 /* Review.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Review.swift; sourceTree = "<group>"; };
 		5D62374A0E7C80F1A297F068 /* NuanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuanceTests.swift; sourceTree = "<group>"; };
@@ -137,6 +141,7 @@
 		D0F7B4A9AA6E05A1868446FA /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				45220C1C38DBDAD73D073147 /* KeyboardStartupTests.swift */,
 				5D62374A0E7C80F1A297F068 /* NuanceTests.swift */,
 			);
 			path = Tests;
@@ -291,6 +296,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				288FA9F8A5D79CC0FC176E40 /* Analysis.swift in Sources */,
+				4D252DC25494C712FC80BF3A /* GlassKey.swift in Sources */,
+				8A3F5E6D0A319B7552213E44 /* KeyboardStartupTests.swift in Sources */,
+				7BE17DFF2BDCC88F867A4253 /* KeyboardViewController.swift in Sources */,
 				F264EF1DD4500A1BC714CF27 /* NuanceTests.swift in Sources */,
 				72D89717B6842D7FC557BCC3 /* Review.swift in Sources */,
 			);

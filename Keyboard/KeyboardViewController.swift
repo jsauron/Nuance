@@ -7,6 +7,7 @@ final class KeyboardViewController: UIInputViewController {
     private var generation = 0
     private var selectedSnapshot: DraftSnapshot?
     private var importing = false
+    private var attached = false
     private var snapshot: DraftSnapshot {
         let proxy = textDocumentProxy
         return DraftSnapshot(document: proxy.documentIdentifier, selected: proxy.selectedText,
@@ -86,7 +87,10 @@ final class KeyboardViewController: UIInputViewController {
         root.addArrangedSubview(panel); root.addArrangedSubview(apply)
         keys.axis = .vertical; keys.spacing = 6; keys.distribution = .fillEqually
         root.addArrangedSubview(keys)
-        showKeys()
+        panel.isHidden = true
+        apply.isHidden = true
+        status.text = "Nuance"
+        buildKeys()
     }
 
     override func viewDidLayoutSubviews() {
@@ -95,6 +99,8 @@ final class KeyboardViewController: UIInputViewController {
     }
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        attached = true
+        if keys.arrangedSubviews.isEmpty { buildKeys() }
         checkDocument()
         refreshCue()
     }
@@ -107,16 +113,25 @@ final class KeyboardViewController: UIInputViewController {
         fieldChanged()
     }
     private func fieldChanged() {
-        guard isViewLoaded else { return }
+        guard attached, isViewLoaded else { return }
         checkDocument()
         context.clear()
         if !panel.isHidden { showKeys() }
         else { invalidate(); refreshCue() }
     }
     override func viewWillDisappear(_ animated: Bool) {
+        attached = false
         super.viewWillDisappear(animated)
         invalidate(); context.clear(); documentID = nil; detail.text = nil
-        if isViewLoaded { showKeys(); review.markForReview(false); status.text = nil }
+        importing = false
+        if isViewLoaded {
+            if !panel.isHidden { keys.arrangedSubviews.forEach { $0.removeFromSuperview() } }
+            panel.isHidden = true
+            apply.isHidden = true
+            keys.isHidden = false
+            review.markForReview(false)
+            status.text = nil
+        }
     }
     private func checkDocument() {
         let current = textDocumentProxy.documentIdentifier
@@ -130,7 +145,7 @@ final class KeyboardViewController: UIInputViewController {
         if isViewLoaded { apply.isEnabled = false }
     }
     private func refreshCue() {
-        guard panel.isHidden else { return }
+        guard attached, panel.isHidden else { return }
         let sample = snapshot.draft
         let flagged = NuanceEngine.cue(sample) != nil
         review.markForReview(flagged)

@@ -60,7 +60,11 @@ targets:
   NuanceTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [Tests, Core]
+    sources:
+      - Tests
+      - Core
+      - Keyboard/GlassKey.swift
+      - Keyboard/KeyboardViewController.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
@@ -83,10 +87,11 @@ schemes:
       targets:
         Nuance: all
         NuanceUITests: [test]
+        NuanceTests: [test]
     test:
       environmentVariables:
         NUANCE_EPHEMERAL_SIM: "$(NUANCE_EPHEMERAL_SIM)"
-      targets: [NuanceUITests]
+      targets: [NuanceTests, NuanceUITests]
   Nuance:
     build:
       targets:

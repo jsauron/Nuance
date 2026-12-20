@@ -10,10 +10,6 @@ final class KeyboardLaunch: XCTestCase {
         app.launch()
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.launch()
-        addTeardownBlock { @MainActor in
-            print("UI_STATE",settings.debugDescription.prefix(12000))
-            print("TRIAL_STATE",app.debugDescription.prefix(15000))
-        }
         func find(_ label: String) -> XCUIElement {
             settings.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
         }
@@ -34,7 +30,7 @@ final class KeyboardLaunch: XCTestCase {
         if keyboardsRow.waitForExistence(timeout: 4) { keyboardsRow.tap() }
         else { visit("Keyboards") }
         let add = settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] 'Add New Keyboard' OR label == 'Add Keyboard'")).firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        if !add.waitForExistence(timeout: 5) { XCTFail(String(settings.debugDescription.prefix(3500))); return }
         add.tap()
         visit("Nuance")
         XCTAssertTrue(add.waitForExistence(timeout: 6))
@@ -55,7 +51,7 @@ final class KeyboardLaunch: XCTestCase {
             guard globe.exists else { break }
             globe.tap()
         }
-        XCTAssertTrue(review.waitForExistence(timeout: 5), "Nuance toolbar unavailable")
+        if !review.waitForExistence(timeout: 5) { XCTFail(String(app.debugDescription.suffix(3500))); return }
         app.buttons["a"].firstMatch.tap()
         XCTAssertEqual(editor.value as? String, "a")
     }
