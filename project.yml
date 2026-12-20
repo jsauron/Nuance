@@ -66,7 +66,27 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.nuance.tests
+  NuanceUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Nuance
+    settings:
+      base:
+        TEST_TARGET_NAME: Nuance
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.nuance.uitests
 schemes:
+  KeyboardSimulator:
+    build:
+      targets:
+        Nuance: all
+        NuanceUITests: [test]
+    test:
+      environmentVariables:
+        NUANCE_EPHEMERAL_SIM: "$(NUANCE_EPHEMERAL_SIM)"
+      targets: [NuanceUITests]
   Nuance:
     build:
       targets:

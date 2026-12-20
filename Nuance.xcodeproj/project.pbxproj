@@ -15,6 +15,7 @@
 		5F784430FB11C44128BCE981 /* GlassKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4C4F43286DBF8A6816750E1 /* GlassKey.swift */; };
 		6812F8739F84573890CC4534 /* NuanceKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 83408AF83919C06CA95AC92E /* NuanceKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		72D89717B6842D7FC557BCC3 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4E6873B17526CC00B87860 /* Review.swift */; };
+		831CE58761D3D34656387A36 /* KeyboardLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C71D6F7EE37B03F4390478E /* KeyboardLaunch.swift */; };
 		8C57D3ABCF35A33BFF868A1B /* NuanceHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAAD014A7E40D8E3BBFFAD79 /* NuanceHome.swift */; };
 		A867A746C6C06059650BEAE2 /* NuanceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD46CFFFD31660DCFC5F8BE5 /* NuanceApp.swift */; };
 		B4EF750B4EBADA032ABF4FAB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4889BB1AA04049AA3640A47D /* Assets.xcassets */; };
@@ -29,6 +30,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = F7B4A5620C3E59497BAD2138;
 			remoteInfo = NuanceKeyboard;
+		};
+		1B3EC6A327C3BD7BBF2614E0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2B327B3EEC1FF1639088DFBA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 501D9E22BF7046D1C8F089C9;
+			remoteInfo = Nuance;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -55,7 +63,9 @@
 		5D62374A0E7C80F1A297F068 /* NuanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuanceTests.swift; sourceTree = "<group>"; };
 		5E4A2589810140CFA7BCA73C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		67C8C2914A2F44EFD6FA8183 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
+		6C71D6F7EE37B03F4390478E /* KeyboardLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardLaunch.swift; sourceTree = "<group>"; };
 		83408AF83919C06CA95AC92E /* NuanceKeyboard.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = NuanceKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		873734675C04AEF34E27074D /* NuanceUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NuanceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DA1A8C5FFB816A54B4253354 /* NuanceTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NuanceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DD46CFFFD31660DCFC5F8BE5 /* NuanceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuanceApp.swift; sourceTree = "<group>"; };
 		E4C4F43286DBF8A6816750E1 /* GlassKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassKey.swift; sourceTree = "<group>"; };
@@ -69,6 +79,7 @@
 				0376F0CC1883B1B542BADDF4 /* Nuance.app */,
 				83408AF83919C06CA95AC92E /* NuanceKeyboard.appex */,
 				DA1A8C5FFB816A54B4253354 /* NuanceTests.xctest */,
+				873734675C04AEF34E27074D /* NuanceUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -80,6 +91,7 @@
 				B328AE9C60513D32564E95CC /* Core */,
 				C21DA7A1FE47840DD775F879 /* Keyboard */,
 				D0F7B4A9AA6E05A1868446FA /* Tests */,
+				C8E46DD87E4988F8DCF9CE99 /* UITests */,
 				18FEA688D15F981D8B3BCA78 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -112,6 +124,14 @@
 				67C8C2914A2F44EFD6FA8183 /* KeyboardViewController.swift */,
 			);
 			path = Keyboard;
+			sourceTree = "<group>";
+		};
+		C8E46DD87E4988F8DCF9CE99 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				6C71D6F7EE37B03F4390478E /* KeyboardLaunch.swift */,
+			);
+			path = UITests;
 			sourceTree = "<group>";
 		};
 		D0F7B4A9AA6E05A1868446FA /* Tests */ = {
@@ -162,6 +182,24 @@
 			productReference = 0376F0CC1883B1B542BADDF4 /* Nuance.app */;
 			productType = "com.apple.product-type.application";
 		};
+		673D868E13184ECB86682C49 /* NuanceUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C399BEC04661499FA5E766C5 /* Build configuration list for PBXNativeTarget "NuanceUITests" */;
+			buildPhases = (
+				E8768DA17CF67A4B645E5947 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F0E2260273E8AFCFA67A3020 /* PBXTargetDependency */,
+			);
+			name = NuanceUITests;
+			packageProductDependencies = (
+			);
+			productName = NuanceUITests;
+			productReference = 873734675C04AEF34E27074D /* NuanceUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		F7B4A5620C3E59497BAD2138 /* NuanceKeyboard */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 877FCAD05D6BC6189E1F651D /* Build configuration list for PBXNativeTarget "NuanceKeyboard" */;
@@ -194,6 +232,10 @@
 					501D9E22BF7046D1C8F089C9 = {
 						ProvisioningStyle = Automatic;
 					};
+					673D868E13184ECB86682C49 = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = 501D9E22BF7046D1C8F089C9;
+					};
 					F7B4A5620C3E59497BAD2138 = {
 						ProvisioningStyle = Automatic;
 					};
@@ -216,6 +258,7 @@
 				501D9E22BF7046D1C8F089C9 /* Nuance */,
 				F7B4A5620C3E59497BAD2138 /* NuanceKeyboard */,
 				00F263911DDF7550B00162BD /* NuanceTests */,
+				673D868E13184ECB86682C49 /* NuanceUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -264,6 +307,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E8768DA17CF67A4B645E5947 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				831CE58761D3D34656387A36 /* KeyboardLaunch.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -271,6 +322,11 @@
 			isa = PBXTargetDependency;
 			target = F7B4A5620C3E59497BAD2138 /* NuanceKeyboard */;
 			targetProxy = 057379A2EB8BCC58E6193C5E /* PBXContainerItemProxy */;
+		};
+		F0E2260273E8AFCFA67A3020 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 501D9E22BF7046D1C8F089C9 /* Nuance */;
+			targetProxy = 1B3EC6A327C3BD7BBF2614E0 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -427,6 +483,23 @@
 			};
 			name = Release;
 		};
+		CEEF5A5A29B5CEDB1CD6F286 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.nuance.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Nuance;
+			};
+			name = Debug;
+		};
 		CF40CCF8FDACCB992A9A9AF7 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -494,6 +567,23 @@
 			};
 			name = Debug;
 		};
+		E87EE315B18C44C557F754EA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fr.jeannesauron.nuance.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Nuance;
+			};
+			name = Release;
+		};
 		F977619D88DA792E9738BAD3 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -536,6 +626,15 @@
 			buildConfigurations = (
 				70F8F990018127511B0CD96D /* Debug */,
 				4F65160DD46268BB5ECAA16B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C399BEC04661499FA5E766C5 /* Build configuration list for PBXNativeTarget "NuanceUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CEEF5A5A29B5CEDB1CD6F286 /* Debug */,
+				E87EE315B18C44C557F754EA /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
