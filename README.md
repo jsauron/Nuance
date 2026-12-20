@@ -27,7 +27,7 @@ Projet natif iOS 26+, hôte SwiftUI et clavier UIKit. Projet Xcode généré ave
 
 ## Utilisation
 
-Le clavier utilise des touches en relief dessinées avec UIKit et une carte en verre dépoli. Le bouton orange Nuance lance la relecture. En cas de signal, son halo pulse deux fois sauf si Réduire les animations est activé. Les accents et la ponctuation sont sous 123.
+Le clavier utilise des touches en relief dessinées avec UIKit et une carte en verre dépoli. Le bouton bleu Nuance lance la relecture. En cas de signal, son halo pulse deux fois sauf si Réduire les animations est activé. Les accents et la ponctuation sont sous 123.
 
 - Écrire puis sélectionner le passage avant de toucher Nuance. Sans sélection, iOS peut ne fournir qu’un fragment autour du curseur. Le clavier n’accède pas aux bulles des conversations. Au-delà de 2 000 caractères, sélectionner un extrait.
 - Pendant la frappe, seul un indice lexical local est calculé. Nuance lance à la demande une session Apple Foundation Models sans mémoire. Les règles locales sont indiquées en cas d’indisponibilité ou de résultat invalide. Elles utilisent quelques formulations prédéfinies et ne comprennent pas toutes les nuances. Relire toute suggestion.

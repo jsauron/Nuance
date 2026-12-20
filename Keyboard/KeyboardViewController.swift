@@ -134,7 +134,7 @@ final class KeyboardViewController: UIInputViewController {
         let sample = snapshot.draft
         let flagged = NuanceEngine.cue(sample) != nil
         review.markForReview(flagged)
-        status.textColor = flagged ? .systemOrange : .secondaryLabel
+        status.textColor = flagged ? GlassKey.accentText : .secondaryLabel
         status.text = flagged ? "Passage à relire · touche Nuance" :
             (sample.isEmpty ? "Nuance actif · écris ou sélectionne du texte" : "Touche Nuance pour analyser")
 
@@ -257,11 +257,11 @@ final class KeyboardViewController: UIInputViewController {
                     .font: UIFont.preferredFont(forTextStyle: style), .foregroundColor: color
                 ]))
             }
-            line("Exposition · " + advice.exposure, .headline, .systemOrange)
+            line("Exposition · " + advice.exposure, .headline, GlassKey.accentText)
             line(advice.signal, .subheadline, .secondaryLabel)
             line(advice.counsel, .body, .label)
             if !advice.rewrite.isEmpty {
-                line("Proposition", .headline, .systemOrange)
+                line("Proposition", .headline, GlassKey.accentText)
                 line(advice.rewrite, .body, .label)
             }
             if !original.hasSelection {

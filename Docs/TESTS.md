@@ -13,7 +13,7 @@
 
 - [ ] Contrôler le contraste, le relief et la taille des lettres en portrait et paysage, avec les apparences claire et sombre.
 - [ ] Vérifier les trois rangées AZERTY, la majuscule, l’effacement, la barre d’espace et le retour dans Notes. Sous 123, tester ponctuation, accents et suppression. Maintenir le globe pour changer de clavier.
-- [ ] Écrire « Tu m’en veux ? ». Vérifier le texte orange et deux pulsations au premier signal, puis la disparition du signal après effacement. Avec Réduire les animations, vérifier le texte sans pulsation.
+- [ ] Écrire « Tu m’en veux ? ». Vérifier le texte bleu et deux pulsations au premier signal, puis la disparition du signal après effacement. Avec Réduire les animations, vérifier le texte sans pulsation.
 - [ ] Faire défiler les conseils, revenir au clavier et contrôler le panneau Contexte. Aucun texte précédent au changement de champ.
 
 ## Accueil et installation

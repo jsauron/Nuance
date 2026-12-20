@@ -37,7 +37,7 @@ struct SandboxView: View {
                 }
                 Section("Ton message") {
                     TextEditor(text: $draft).frame(minHeight: 100)
-                    if NuanceEngine.cue(draft) != nil { Text("À relire").foregroundStyle(.orange) }
+                    if NuanceEngine.cue(draft) != nil { Text("À relire").foregroundStyle(nuanceBlue) }
                 }
                 Section("Contexte facultatif — une ligne par message") {
                     Text("Moi: … / Autre: … (3 derniers messages par personne)")

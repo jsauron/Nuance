@@ -1,12 +1,13 @@
 import UIKit
 
 final class GlassKey: UIButton {
+    static let accentText = UIColor(red: 0.31, green: 0.74, blue: 1, alpha: 1)
     enum Style { case letter, utility, pill, primary, enter }
     private let style: Style
     private let face = CAGradientLayer()
     private let rim = CAGradientLayer()
     private let outline = CAShapeLayer()
-    private var orange: Bool { style == .primary || style == .enter }
+    private var accented: Bool { style == .primary || style == .enter }
     private var flagged = false
 
     init(_ title: String, style: Style, symbol: String? = nil) {
@@ -15,8 +16,8 @@ final class GlassKey: UIButton {
         let pill = style == .pill || style == .primary
         let light = UIColor.white
         let colors: [UIColor]
-        if orange {
-            let shades: [Int] = [0xffca77, 0xff8922, 0xd94c00, 0xec5900, 0xff9300, 0xffc362]
+        if accented {
+            let shades: [Int] = [0x96ecff, 0x188dff, 0x004fc9, 0x0060da, 0x009fff, 0x46eaff]
             colors = shades.map { rgb in
                 let red = CGFloat(rgb >> 16) / 255
                 let green = CGFloat((rgb >> 8) & 255) / 255
@@ -39,10 +40,10 @@ final class GlassKey: UIButton {
         outline.lineWidth = 1
         rim.mask = outline
         layer.addSublayer(rim)
-        layer.shadowColor = (orange ? UIColor.systemOrange : UIColor.black).cgColor
+        layer.shadowColor = (accented ? UIColor(red: 0, green: 0.52, blue: 1, alpha: 1) : UIColor.black).cgColor
         layer.shadowOffset = CGSize(width: 0, height: 2)
-        layer.shadowRadius = orange ? 4 : 2
-        layer.shadowOpacity = orange ? 0.35 : 0.85
+        layer.shadowRadius = accented ? 4 : 2
+        layer.shadowOpacity = accented ? 0.35 : 0.85
         accessibilityLabel = title
         tintColor = .white
         if let symbol {

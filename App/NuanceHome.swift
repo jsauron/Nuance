@@ -3,13 +3,13 @@ import SwiftUI
 import UIKit
 #endif
 
-private let amber = Color(red: 1, green: 0.55, blue: 0.17)
+let nuanceBlue = Color(red: 0.31, green: 0.74, blue: 1)
 
 private struct Canvas: View {
     var body: some View {
         ZStack {
             Color(white: 0.045)
-            RadialGradient(colors: [amber.opacity(0.16), .clear],
+            RadialGradient(colors: [nuanceBlue.opacity(0.16), .clear],
                            center: .topTrailing, startRadius: 0, endRadius: 370)
         }.ignoresSafeArea()
     }
@@ -20,7 +20,7 @@ private struct ActionStyle: ButtonStyle {
         configuration.label
             .font(.headline).foregroundStyle(.black)
             .padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 52)
-            .background(amber.gradient, in: Capsule())
+            .background(nuanceBlue.gradient, in: Capsule())
             .overlay(Capsule().stroke(.white.opacity(0.28)))
             .opacity(configuration.isPressed ? 0.75 : 1)
     }
@@ -47,7 +47,7 @@ struct NuanceHome: View {
                     }.accessibilityLabel("Confidentialité")
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Être honnête,\n\(Text("sans tout dévoiler.").foregroundColor(amber))")
+                    Text("Être honnête,\n\(Text("sans tout dévoiler.").foregroundColor(nuanceBlue))")
                         .font(.system(.largeTitle, design: .serif, weight: .medium))
                         .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                     Text("Avant d’envoyer, le clavier Nuance t’aide à choisir ce que tu veux dire et ce que tu préfères garder pour toi.")
@@ -65,7 +65,7 @@ struct NuanceHome: View {
                 }
                 Button { page = .privacy } label: {
                     Label("Comment tes messages restent privés", systemImage: "lock")
-                        .font(.subheadline.weight(.medium)).foregroundStyle(amber)
+                        .font(.subheadline.weight(.medium)).foregroundStyle(nuanceBlue)
                 }
                 Text("Say what you mean. Mean what you say.")
                     .font(.system(.footnote, design: .serif)).italic().foregroundStyle(.secondary)
@@ -120,7 +120,7 @@ private struct Hint: View {
     let bodyText: String
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon).foregroundStyle(amber).frame(width: 24).accessibilityHidden(true)
+            Image(systemName: icon).foregroundStyle(nuanceBlue).frame(width: 24).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline)
                 Text(bodyText).font(.subheadline).foregroundStyle(.secondary)
@@ -166,7 +166,7 @@ private struct SetupGuide: View {
             } label: {
                 Label("Ouvrir les réglages de Nuance", systemImage: "gearshape")
             }.buttonStyle(ActionStyle())
-            if failed { Text("Ouvre l’app Réglages et suis le chemin ci-dessous.").foregroundStyle(amber) }
+            if failed { Text("Ouvre l’app Réglages et suis le chemin ci-dessous.").foregroundStyle(nuanceBlue) }
             Text("Tu ne vois pas Claviers ?").font(.headline)
             Text("Réglages → Général → Clavier → Claviers → Ajouter un clavier → Nuance")
                 .font(.subheadline).foregroundStyle(.secondary)
@@ -178,9 +178,9 @@ private struct SetupGuide: View {
                 Image(systemName: "arrow.right").foregroundStyle(.secondary)
                 Text("Nuance").font(.headline)
                 Spacer()
-                Image(systemName: "checkmark").foregroundStyle(amber)
+                Image(systemName: "checkmark").foregroundStyle(nuanceBlue)
             }.accessibilityHidden(true)
-            Text("Le bouton orange Nuance au-dessus des lettres confirme que tu utilises le bon clavier.").foregroundStyle(.secondary)
+            Text("Le bouton bleu Nuance au-dessus des lettres confirme que tu utilises le bon clavier.").foregroundStyle(.secondary)
             Button("Essayer le clavier", action: tryIt).buttonStyle(ActionStyle())
         }.frame(maxWidth: 550).padding(20)
     }
@@ -233,7 +233,7 @@ private struct KeyboardDemo: View {
                     Spacer()
                     Button { change(1) } label: { Image(systemName: "chevron.right").frame(width: 44, height: 44) }
                         .accessibilityLabel("Exemple suivant")
-                }.foregroundStyle(amber)
+                }.foregroundStyle(nuanceBlue)
                 Text(current.message).font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true).padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -243,7 +243,7 @@ private struct KeyboardDemo: View {
                 VStack(spacing: 10) {
                     if expanded {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Conseil de Nuance").font(.headline).foregroundStyle(amber)
+                            Text("Conseil de Nuance").font(.headline).foregroundStyle(nuanceBlue)
                             Text(advice.counsel).font(.subheadline)
                             if !advice.rewrite.isEmpty {
                                 Divider()
@@ -251,7 +251,7 @@ private struct KeyboardDemo: View {
                             }
                             Text("Exemple · règles locales").font(.caption).foregroundStyle(.secondary)
                             Button("Revoir le clavier") { expanded = false }
-                                .font(.subheadline.bold()).frame(minHeight: 44).foregroundStyle(amber)
+                                .font(.subheadline.bold()).frame(minHeight: 44).foregroundStyle(nuanceBlue)
                         }.fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading).padding(10)
                     } else {
@@ -259,7 +259,7 @@ private struct KeyboardDemo: View {
                             Button { expanded = true } label: {
                                 Text("Nuance").font(.subheadline.bold())
                                     .frame(maxWidth: .infinity, minHeight: 44)
-                                    .background(LinearGradient(colors: [.orange, Color(red: 0.73, green: 0.24, blue: 0), .orange], startPoint: .top, endPoint: .bottom), in: Capsule())
+                                    .background(LinearGradient(colors: [nuanceBlue, Color(red: 0, green: 0.31, blue: 0.8), .cyan], startPoint: .top, endPoint: .bottom), in: Capsule())
                                     .overlay(Capsule().stroke(.white.opacity(0.5)))
                             }.buttonStyle(.plain).accessibilityLabel("Nuance, voir le conseil de cet exemple")
                             Button("Contexte") { contextHelp = true }
@@ -268,13 +268,13 @@ private struct KeyboardDemo: View {
                                 .frame(maxWidth: .infinity, minHeight: 44).background(.thinMaterial, in: Capsule())
                         }.font(.caption.weight(.medium))
                         if contextHelp {
-                            Text("Exemple de contexte").font(.headline).foregroundStyle(amber)
+                            Text("Exemple de contexte").font(.headline).foregroundStyle(nuanceBlue)
                             Text("Moi: Je cherche mes mots.\nAutre: Tu peux m’expliquer ?")
                                 .frame(maxWidth: .infinity, alignment: .leading).font(.subheadline)
                             Text("Dans le vrai clavier, copie les messages de ton choix puis touche Bloc. Vérifie les auteurs avant de demander conseil.").font(.footnote).foregroundStyle(.secondary)
-                            Button("Retour au clavier") { contextHelp = false }.foregroundStyle(amber)
+                            Button("Retour au clavier") { contextHelp = false }.foregroundStyle(nuanceBlue)
                         } else {
-                            Text("Touche Nuance pour voir le conseil").font(.caption.weight(.medium)).foregroundStyle(amber)
+                            Text("Touche Nuance pour voir le conseil").font(.caption.weight(.medium)).foregroundStyle(nuanceBlue)
                             MiniKeys().accessibilityHidden(true)
                         }
                     }
@@ -312,7 +312,7 @@ private struct MiniKeys: View {
                 Image(systemName: "globe").frame(width: 30)
                 key("espace")
                 Image(systemName: "return").frame(width: 52, height: 29)
-                    .background(amber.gradient, in: RoundedRectangle(cornerRadius: 7))
+                    .background(nuanceBlue.gradient, in: RoundedRectangle(cornerRadius: 7))
             }
         }
     }
