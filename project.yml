@@ -38,7 +38,10 @@ targets:
   NuanceKeyboard:
     type: app-extension
     platform: iOS
-    sources: [Keyboard, Core]
+    sources:
+      - path: Keyboard
+        excludes: [Info.plist]
+      - Core
     info:
       path: Keyboard/Info.plist
       properties:
@@ -62,7 +65,10 @@ targets:
   NuanceQwerty:
     type: app-extension
     platform: iOS
-    sources: [Keyboard, Core]
+    sources:
+      - path: Keyboard
+        excludes: [Info.plist]
+      - Core
     info:
       path: Qwerty/Info.plist
       properties:

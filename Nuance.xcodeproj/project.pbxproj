@@ -9,7 +9,6 @@
 /* Begin PBXBuildFile section */
 		0CCD9BD9F7159355E7D33133 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4E6873B17526CC00B87860 /* Review.swift */; };
 		17492786D053895A1F211A96 /* Typing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12C7CE039C4AE5E3DD21AEBC /* Typing.swift */; };
-		2235F9BCD960421972A61CF8 /* Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 10A939CC0C704DE2F77B9552 /* Info.plist */; };
 		2652D18E3C6FA25E6E9A41C8 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 09972FC5543BF29FD707F1DA /* PrivacyInfo.xcprivacy */; };
 		288FA9F8A5D79CC0FC176E40 /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0767E3CD9B0C08E1674D8A4B /* Analysis.swift */; };
 		2EBBF8B6DE62906912E73E52 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4E6873B17526CC00B87860 /* Review.swift */; };
@@ -84,7 +83,6 @@
 		0376F0CC1883B1B542BADDF4 /* Nuance.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Nuance.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0767E3CD9B0C08E1674D8A4B /* Analysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analysis.swift; sourceTree = "<group>"; };
 		09972FC5543BF29FD707F1DA /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		10A939CC0C704DE2F77B9552 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		12C7CE039C4AE5E3DD21AEBC /* Typing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typing.swift; sourceTree = "<group>"; };
 		45220C1C38DBDAD73D073147 /* KeyboardStartupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardStartupTests.swift; sourceTree = "<group>"; };
 		4889BB1AA04049AA3640A47D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -154,7 +152,6 @@
 			isa = PBXGroup;
 			children = (
 				E4C4F43286DBF8A6816750E1 /* GlassKey.swift */,
-				10A939CC0C704DE2F77B9552 /* Info.plist */,
 				67C8C2914A2F44EFD6FA8183 /* KeyboardViewController.swift */,
 			);
 			path = Keyboard;
@@ -338,7 +335,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				2235F9BCD960421972A61CF8 /* Info.plist in Resources */,
 				FBB3580B4FC765887815E9B1 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
