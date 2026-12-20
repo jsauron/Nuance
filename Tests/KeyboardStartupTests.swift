@@ -22,4 +22,43 @@ final class KeyboardStartupTests: XCTestCase {
             XCTAssertTrue(controls.contains(label), label)
         }
     }
+
+    @MainActor
+    func testKeyboardFitsHostAndChangesPalette() throws {
+        let keyboard = KeyboardViewController()
+        keyboard.loadViewIfNeeded()
+        let view = keyboard.view!
+        func keys(_ parent: UIView) -> [GlassKey] {
+            if parent.isHidden { return [] }
+            if let button = parent as? GlassKey { return [button] }
+            return parent.subviews.flatMap { keys($0) }
+        }
+        func tap(_ label: String) throws {
+            let key = try XCTUnwrap(keys(view).first { $0.accessibilityLabel == label })
+            key.sendActions(for: .touchUpInside)
+        }
+        for size in [CGSize(width: 320, height: 216), CGSize(width: 393, height: 260),
+                     CGSize(width: 844, height: 180)] {
+            view.frame = CGRect(origin: .zero, size: size)
+            for style in [UIUserInterfaceStyle.light, .dark] {
+                keyboard.overrideUserInterfaceStyle = style
+                for action in ["123", "éè", "ABC"] {
+                    view.setNeedsLayout()
+                    view.layoutIfNeeded()
+                    let visible = keys(view)
+                    XCTAssertTrue(visible.contains { $0.accessibilityLabel == "Nuance" })
+                    for key in visible {
+                        let rect = key.convert(key.bounds, to: view)
+                        XCTAssertTrue(view.bounds.contains(rect), "Outside keyboard: \(rect)")
+                        XCTAssertGreaterThanOrEqual(rect.height, 20)
+                    }
+                    try tap(action)
+                }
+            }
+        }
+        let a = try XCTUnwrap(keys(view).first { $0.accessibilityLabel == "a" })
+        let ink = try XCTUnwrap(a.titleColor(for: .normal))
+        XCTAssertNotEqual(ink.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)),
+                          ink.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))
+    }
 }

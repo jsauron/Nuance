@@ -22,46 +22,57 @@ final class KeyboardViewController: UIInputViewController {
     private let status = UILabel()
     private let detail = UILabel()
     private let scroll = UIScrollView()
-    private let graphite = CAGradientLayer()
-    private let panel = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
+    private let surface = CAGradientLayer()
+    private lazy var barHeight = bar.heightAnchor.constraint(equalToConstant: 38)
+    private lazy var statusHeight = status.heightAnchor.constraint(equalToConstant: 20)
+    private weak var switchKey: GlassKey?
+    private var switchWidth: NSLayoutConstraint?
+    private var moreSymbols = false
+    private let panel = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
     private lazy var review = button("Nuance", .primary) { [weak self] in self?.analyze() }
     private lazy var apply = button("Remplacer la sélection", .primary) { [weak self] in self?.applyRewrite() }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        overrideUserInterfaceStyle = .dark
-        view.backgroundColor = .black
-        graphite.colors = [0.22, 0.075, 0.12, 0.055].map { UIColor(white: $0, alpha: 1).cgColor }
-        graphite.locations = [0, 0.2, 0.58, 1]
-        view.layer.insertSublayer(graphite, at: 0)
+        view.backgroundColor = .clear
+        surface.locations = [0, 0.2, 0.58, 1]
+        surface.cornerCurve = .continuous
+        surface.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        view.layer.insertSublayer(surface, at: 0)
+        refreshPalette()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: KeyboardViewController, _: UITraitCollection) in
+            controller.refreshPalette()
+        }
         root.axis = .vertical; root.spacing = 5
         root.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(root)
+        let safe = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
-            root.topAnchor.constraint(equalTo: view.topAnchor, constant: 5),
-            root.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -5),
-            root.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 5),
-            root.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -5)
+            root.topAnchor.constraint(equalTo: safe.topAnchor, constant: 5),
+            root.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -5),
+            root.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 5),
+            root.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -5)
         ])
-        let height = view.heightAnchor.constraint(equalToConstant: 310)
-        height.priority = .defaultHigh; height.isActive = true
+        // Use the host's keyboard height, including during language changes.
+        bar.isLayoutMarginsRelativeArrangement = true
+        bar.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6)
         bar.axis = .horizontal; bar.spacing = 5; bar.distribution = .fillEqually
         bar.addArrangedSubview(review)
         bar.addArrangedSubview(button("Contexte") { [weak self] in self?.showContext() })
         bar.addArrangedSubview(button("Clavier") { [weak self] in self?.showKeys() })
-        bar.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        barHeight.isActive = true
         root.addArrangedSubview(bar)
         status.font = .systemFont(ofSize: 13, weight: .medium)
         status.textAlignment = .center
         status.adjustsFontSizeToFitWidth = true
         status.minimumScaleFactor = 0.75
-        status.heightAnchor.constraint(greaterThanOrEqualToConstant: 24).isActive = true
+        statusHeight.isActive = true
         root.addArrangedSubview(status)
         panel.clipsToBounds = true
         panel.layer.cornerRadius = 18
         panel.layer.cornerCurve = .continuous
         panel.layer.borderWidth = 1
-        panel.layer.borderColor = UIColor.white.withAlphaComponent(0.23).cgColor
+
         panel.contentView.addSubview(scroll)
         scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.indicatorStyle = .white
@@ -93,13 +104,54 @@ final class KeyboardViewController: UIInputViewController {
         buildKeys()
     }
 
+    private func refreshPalette() {
+        let dark = traitCollection.userInterfaceStyle == .dark
+        let values: [CGFloat] = dark ? [0.22, 0.075, 0.12, 0.055] : [0.94, 0.89, 0.87, 0.84]
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        surface.colors = values.map { UIColor(white: $0, alpha: 0.96).cgColor }
+        panel.layer.borderColor = UIColor(white: dark ? 1 : 0, alpha: dark ? 0.23 : 0.12).cgColor
+        CATransaction.commit()
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        let area = view.safeAreaLayoutGuide.layoutFrame
+        let compact = area.height < 215
+        let tight = compact || area.width < 360
+        let target: CGFloat = compact ? 30 : (area.height < 250 ? 34 : 38)
+        if barHeight.constant != target { barHeight.constant = target }
+        let caption: CGFloat = compact ? 16 : 20
+        if statusHeight.constant != caption { statusHeight.constant = caption }
+        let gap: CGFloat = compact ? 2 : 4
+        if root.spacing != gap { root.spacing = gap }
+        let keyGap: CGFloat = compact ? 3 : 6
+        if keys.spacing != keyGap { keys.spacing = keyGap }
+        let rowGap: CGFloat = tight ? 3 : 5
+        for case let row as UIStackView in keys.arrangedSubviews where row.spacing != rowGap {
+            row.spacing = rowGap
+        }
+        if attached, let globe = switchKey {
+            let needed = needsInputModeSwitchKey
+            if globe.isHidden == needed {
+                switchWidth?.isActive = needed
+                globe.isHidden = !needed
+            }
+        }
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        graphite.frame = view.bounds
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        surface.frame = view.bounds
+        surface.cornerRadius = 16
+        CATransaction.commit()
     }
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         attached = true
+        view.setNeedsLayout()
         if keys.arrangedSubviews.isEmpty { buildKeys() }
         checkDocument()
         refreshCue()
@@ -174,14 +226,21 @@ final class KeyboardViewController: UIInputViewController {
 
     private func buildKeys() {
         keys.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let rows = numeric ? ["1234567890", "@#€%&*-+=", "éèêàùç'.,?", "!:/;()ôîâë"] :
-            ["azertyuiop", "qsdfghjklm", "wxcvbn'"]
+        let numbers = moreSymbols
+            ? ["éèêëàâùûîï", "çôœäöüÿ«»…", "[]{}+=~"]
+            : ["1234567890", "@#€%&*-:/;", ".,?!’()"]
+        let rows = numeric ? numbers : ["azertyuiop", "qsdfghjklm", "wxcvbn'"]
         for (index, letters) in rows.enumerated() {
             let row = UIStackView()
             row.spacing = 4
             row.distribution = .fillEqually
-            let controls = !numeric && index == 2
-            if controls {
+            let controls = index == 2
+            if controls && numeric {
+                row.addArrangedSubview(button(moreSymbols ? "123" : "éè", .utility) { [weak self] in
+                    self?.moreSymbols.toggle()
+                    self?.buildKeys()
+                })
+            } else if controls {
                 row.addArrangedSubview(button("Majuscule", .utility, symbol: shifted ? "shift.fill" : "shift") { [weak self] in
                     self?.shifted.toggle()
                     self?.buildKeys()
@@ -195,7 +254,7 @@ final class KeyboardViewController: UIInputViewController {
                     if self.shifted { self.shifted = false; self.buildKeys() }
                 })
             }
-            if controls || (numeric && index == 1) {
+            if controls {
                 row.addArrangedSubview(button("Effacer", .utility, symbol: "delete.left") { [weak self] in self?.edit(nil) })
             }
             keys.addArrangedSubview(row)
@@ -205,20 +264,25 @@ final class KeyboardViewController: UIInputViewController {
         let mode = button(numeric ? "ABC" : "123", .utility) { [weak self] in
             guard let self else { return }
             self.numeric.toggle()
+            self.moreSymbols = false
             self.buildKeys()
         }
         let globe = GlassKey("Changer de clavier", style: .utility, symbol: "globe")
+        switchKey = globe
         globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
         let space = button("espace", .letter) { [weak self] in self?.edit(" ") }
         space.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
         let enter = button("Retour", .enter, symbol: "return") { [weak self] in self?.edit("\n") }
         for key in [mode, globe, space, enter] { bottom.addArrangedSubview(key) }
+        switchWidth = globe.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.13)
+        switchWidth?.isActive = true
         NSLayoutConstraint.activate([
             mode.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.15),
-            globe.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.13),
+
             enter.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.2)
         ])
         keys.addArrangedSubview(bottom)
+        view.setNeedsLayout()
     }
     private func showKeys() {
         invalidate()

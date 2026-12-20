@@ -3,12 +3,21 @@ import SwiftUI
 import UIKit
 #endif
 
-let nuanceBlue = Color(red: 0.31, green: 0.74, blue: 1)
+#if os(iOS)
+let nuanceBlue = Color(uiColor: UIColor { traits in
+    traits.userInterfaceStyle == .dark
+        ? UIColor(red: 0.31, green: 0.74, blue: 1, alpha: 1)
+        : UIColor(red: 0, green: 0.29, blue: 0.69, alpha: 1)
+})
+#else
+let nuanceBlue = Color.blue
+#endif
 
 private struct Canvas: View {
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
         ZStack {
-            Color(white: 0.045)
+            Color(white: scheme == .dark ? 0.045 : 0.98)
             RadialGradient(colors: [nuanceBlue.opacity(0.16), .clear],
                            center: .topTrailing, startRadius: 0, endRadius: 370)
         }.ignoresSafeArea()
@@ -16,9 +25,10 @@ private struct Canvas: View {
 }
 
 private struct ActionStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var scheme
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline).foregroundStyle(.black)
+            .font(.headline).foregroundStyle(scheme == .dark ? Color.black : Color.white)
             .padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 52)
             .background(nuanceBlue.gradient, in: Capsule())
             .overlay(Capsule().stroke(.white.opacity(0.28)))
@@ -108,7 +118,7 @@ struct NuanceHome: View {
                 }
             }
         }
-        .preferredColorScheme(.dark).tint(.white)
+        .tint(.primary)
     }
     private var closeButton: some View {
         Button { page = nil } label: {
@@ -241,7 +251,7 @@ private struct KeyboardDemo: View {
                 Text(current.message).font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true).padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 16))
+                    .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
                     .padding(.horizontal, 12).padding(.bottom, 14)
                 Divider()
                 VStack(spacing: 10) {
@@ -261,7 +271,7 @@ private struct KeyboardDemo: View {
                     } else {
                         HStack(spacing: 6) {
                             Button { expanded = true } label: {
-                                Text("Nuance").font(.subheadline.bold())
+                                Text("Nuance").font(.subheadline.bold()).foregroundStyle(.white)
                                     .frame(maxWidth: .infinity, minHeight: 44)
                                     .background(LinearGradient(colors: [nuanceBlue, Color(red: 0, green: 0.31, blue: 0.8), .cyan], startPoint: .top, endPoint: .bottom), in: Capsule())
                                     .overlay(Capsule().stroke(.white.opacity(0.5)))
@@ -282,11 +292,11 @@ private struct KeyboardDemo: View {
                             MiniKeys().accessibilityHidden(true)
                         }
                     }
-                }.padding(10).background(Color.white.opacity(0.045))
+                }.padding(10).background(Color.primary.opacity(0.045))
             }
-            .background(Color(white: 0.09), in: RoundedRectangle(cornerRadius: 24))
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 24))
             .clipShape(RoundedRectangle(cornerRadius: 24))
-            .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.18)))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(.primary.opacity(0.18)))
             .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: expanded)
         }
     }
@@ -298,10 +308,11 @@ private struct KeyboardDemo: View {
 }
 
 private struct MiniKeys: View {
+    @Environment(\.colorScheme) private var scheme
     private func key(_ value: String) -> some View {
         Text(value).font(.system(size: 14, weight: .medium)).lineLimit(1).minimumScaleFactor(0.6)
             .frame(maxWidth: .infinity, minHeight: 29)
-            .background(LinearGradient(colors: [Color(white: 0.33), Color(white: 0.16), Color(white: 0.23)], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 6))
+            .background(LinearGradient(colors: scheme == .dark ? [Color(white: 0.33), Color(white: 0.16), Color(white: 0.23)] : [.white, Color(white: 0.95), .white], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(.white.opacity(0.22), lineWidth: 0.7))
     }
     var body: some View {
@@ -315,7 +326,7 @@ private struct MiniKeys: View {
                 key("123").frame(width: 44)
                 Image(systemName: "globe").frame(width: 30)
                 key("espace")
-                Image(systemName: "return").frame(width: 52, height: 29)
+                Image(systemName: "return").foregroundStyle(.white).frame(width: 52, height: 29)
                     .background(nuanceBlue.gradient, in: RoundedRectangle(cornerRadius: 7))
             }
         }

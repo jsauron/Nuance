@@ -1,7 +1,11 @@
 import UIKit
 
 final class GlassKey: UIButton {
-    static let accentText = UIColor(red: 0.31, green: 0.74, blue: 1, alpha: 1)
+    static let accentText = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.31, green: 0.74, blue: 1, alpha: 1)
+            : UIColor(red: 0, green: 0.26, blue: 0.67, alpha: 1)
+    }
     enum Style { case letter, utility, pill, primary, enter }
     private let style: Style
     private let face = CAGradientLayer()
@@ -15,21 +19,6 @@ final class GlassKey: UIButton {
         super.init(frame: .zero)
         let pill = style == .pill || style == .primary
         let light = UIColor.white
-        let colors: [UIColor]
-        if accented {
-            let shades: [Int] = [0x96ecff, 0x188dff, 0x004fc9, 0x0060da, 0x009fff, 0x46eaff]
-            colors = shades.map { rgb in
-                let red = CGFloat(rgb >> 16) / 255
-                let green = CGFloat((rgb >> 8) & 255) / 255
-                let blue = CGFloat(rgb & 255) / 255
-                return UIColor(red: red, green: green, blue: blue, alpha: 1)
-            }
-        } else {
-            let shades: [CGFloat] = [0.38, 0.23, 0.14, 0.16, 0.21, 0.3]
-            let opacity: CGFloat = style == .utility ? 0.68 : 0.87
-            colors = shades.map { UIColor(white: $0, alpha: opacity) }
-        }
-        face.colors = colors.map(\.cgColor)
         face.locations = [0, 0.12, 0.43, 0.65, 0.91, 1]
         face.cornerCurve = .continuous
         layer.insertSublayer(face, at: 0)
@@ -43,14 +32,14 @@ final class GlassKey: UIButton {
         layer.shadowColor = (accented ? UIColor(red: 0, green: 0.52, blue: 1, alpha: 1) : UIColor.black).cgColor
         layer.shadowOffset = CGSize(width: 0, height: 2)
         layer.shadowRadius = accented ? 4 : 2
-        layer.shadowOpacity = accented ? 0.35 : 0.85
+
         accessibilityLabel = title
-        tintColor = .white
+        tintColor = accented ? .white : .label
         if let symbol {
             setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)), for: .normal)
         } else {
             setTitle(title, for: .normal)
-            setTitleColor(.white, for: .normal)
+            setTitleColor(accented ? .white : .label, for: .normal)
             titleLabel?.font = .systemFont(ofSize: style == .letter ? 23 : 16,
                                            weight: style == .primary ? .bold : pill ? .semibold : .medium)
             titleLabel?.adjustsFontSizeToFitWidth = true
@@ -58,15 +47,51 @@ final class GlassKey: UIButton {
             titleLabel?.layer.shadowColor = UIColor.black.cgColor
             titleLabel?.layer.shadowRadius = 1
             titleLabel?.layer.shadowOffset = CGSize(width: 0, height: 1)
-            titleLabel?.layer.shadowOpacity = 0.55
+
         }
         setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        refreshPalette()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (key: GlassKey, _: UITraitCollection) in
+            key.refreshPalette()
+        }
+    }
+
+    private func refreshPalette() {
+        let dark = traitCollection.userInterfaceStyle == .dark
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let colors: [UIColor]
+        if accented {
+            let shades: [Int] = [0x96ecff, 0x188dff, 0x004fc9, 0x0060da, 0x009fff, 0x46eaff]
+            colors = shades.map { rgb in
+                let red = CGFloat(rgb >> 16) / 255
+                let green = CGFloat((rgb >> 8) & 255) / 255
+                let blue = CGFloat(rgb & 255) / 255
+                return UIColor(red: red, green: green, blue: blue, alpha: 1)
+            }
+        } else {
+            let shades: [CGFloat]
+            if dark {
+                shades = [0.38, 0.23, 0.14, 0.16, 0.21, 0.3]
+            } else if style == .utility {
+                shades = [0.93, 0.87, 0.79, 0.8, 0.85, 0.91]
+            } else {
+                shades = [1, 1, 0.98, 0.96, 0.94, 0.98]
+            }
+            let opacity: CGFloat = style == .utility ? 0.68 : 0.87
+            colors = shades.map { UIColor(white: $0, alpha: opacity) }
+        }
+        face.colors = colors.map(\.cgColor)
+        layer.shadowOpacity = accented ? (flagged ? 0.75 : 0.35) : (dark ? 0.85 : 0.22)
+        titleLabel?.layer.shadowOpacity = accented || dark ? 0.55 : 0
+        CATransaction.commit()
     }
     required init?(coder: NSCoder) { fatalError() }
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        guard bounds.width > 1, bounds.height > 1 else { return }
         let radius = (style == .pill || style == .primary) ? bounds.height / 2 : min(10, bounds.height * 0.25)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
