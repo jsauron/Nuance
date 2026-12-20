@@ -32,8 +32,10 @@ struct SandboxView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Say what you mean. Mean what you say.").font(.headline).italic()
-                    Text("Nuance t’aide à repérer une phrase trop vive, à alléger une explication ou à poser une limite. Tu choisis ce que tu gardes.").font(.subheadline)
+                    Text("The Emotionally Intelligent Keyboard").font(.subheadline).foregroundStyle(.secondary)
+                    Text("Tu peux être honnête sans tout dévoiler.").font(.title3.bold())
+                    Text("Avant d’envoyer, Nuance t’aide à choisir ce que tu veux partager, avec qui et à quel moment.").font(.body)
+                    Text("Say what you mean. Mean what you say.").font(.footnote).italic()
                 }
                 Section("Installer le clavier") {
                     Text("Réglages › Général › Clavier › Claviers › Ajouter un clavier › Nuance. Utilise ensuite la touche globe.")

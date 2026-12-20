@@ -1,6 +1,14 @@
 # Nuance
 
+**The Emotionally Intelligent Keyboard**
+
 *Say what you mean. Mean what you say.*
+
+## Tu peux être honnête sans tout dévoiler.
+
+Parfois, en voulant être comprise, tu en dis plus sur toi que tu ne l’aurais voulu. À qui tu ouvres ton intimité, jusqu’où et à quel moment, c’est toi qui le décides.
+
+« Ça m’a blessée » peut suffire. Si tu as envie de raconter pourquoi, il y a aussi de la place pour ça.
 
 Nuance est un clavier iPhone qui t’aide à relire tes messages à tête reposée. Une phrase écrite sous le coup de l’émotion, une excuse de trop, une limite difficile à poser ? Touche **Nuance** pour repérer le passage qui mérite ton attention et comprendre pourquoi. Le clavier peut te proposer une formulation plus claire, te suggérer d’attendre ou te conseiller de garder tes mots.
 
