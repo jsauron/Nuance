@@ -18,7 +18,11 @@ Tu choisis les extraits de conversation qui éclairent ton brouillon. L’analys
 
 ## État du prototype
 
-Projet natif iOS 26+, hôte SwiftUI et deux claviers UIKit. Build 13 distribué en TestFlight interne. Les 17 tests unitaires iOS et le test de saisie sur simulateur sont passés. Le correctif d’arbitrage suivant reste hors de cette version. Le Mac de préparation utilise les Command Line Tools. Xcode complet est nécessaire pour les essais iOS, localement ou via GitHub Actions.
+Projet natif iOS 26+, hôte SwiftUI et deux claviers UIKit. Build 13 distribué en TestFlight interne. Les 17 tests unitaires iOS et le test de saisie sur simulateur sont passés. La révision suivante conserve la grille pour dimensionner le panneau et affiche une première lecture locale pendant la génération. Le Mac de préparation utilise les Command Line Tools. Xcode complet est nécessaire pour les essais iOS, localement ou via GitHub Actions.
+
+## Vérifier l’IA dans la nouvelle version
+
+Dans le clavier, choisir Réglages → Tester l’IA du clavier. Le test demande au modèle une réponse fictive, sans utiliser le brouillon. « IA Apple · Génération confirmée » confirme une génération dans cette extension à cet instant. Comparer au test de l’app dans Confidentialité en cas d’échec. Le statut de l’app ne suffit pas à confirmer le fonctionnement du clavier. Une réponse trop lente ou insuffisamment fidèle peut être écartée même après un test positif. La source affichée distingue aussi les variantes locales des variantes générées.
 
 ## Installation
 

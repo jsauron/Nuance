@@ -84,15 +84,18 @@ final class KeyboardLaunch: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 3))
         first.tap()
         XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
-        let baseline = keys.frame.height
+        // A third-party keyboard exposes its controls without an XCUI keyboard container.
+        let baseline = review.frame.minY
+        let visibleArea = CGRect(x: app.frame.minX, y: baseline, width: app.frame.width, height: app.frame.maxY - baseline)
         review.tap()
         let keep = app.buttons["Garder mes mots"].firstMatch
         XCTAssertTrue(keep.waitForExistence(timeout: 24))
         let advice = app.staticTexts["NuanceReviewText"].firstMatch
         XCTAssertTrue(advice.waitForExistence(timeout: 4))
         XCTAssertFalse(advice.label.isEmpty)
-        XCTAssertGreaterThan(advice.frame.intersection(keys.frame).height, 24)
-        XCTAssertGreaterThanOrEqual(keys.frame.height, baseline - 12)
+        XCTAssertGreaterThan(advice.frame.intersection(visibleArea).height, 24)
+        XCTAssertLessThanOrEqual(keep.frame.minY, baseline + 12)
+        XCTAssertTrue(keep.isHittable)
         keep.tap()
         XCTAssertTrue(first.waitForExistence(timeout: 4))
         XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
