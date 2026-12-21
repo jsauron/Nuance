@@ -16,6 +16,19 @@ struct DraftSnapshot: Equatable {
         [lhs.selected, lhs.before, lhs.after].map { $0.map { Array($0.utf8) } } ==
         [rhs.selected, rhs.before, rhs.after].map { $0.map { Array($0.utf8) } }
     }
+    // Selection handles move through intermediate ranges. Keep the card only
+    // while all visible bytes still match. This never authorizes an edit.
+    func sameVisibleDraft(as current: Self) -> Bool {
+        guard !hasSelection, document == current.document, before != nil, after != nil,
+              let left = current.before, let right = current.after else { return false }
+        return draft.utf8.elementsEqual((left + (current.selected ?? "") + right).utf8)
+    }
+    func confirmsInsertion(_ current: Self, of value: String) -> Bool {
+        guard canReplace(self, with: value), document == current.document,
+              !current.hasSelection, let left = current.before, let right = current.after,
+              let before, let after else { return false }
+        return (before + value).utf8.elementsEqual(left.utf8) && right.utf8.elementsEqual(after.utf8)
+    }
     func acceptsSelection(_ current: Self, replacement: String) -> Bool {
         guard !hasSelection, document == current.document, let selected = current.selected,
               current.before == "", current.after == "",

@@ -60,53 +60,35 @@ struct NuanceHome: View {
                     Text("Être honnête,\n\(Text("sans tout dévoiler.").foregroundColor(nuanceBlue))")
                         .font(.system(.largeTitle, design: .serif, weight: .medium))
                         .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                    Text("Tu peux montrer ton intérêt et garder une part de mystère. Avant d’envoyer, le clavier Nuance t’aide à choisir ce que tu as envie de partager, et quand.")
-                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 KeyboardDemo()
-                VStack(alignment: .leading, spacing: 9) {
-                    Text("Les repères du clavier").font(.headline)
-                    ForEach([ReadingCue.neutral, .reserve, .shorten, .clarify, .pause], id: \.rawValue) { item in
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text("●").foregroundStyle(item.tint)
-                            Text(item.rawValue).bold()
-                            Text(item.explanation).foregroundStyle(.secondary)
-                        }.font(.subheadline)
-                    }
-                }.frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Dans tes conversations").font(.title2.bold())
-                    Hint(icon: "text.cursor", title: "Écris comme d’habitude",
-                         bodyText: "Dans Messages ou WhatsApp, sélectionne le passage à relire. Le clavier peut ne voir qu’un extrait autour du curseur.")
-                    Hint(icon: "bubble.left.and.bubble.right", title: "Ajoute du contexte si tu veux",
-                         bodyText: "Nuance ne voit pas la conversation. Touche la bulle pour ajouter des messages, préciser la relation et choisir ton intention. Pour une capture d’écran, ouvre Essai privé.")
-                    Hint(icon: "hand.draw", title: "Accents et curseur",
-                         bodyText: "Maintiens une lettre et glisse vers son accent. Maintiens la barre espace et glisse à gauche ou à droite pour déplacer le curseur.")
-                    Hint(icon: "textformat.abc", title: "Corriger un mot",
-                         bodyText: "Touche une suggestion pour compléter un mot. Pour remplacer un mot, sélectionne-le puis touche la correction.")
-                    Hint(icon: "checkmark.circle", title: "Tu gardes le dernier mot",
-                         bodyText: "Touche Nuance pour un conseil. Garde tes mots ou remplace la sélection si la proposition te convient. Rien ne part tout seul.")
-                }
-                Button { page = .privacy } label: {
-                    Label("Comment tes messages restent privés", systemImage: "lock")
-                        .font(.subheadline.weight(.medium)).foregroundStyle(nuanceBlue)
-                }
-                Text("Be honest. Keep some mystery.")
-                    .font(.system(.title3, design: .serif)).foregroundStyle(nuanceBlue)
-                    .frame(maxWidth: .infinity)
+                DisclosureGroup("Repères et gestes") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach([ReadingCue.reserve, .shorten, .clarify, .pause], id: \.rawValue) { item in
+                            HStack {
+                                Circle().fill(item.tint).frame(width: 9, height: 9)
+                                Text(item.rawValue).bold()
+                                Text(item.explanation).foregroundStyle(.secondary)
+                            }.font(.footnote)
+                        }
+                        Divider()
+                        Label("Sélectionne le passage avant de toucher Nuance.", systemImage: "text.cursor")
+                        Label("Maintiens une lettre pour ses accents ou l’espace pour déplacer le curseur.", systemImage: "hand.draw")
+                    }.font(.subheadline).padding(.top, 12)
+                }.font(.subheadline.weight(.medium))
                 Text("Say what you mean. Mean what you say.")
                     .font(.system(.footnote, design: .serif)).italic().foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity)
             }.frame(maxWidth: 550).padding(.horizontal, 20).padding(.top, 10)
         }
         .background(Canvas())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
+                Button { page = .trial } label: {
+                    Label("Essayer le clavier", systemImage: "sparkles")
+                }.buttonStyle(ActionStyle())
                 Button { page = .setup } label: {
                     Label("Installer le clavier", systemImage: "keyboard")
-                }.buttonStyle(ActionStyle())
-                Button { page = .trial } label: {
-                    Label("Essayer le clavier", systemImage: "arrow.right.circle")
                         .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
                 }
             }.padding(.horizontal, 20).padding(.top, 12)
@@ -274,118 +256,40 @@ private struct KeyboardDemo: View {
         Example(title: "Poser une limite", message: "Je préfère ne pas en parler ce soir.")
     ]
     @State private var index = 0
-    @State private var expanded = false
-    @State private var contextHelp = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private var current: Example { examples[index] }
-    private var cue: (ReadingCue, String?) { ReadingCue.local(current.message) }
-    private var advice: Advice {
-        let turns: [Turn] = contextHelp ? [Turn(speaker: .me, text: "Je cherche mes mots."),
-                                           Turn(speaker: .other, text: "Tu peux m’expliquer ?")] : []
-        return NuanceEngine.fallback(current.message, context: turns)
-    }
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let current = examples[index]
+        let result = NuanceEngine.fallback(current.message)
+        let cue = ReadingCue.local(current.message).0
+        VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("Le clavier en action").font(.headline)
+                Circle().fill(cue.tint).frame(width: 9, height: 9)
+                Text(current.title).font(.subheadline.bold())
                 Spacer()
-                Text("Exemple \(index + 1)/\(examples.count)").foregroundStyle(.secondary).font(.caption.monospacedDigit())
+                Text("\(index + 1) / \(examples.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
-            VStack(spacing: 0) {
-                HStack {
-                    Button { change(-1) } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44) }
-                        .accessibilityLabel("Exemple précédent")
-                    Spacer()
-                    Text(current.title).font(.subheadline.bold()).multilineTextAlignment(.center)
-                    Spacer()
-                    Button { change(1) } label: { Image(systemName: "chevron.right").frame(width: 44, height: 44) }
-                        .accessibilityLabel("Exemple suivant")
-                }.foregroundStyle(nuanceBlue)
-                Text(current.message).font(.subheadline)
-                    .fixedSize(horizontal: false, vertical: true).padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
-                    .padding(.horizontal, 12).padding(.bottom, 14)
-                Divider()
-                VStack(spacing: 10) {
-                    if expanded {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Conseil de Nuance").font(.headline).foregroundStyle(nuanceBlue)
-                            Text(advice.counsel).font(.subheadline)
-                            if !advice.rewrite.isEmpty {
-                                Divider()
-                                Text("« \(advice.rewrite) »").font(.system(.body, design: .serif)).italic()
-                            }
-                            Text("Exemple · règles locales").font(.caption).foregroundStyle(.secondary)
-                            Button("Revoir le clavier") { expanded = false }
-                                .font(.subheadline.bold()).frame(minHeight: 44).foregroundStyle(nuanceBlue)
-                        }.fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(10)
-                    } else {
-                        HStack(spacing: 6) {
-                            Button { expanded = true } label: {
-                                Text("✦  " + cue.0.rawValue).font(.subheadline.bold()).foregroundStyle(.white)
-                                    .frame(maxWidth: .infinity, minHeight: 44)
-                                    .background(LinearGradient(colors: [nuanceBlue, Color(red: 0, green: 0.31, blue: 0.8), .cyan], startPoint: .top, endPoint: .bottom), in: Capsule())
-                                    .overlay(Capsule().stroke(.white.opacity(0.5)))
-                            }.buttonStyle(.plain).accessibilityLabel("Nuance, voir le conseil de cet exemple")
-                            Button("Contexte") { contextHelp = true }
-                                .frame(maxWidth: .infinity, minHeight: 44).background(.thinMaterial, in: Capsule())
-                            Button("Clavier") { contextHelp = false }
-                                .frame(maxWidth: .infinity, minHeight: 44).background(.thinMaterial, in: Capsule())
-                        }.font(.caption.weight(.medium))
-                        if contextHelp {
-                            Text("Exemple de contexte").font(.headline).foregroundStyle(nuanceBlue)
-                            Text("Moi: Je cherche mes mots.\nAutre: Tu peux m’expliquer ?")
-                                .frame(maxWidth: .infinity, alignment: .leading).font(.subheadline)
-                            Text("Touche la bulle, choisis la relation et ton intention. Écris ou colle le contexte, ou colle une capture. Vérifie le texte avant de toucher Nuance.").font(.footnote).foregroundStyle(.secondary)
-                            Button("Retour au clavier") { contextHelp = false }.foregroundStyle(nuanceBlue)
-                        } else {
-                            HStack(spacing: 6) {
-                                Circle().fill(cue.0.tint).frame(width: 9, height: 9)
-                                Text(cue.1 ?? "Touche Nuance pour voir le conseil").font(.caption.weight(.medium))
-                            }
-                            MiniKeys().accessibilityHidden(true)
-                        }
-                    }
-                }.padding(10).background(Color.primary.opacity(0.045))
+            Text(current.message).font(.body).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 8) {
+                Label(result.rewrite.isEmpty ? "Garde tes mots" : "Proposition", systemImage: "sparkles")
+                    .font(.caption.bold()).foregroundStyle(nuanceBlue)
+                Text(result.rewrite.isEmpty ? current.message : result.rewrite)
+                    .font(.system(.title3, design: .rounded, weight: .medium))
+                    .fixedSize(horizontal: false, vertical: true)
+            }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                .background(nuanceBlue.opacity(0.09), in: RoundedRectangle(cornerRadius: 18))
+            HStack {
+                Button { index = (index + examples.count - 1) % examples.count } label: {
+                    Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                }.accessibilityLabel("Exemple précédent")
+                Spacer()
+                Text("Exemples · règles locales").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button { index = (index + 1) % examples.count } label: {
+                    Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                }.accessibilityLabel("Exemple suivant")
             }
-            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 24))
-            .clipShape(RoundedRectangle(cornerRadius: 24))
-            .overlay(RoundedRectangle(cornerRadius: 24).stroke(.primary.opacity(0.18)))
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: expanded)
-        }
-    }
-    private func change(_ step: Int) {
-        index = (index + step + examples.count) % examples.count
-        expanded = false
-        contextHelp = false
-    }
-}
-
-private struct MiniKeys: View {
-    @Environment(\.colorScheme) private var scheme
-    private func key(_ value: String) -> some View {
-        Text(value).font(.system(size: 14, weight: .medium)).lineLimit(1).minimumScaleFactor(0.6)
-            .frame(maxWidth: .infinity, minHeight: 29)
-            .background(LinearGradient(colors: scheme == .dark ? [Color(white: 0.33), Color(white: 0.16), Color(white: 0.23)] : [.white, Color(white: 0.95), .white], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(.white.opacity(0.22), lineWidth: 0.7))
-    }
-    var body: some View {
-        VStack(spacing: 4) {
-            ForEach(["azertyuiop", "qsdfghjklm", "⇧wxcvbn⌫"], id: \.self) { row in
-                HStack(spacing: 3) {
-                    ForEach(Array(row), id: \.self) { char in key(String(char)) }
-                }
-            }
-            HStack(spacing: 4) {
-                key("123").frame(width: 44)
-                Image(systemName: "globe").frame(width: 30)
-                key("espace")
-                Text("↵").font(.system(size: 21, weight: .semibold)).foregroundStyle(.white).frame(width: 52, height: 29)
-                    .background(nuanceBlue.gradient, in: RoundedRectangle(cornerRadius: 7))
-            }
-        }
+        }.padding(18).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 26))
+            .overlay(RoundedRectangle(cornerRadius: 26).stroke(.primary.opacity(0.08)))
     }
 }
 

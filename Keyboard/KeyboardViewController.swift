@@ -241,6 +241,9 @@ final class KeyboardViewController: UIInputViewController {
         if editingContext { cancelPrivateEdit(); return }
         if inserting { return }
         if !ownEdit { checkDocument() }
+        // The text proxy also notifies us about our own insertion, sometimes
+        // after insertText returns. Leave the verification alive for this event.
+        if !ownEdit, insertionCheck != nil, reading.isHidden { return }
         if !reading.isHidden, let original = reviewSnapshot {
             let current = snapshot
             if original == current { return }
@@ -248,6 +251,11 @@ final class KeyboardViewController: UIInputViewController {
                 selectedSnapshot = current
                 reviewSnapshot = current
                 configureApply("Utiliser cette proposition")
+                status.text = "Sélection prête"
+                return
+            }
+            if showingResult, !rewrite.isEmpty, original.sameVisibleDraft(as: current) {
+                status.text = "Sélectionne tout le passage"
                 return
             }
         }
@@ -306,6 +314,7 @@ final class KeyboardViewController: UIInputViewController {
         insertionCheck?.cancel()
         insertionCheck = nil
         reviewStart = nil
+        status.accessibilityValue = nil
         showingResult = false
         reviewSnapshot = nil
         fallbackTask?.cancel()
@@ -372,7 +381,7 @@ final class KeyboardViewController: UIInputViewController {
         } else if sample.count > 2000 {
             status.text = "Sélectionne un extrait plus court"
         } else {
-            status.text = sample.isEmpty ? "Écris ton message" : source + " · Touche Nuance pour un conseil"
+            status.text = sample.isEmpty ? "Écris ton message" : source
 
         }
 
@@ -946,7 +955,7 @@ final class KeyboardViewController: UIInputViewController {
         review.setTitle("Retour au clavier", for: .normal)
         review.accessibilityLabel = "Retour au clavier"
         let local = NuanceEngine.fallback(draft, context: turns, details: options)
-        detail.text = local.rewrite.isEmpty ? local.counsel : "Proposition locale\n" + local.rewrite + "\n\n" + local.counsel
+        detail.text = local.rewrite.isEmpty ? local.counsel : local.rewrite
         status.text = "Règles locales · vérification en cours…"
         if draft.trimmingCharacters(in: .whitespacesAndNewlines).count == 1 {
             present(local.withReason("Texte trop court pour l’IA"), original: original, options: options, summary: summary, turns: turns)
@@ -993,37 +1002,29 @@ final class KeyboardViewController: UIInputViewController {
                 .paragraphStyle: paragraph, .font: UIFont.preferredFont(forTextStyle: style), .foregroundColor: color
             ]))
         }
+        let hasVariant = !advice.rewrite.isEmpty
+        if hasVariant {
+            line(advice.rewrite, .headline, .label)
+        }
+        let tip = advice.counsel.replacingOccurrences(of: #"^(Conserver|Reformuler|Attendre) · "#,
+                                                     with: "", options: .regularExpression)
+        if !hasVariant || !["Une autre formulation", "Autre formulation"].contains(advice.signal) {
+            line(tip, hasVariant ? .subheadline : .body, hasVariant ? .secondaryLabel : .label)
+        }
         if !options.situation.isEmpty && advice.source.contains("sans IA") {
-            line("Les règles locales n’ont pas interprété la situation libre.", .footnote, .secondaryLabel)
+            line("Contexte libre non interprété.", .footnote, .secondaryLabel)
         }
-        if !advice.rewrite.isEmpty {
-            let label = advice.rewrite.count < original.draft.count ? "Version courte" : "Autre formulation"
-            line(label, .subheadline, GlassKey.accentText)
-            line(advice.rewrite, .body, .label)
+        let available = original.canReplace(snapshot, with: advice.rewrite)
+        if hasVariant && !available {
+            line(original.hasSelection ? "iOS ne permet pas de vérifier la sélection." :
+                 "Sélectionne le passage dans ton message.", .footnote, GlassKey.accentText)
         }
-        line(advice.counsel, .body, .label)
-        if !["Lisibilité", "Version courte", "Une autre formulation", "Autre formulation", "Aucun indice évident"].contains(advice.signal) {
-            line(advice.signal, .subheadline, GlassKey.accentText)
-        }
-        if advice.rewrite.isEmpty {
-            line("Pas de variante suffisamment fidèle. Ton texte est intact.", .footnote, .secondaryLabel)
-        }
-        if advice.exposure != "Indéterminée" { line("Exposition · " + advice.exposure, .footnote, .secondaryLabel) }
-        if original.hasSelection && !advice.rewrite.isEmpty && !original.canReplace(snapshot, with: advice.rewrite) {
-            line("Sélection non vérifiable. Tu peux lire la proposition sans modifier le texte.", .footnote, .secondaryLabel)
-        }
-        if !original.hasSelection && !advice.rewrite.isEmpty {
-            line("Extrait limité. Sélectionne exactement cet extrait pour activer le remplacement.", .footnote, .secondaryLabel)
-        }
-        self.status.text = advice.source
+        status.text = advice.source
         if let start = reviewStart {
             let duration = ProcessInfo.processInfo.systemUptime - start
             let elapsed = duration < 1 ? "\(Int(duration * 1000)) ms" : String(format: "%.1f s", duration)
-            line("Relecture · " + elapsed, .footnote, .secondaryLabel)
-        }
-        if !turns.isEmpty || !options.isEmpty { line(summary, .footnote, .secondaryLabel) }
-        if !turns.isEmpty {
-            line(advice.source.contains("sans IA") ? "Extraits fournis aux règles locales." : "Extraits fournis à l’IA locale.", .footnote, .secondaryLabel)
+            status.accessibilityValue = elapsed
+            if advice.source.count < 30 { status.text = advice.source + " · " + elapsed }
         }
         self.showingResult = true
         self.review.setTitle("Garder mes mots", for: .normal)
@@ -1032,11 +1033,9 @@ final class KeyboardViewController: UIInputViewController {
         self.scroll.contentOffset = .zero
         guard !advice.rewrite.isEmpty else { return }
         rewrite = advice.rewrite
-        if original.canReplace(snapshot, with: rewrite) {
+        if available {
             selectedSnapshot = original
             configureApply("Utiliser cette proposition")
-        } else if !original.hasSelection {
-            configureApply("Comment remplacer le texte ?")
         } else if hasFullAccess {
             configureApply("Copier sur cet iPhone")
         }
@@ -1056,10 +1055,7 @@ final class KeyboardViewController: UIInputViewController {
                 selectedSnapshot = current
                 reviewSnapshot = current
                 configureApply("Utiliser cette proposition")
-            } else if original == current && !original.hasSelection {
-                status.text = "Sélectionne le texte dans la messagerie"
-                detail.text = "Sélectionne le passage à remplacer, puis touche Nuance si le panneau se ferme. Le clavier ne peut pas sélectionner le texte à ta place.\n\n" + rewrite
-            } else if current == original, original.hasSelection, hasFullAccess {
+            } else if current == original, hasFullAccess {
                 UIPasteboard.general.setItems([["public.utf8-plain-text": rewrite]],
                     options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(60)])
                 status.text = "Copie locale · colle dans la sélection"
@@ -1076,13 +1072,32 @@ final class KeyboardViewController: UIInputViewController {
         textDocumentProxy.insertText(value)
         inserting = false
         showKeys()
-        // Never retry an insertion. The host may acknowledge it asynchronously.
+        // Acknowledge only what the host actually returned. Never retry.
         let token = generation
         insertionCheck = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-            guard let self, self.attached, self.generation == token, self.snapshot == original else { return }
-            self.showCard("La messagerie a gardé la sélection. Aucun nouvel essai automatique.\n\n" + value)
-            self.status.text = "Remplacement non confirmé"
+            guard let self, self.attached, self.generation == token, self.reading.isHidden else { return }
+            self.insertionCheck = nil
+            let now = self.snapshot
+            if original.confirmsInsertion(now, of: value) {
+                self.hideWords()
+                self.status.text = "✓ Texte remplacé"
+                UIAccessibility.post(notification: .announcement, argument: "Texte remplacé")
+            } else if now == original {
+                self.showCard(value + "\n\nLa sélection est restée inchangée. Relance Nuance pour réessayer.")
+                self.status.text = "Remplacement non confirmé"
+                self.review.setTitle("Retour au clavier", for: .normal)
+                self.review.accessibilityLabel = "Retour au clavier"
+                if self.hasFullAccess {
+                    self.reviewSnapshot = now
+                    self.showingResult = true
+                    self.rewrite = value
+                    self.configureApply("Copier sur cet iPhone")
+                }
+            } else {
+                self.hideWords()
+                self.status.text = "Vérifie le texte dans la messagerie"
+            }
         }
     }
     private var editingContext = false

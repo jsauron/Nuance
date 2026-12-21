@@ -18,7 +18,7 @@ Tu choisis les extraits de conversation qui éclairent ton brouillon. L’analys
 
 ## État du prototype
 
-Projet natif iOS 26+, hôte SwiftUI et deux claviers UIKit. Build 15 distribué en TestFlight interne. La révision suivante traite la relecture, la disposition et la réactivité. Le Mac de préparation utilise les Command Line Tools. Xcode complet est nécessaire pour les essais iOS, localement ou via GitHub Actions.
+Projet natif iOS 26+, hôte SwiftUI et deux claviers UIKit. Build 16 distribué en TestFlight interne. La révision suivante simplifie la relecture et la sélection. Le Mac de préparation utilise les Command Line Tools. Xcode complet est nécessaire pour les essais iOS, localement ou via GitHub Actions.
 
 ## Vérifier l’IA dans la nouvelle version
 
@@ -33,7 +33,7 @@ Dans le clavier, choisir Réglages → Tester l’IA du clavier. Le test demande
 
 ## Relecture et frappe
 
-La relecture distingue un ressenti exprimé avec une incertitude de la simple correction de forme. Les règles ne condensent que certaines combinaisons complètes, sans ajouter de cause ni de demande. La ponctuation et les apostrophes seules ne comptent pas comme une reformulation IA. Les conseils restent à relire. Le calcul du signal local se fait hors de la boucle de saisie avec vérification du brouillon au retour. La latence en saisie rapide dans Messages et WhatsApp doit être mesurée sur iPhone. La carte indique le temps de relecture, sans journal. Certaines variantes locales sont proposées immédiatement quand le contexte libre est vide. En cas de sélection absente, le bouton explique comment sélectionner. Si iOS masque les bords, le clavier refuse le remplacement. Une copie locale de 60 secondes est proposée uniquement sur demande si le clavier dispose déjà de l’accès complet. Pas de seconde insertion automatique.
+La relecture distingue un ressenti exprimé avec une incertitude de la simple correction de forme. Les règles ne condensent que certaines combinaisons complètes, sans ajouter de cause ni de demande. La ponctuation et les apostrophes seules ne comptent pas comme une reformulation IA. Les conseils restent à relire. Le calcul du signal local se fait hors de la boucle de saisie avec vérification du brouillon au retour. La latence en saisie rapide dans Messages et WhatsApp doit être mesurée sur iPhone. La carte indique le temps de relecture, sans journal. Certaines variantes locales sont proposées immédiatement quand le contexte libre est vide. Sans sélection, la carte invite à sélectionner le texte. Le déplacement des poignées conserve la proposition si le texte visible complet reste identique. Un remplacement est confirmé seulement si le contenu renvoyé par la messagerie correspond au résultat attendu. Si iOS masque les bords, le clavier refuse le remplacement. Une copie locale de 60 secondes est proposée uniquement sur demande si le clavier dispose déjà de l’accès complet. Pas de seconde insertion automatique.
 
 Pour mesurer séparément les règles locales et les appels Apple sur des cas fictifs sur Mac, compiler avec `swiftc -O Core/*.swift Scripts/Latency.swift -o /tmp/nuance-latency` puis lancer `/tmp/nuance-latency`. Le temps du moteur exclut les délais de frappe et le rendu.
 
@@ -57,7 +57,7 @@ Dans GitHub Actions, sélectionner iOS puis Run workflow. Le Mac hébergé exéc
 
 ## Découvrir Nuance
 
-L’accueil propose cinq exemples fictifs interactifs avec les règles locales. Les touches de lettres y sont illustratives. Pour écrire avec le vrai clavier, choisir « Essayer le clavier ». Le guide « Installer le clavier » ouvre les réglages de l’app via le raccourci public iOS et indique aussi le parcours manuel complet. L’illustration ne détecte pas l’état du clavier.
+L’accueil propose cinq exemples fictifs interactifs avec les règles locales. Chaque exemple affiche le message et le résultat dans une même carte. Le contexte est replié dans l’essai. Appliquer modifie le brouillon de l’app. Annuler restaure la version précédente tant que le texte reste inchangé. Le brouillon et cette copie temporaire sont effacés à la fermeture ou au passage en arrière-plan. Pour écrire avec le vrai clavier, choisir « Essayer le clavier ». Le guide « Installer le clavier » ouvre les réglages de l’app via le raccourci public iOS et indique aussi le parcours manuel complet. L’illustration ne détecte pas l’état du clavier.
 
 Les deux extensions partagent le code UIKit. La variante QWERTY utilise la condition de compilation QWERTY et demande un profil App Store distinct pour fr.jeannesauron.nuance.qwerty (secret GitHub QWERTY_PROFILE). La présentation des deux choix dans Réglages et le clavier QWERTY restent à valider sur iOS.
 

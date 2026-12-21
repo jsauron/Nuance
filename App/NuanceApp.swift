@@ -7,8 +7,13 @@ struct SandboxView: View {
     @State private var draft = ""
     #if targetEnvironment(simulator)
     @State private var testSelection: TextSelection?
-    @FocusState private var focused: Bool
     #endif
+    @FocusState private var focused: Bool
+    @State private var showContext = false
+    @State private var reviewed: String?
+    @State private var undo: (before: String, after: String)?
+    @State private var hint: String?
+
     @State private var details = ReviewContext()
     @State private var saved = ContextPreferences.saved
     @State private var captureID = UUID()
@@ -23,106 +28,139 @@ struct SandboxView: View {
         task?.cancel()
         task = nil
         advice = nil
+        reviewed = nil
         loading = false
     }
     private func reset() {
         invalidate()
         draft = ""
+        undo = nil
+        hint = nil
+        showContext = false
         details = ReviewContext()
         captureID = UUID()
         copied = false
     }
+    private func review() {
+        focused = false
+        showContext = false
+        invalidate()
+        let snapshot = draft
+        let options = details
+        let token = generation
+        loading = true
+        task = Task {
+            let local = await NuanceEngine.initialReview(snapshot, details: options)
+            guard !Task.isCancelled, generation == token, details == options,
+                  draft.utf8.elementsEqual(snapshot.utf8) else { return }
+            if NuanceEngine.readyLocally(local, details: options) {
+                reviewed = snapshot
+                advice = local
+                loading = false
+                return
+            }
+            hint = local.counsel
+
+            let result = await NuanceEngine.analyze(snapshot, context: [], details: options)
+            guard !Task.isCancelled, generation == token, details == options,
+                  draft.utf8.elementsEqual(snapshot.utf8) else { return }
+            reviewed = snapshot
+            advice = result
+            loading = false
+        }
+    }
+    @ViewBuilder private var contextOptions: some View {
+        Picker("Relation", selection: $details.relationship) {
+            ForEach(Relationship.allCases, id: \.self) { option in
+                Text(option == .unspecified ? "Non précisée" : option.rawValue).tag(option)
+            }
+        }
+        Picker("Intention", selection: $details.intention) {
+            ForEach(Intention.allCases, id: \.self) { option in
+                Text(option == .unspecified ? "Non précisée" : option.rawValue).tag(option)
+            }
+        }
+        if let previous = saved {
+            Button("Reprendre · " + previous.label) {
+                guard ContextPreferences.saved == previous else { saved = nil; return }
+                details.relationship = previous.relationship
+                details.intention = previous.intention
+            }
+            Button("Oublier ces choix", role: .destructive) {
+                ContextPreferences.forget()
+                saved = nil
+            }
+        }
+        if details.hasPreferences {
+            Button("Mémoriser ces choix") {
+                ContextPreferences.save(details)
+                saved = ContextPreferences.saved
+            }
+        }
+        TextField("Écris ou colle le contexte", text: $details.situation, axis: .vertical)
+            .lineLimit(3...8)
+        #if os(iOS)
+        CaptureImport(transcript: $details.situation).id(captureID)
+        if !details.situation.isEmpty && details.situation.count <= ReviewContext.limit {
+            Button(copied ? "Copié sur cet iPhone" : "Copier le contexte pour le clavier") {
+                UIPasteboard.general.setItems([["public.utf8-plain-text": details.situation]],
+                    options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
+                copied = true
+            }
+            Text("Copie locale pendant 2 minutes. Dans le clavier, ouvre la bulle puis touche Coller.").font(.caption)
+        }
+        #endif
+        if details.situation.count > ReviewContext.limit {
+            Text("Réduis le contexte à 2 000 caractères.").foregroundStyle(.red)
+        }
+        Text("Vérifie le texte et retire les noms. Seule l’IA locale interprète le texte libre.").font(.caption)
+    }
     var body: some View {
         NavigationStack {
             Form {
-                Section("Essayer le clavier") {
-                    Text("Touche le champ, maintiens la touche globe enfoncée et choisis Nuance. Essaie ensuite « Tu m’en veux ? ».")
-                    Text("Rien ne sera envoyé. Cette page s’efface quand tu quittes l’app.").font(.footnote).foregroundStyle(.secondary)
-                }
                 Section("Ton message") {
                     #if targetEnvironment(simulator)
                     TextEditor(text: $draft, selection: $testSelection).focused($focused).frame(minHeight: 100)
                     #else
-                    TextEditor(text: $draft).frame(minHeight: 100)
+                    TextEditor(text: $draft).focused($focused).frame(minHeight: 100)
                     #endif
-                    if let hint = NuanceEngine.cue(draft) { Text(hint).foregroundStyle(nuanceBlue) }
-                }
-                Section("Pour cette réponse") {
-                    Picker("Relation", selection: $details.relationship) {
-                        ForEach(Relationship.allCases, id: \.self) { option in
-                            Text(option == .unspecified ? "Non précisée" : option.rawValue).tag(option)
+                    if let undo, draft.utf8.elementsEqual(undo.after.utf8) {
+                        Button("Annuler le remplacement") {
+                            guard draft.utf8.elementsEqual(undo.after.utf8) else { return }
+                            draft = undo.before
+                            self.undo = nil
                         }
-                    }
-                    Picker("Intention", selection: $details.intention) {
-                        ForEach(Intention.allCases, id: \.self) { option in
-                            Text(option == .unspecified ? "Non précisée" : option.rawValue).tag(option)
-                        }
-                    }
-                    if let previous = saved {
-                        Button("Reprendre · " + previous.label) {
-                            guard ContextPreferences.saved == previous else { saved = nil; return }
-                            details.relationship = previous.relationship
-                            details.intention = previous.intention
-                        }
-                        Button("Oublier ces choix", role: .destructive) {
-                            ContextPreferences.forget()
-                            saved = nil
-                        }
-                    }
-                    if details.hasPreferences {
-                        Button("Mémoriser relation et intention dans l’app") {
-                            ContextPreferences.save(details)
-                            saved = ContextPreferences.saved
-                        }
+                    } else if let hint, advice == nil {
+                        Text(hint).foregroundStyle(nuanceBlue).font(.subheadline)
                     }
                 }
-                Section("Contexte facultatif") {
-                    TextField("Écris ou colle le contexte", text: $details.situation, axis: .vertical)
-                        .lineLimit(3...8)
-                    #if os(iOS)
-                    CaptureImport(transcript: $details.situation).id(captureID)
-                    if !details.situation.isEmpty && details.situation.count <= ReviewContext.limit {
-                        Button(copied ? "Copié sur cet iPhone" : "Copier le contexte pour le clavier") {
-                            UIPasteboard.general.setItems([["public.utf8-plain-text": details.situation]],
-                                options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
-                            copied = true
-                        }
-                        Text("Copie locale pendant 2 minutes. Dans le clavier, ouvre la bulle puis touche Coller.").font(.caption)
-                    }
-                    #endif
-                    if details.situation.count > ReviewContext.limit {
-                        Text("Réduis le contexte à 2 000 caractères.").foregroundStyle(.red)
-                    }
-                    Text("Vérifie le texte et retire les noms. Seule l’IA locale interprète le texte libre.").font(.caption)
-                }
-                Button(loading ? "Analyse…" : "Analyser") {
-                    let snapshot = draft
-                    let options = details
-                    generation += 1
-                    let token = generation
-                    loading = true
-                    advice = nil
-                    task = Task {
-                        let result = await NuanceEngine.analyze(snapshot, context: [], details: options)
-                        if generation == token && details == options {
-                            if draft == snapshot { advice = result }
-                            loading = false
-                        }
-                    }
-                }.disabled(loading || details.situation.count > ReviewContext.limit || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 if let advice {
-                    Section("Exposition : \(advice.exposure)") {
-                        Text(advice.signal).font(.subheadline)
-                        Text(advice.counsel)
+                    Section {
                         if !advice.rewrite.isEmpty {
-                            Text(advice.rewrite).textSelection(.enabled)
-                            Button("Utiliser cette proposition") {
-                                guard self.advice?.rewrite == advice.rewrite else { return }
+                            Text(advice.rewrite).font(.title3.weight(.medium)).textSelection(.enabled)
+                            Button("Appliquer au brouillon") {
+                                guard let reviewed, reviewed.utf8.elementsEqual(draft.utf8),
+                                      self.advice == advice else { invalidate(); return }
+                                undo = (draft, advice.rewrite)
                                 draft = advice.rewrite
                                 invalidate()
-                            }
+                            }.buttonStyle(.borderedProminent).tint(nuanceBlue)
                         }
+                        Text(advice.counsel).font(.subheadline)
                         Text(advice.source).font(.caption).foregroundStyle(.secondary)
+                    } header: { Text(advice.rewrite.isEmpty ? "Conseil" : "Proposition") }
+                }
+                Section {
+                    Button(action: review) {
+                        Label(loading ? "Relecture…" : "Relire", systemImage: "sparkles")
+                            .font(.headline).frame(maxWidth: .infinity, minHeight: 36)
+                    }.disabled(loading || details.situation.count > ReviewContext.limit || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                Section {
+                    DisclosureGroup(isExpanded: $showContext) {
+                        contextOptions
+                    } label: {
+                        Label(details.isEmpty ? "Contexte" : "Contexte ajouté", systemImage: "text.bubble")
                     }
                 }
                 Button("Effacer la session", role: .destructive) { reset() }
@@ -144,9 +182,28 @@ struct SandboxView: View {
                 }
             }
             #endif
+            #if targetEnvironment(simulator)
+            .onAppear {
+                if ProcessInfo.processInfo.arguments.contains("-NuanceHostFixture") {
+                    draft = "Tu m’en veux ? Promis ?"
+                }
+            }
+            #endif
             .onDisappear { reset() }
             .autocorrectionDisabled()
-            .onChange(of: draft) { invalidate() }
+            .onChange(of: draft) {
+                if let undo, !draft.utf8.elementsEqual(undo.after.utf8) { self.undo = nil }
+                invalidate()
+                hint = nil
+            }
+            .task(id: draft) {
+                guard !draft.isEmpty else { return }
+                let sample = draft
+                do { try await Task.sleep(for: .milliseconds(160)) } catch { return }
+                let result = await ReadingCue.compute(sample)
+                guard !Task.isCancelled, !loading, draft.utf8.elementsEqual(sample.utf8) else { return }
+                hint = result.1
+            }
             .onChange(of: details) { invalidate(); copied = false }
             .onChange(of: phase) { if phase == .background { reset() }; if phase == .active { saved = ContextPreferences.saved } }
             .opacity(phase == .active ? 1 : 0)
