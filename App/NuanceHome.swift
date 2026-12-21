@@ -338,7 +338,7 @@ private struct KeyboardDemo: View {
                             Text("Exemple de contexte").font(.headline).foregroundStyle(nuanceBlue)
                             Text("Moi: Je cherche mes mots.\nAutre: Tu peux m’expliquer ?")
                                 .frame(maxWidth: .infinity, alignment: .leading).font(.subheadline)
-                            Text("Copie son dernier message. Après avoir écrit ta réponse, touche la bulle puis l’icône de collage Reçu. Vérifie le texte avant de toucher Nuance.").font(.footnote).foregroundStyle(.secondary)
+                            Text("Touche la bulle, choisis la relation et ton intention. Écris ou colle le contexte, ou colle une capture. Vérifie le texte avant de toucher Nuance.").font(.footnote).foregroundStyle(.secondary)
                             Button("Retour au clavier") { contextHelp = false }.foregroundStyle(nuanceBlue)
                         } else {
                             HStack(spacing: 6) {

@@ -1,7 +1,6 @@
 import UIKit
 
 final class KeyboardViewController: UIInputViewController {
-    private var context = ContextBuffer()
     private var documentID: UUID?
     private var analysisTask: Task<Void, Never>?
     private var generation = 0
@@ -39,7 +38,7 @@ final class KeyboardViewController: UIInputViewController {
     private var symbolPage = 0
     private let panel = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
     private lazy var review = button("Nuance", .primary) { [weak self] in self?.analyze() }
-    private lazy var apply = button("Remplacer la sélection", .primary) { [weak self] in self?.applyRewrite() }
+    private lazy var apply = button("Utiliser cette proposition", .primary) { [weak self] in self?.applyRewrite() }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -236,7 +235,17 @@ final class KeyboardViewController: UIInputViewController {
         if editingContext { cancelPrivateEdit(); return }
         if inserting { return }
         if !ownEdit { checkDocument() }
-        if !reading.isHidden, let reviewSnapshot, reviewSnapshot == snapshot { return }
+        if !reading.isHidden, let original = reviewSnapshot {
+            let current = snapshot
+            if original == current { return }
+            if showingResult, original.acceptsSelection(current, replacement: rewrite) {
+                selectedSnapshot = current
+                reviewSnapshot = current
+                apply.isEnabled = true
+                apply.isHidden = false
+                return
+            }
+        }
         if (staged && !ownEdit && sessionDraft != snapshot) || importing { clearContext() }
         if !reading.isHidden { showKeys() }
         else {
@@ -301,7 +310,7 @@ final class KeyboardViewController: UIInputViewController {
     }
     private func automaticSnapshot(_ token: Int) -> DraftSnapshot? {
         guard attached, viewIfLoaded?.window != nil, generation == token,
-              reading.isHidden, !importing, !staged, context.turns.isEmpty else { return nil }
+              reading.isHidden, !importing, !staged, details.isEmpty else { return nil }
         let current = snapshot
         guard current.document == documentID, !current.hasSelection else { return nil }
         return current
@@ -874,7 +883,7 @@ final class KeyboardViewController: UIInputViewController {
         let original = snapshot
         let draft = original.draft
         let options = details
-        let summary = context.turns.isEmpty ? "Avec précisions" : context.summary
+        let summary = options.label.isEmpty ? "Avec contexte" : options.label
         guard !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             if importing { status.text = "Écris d’abord ta réponse, puis ajoute le contexte" }
             else { status.text = "Texte indisponible"; showCard("Sélectionne le passage dans la zone de saisie, puis touche Nuance.") }
@@ -883,7 +892,7 @@ final class KeyboardViewController: UIInputViewController {
 
         let token = generation
 
-        let turns = context.consume()
+        let turns: [Turn] = []
         clearContext()
         reviewSnapshot = original
         showCard("Analyse en cours…")
@@ -892,8 +901,13 @@ final class KeyboardViewController: UIInputViewController {
         let local = NuanceEngine.fallback(draft, context: turns, details: options)
         detail.text = local.rewrite.isEmpty ? local.counsel : "Proposition locale\n" + local.rewrite + "\n\n" + local.counsel
         status.text = "Règles locales · vérification en cours…"
-        if NuanceEngine.availability != "Disponible" {
-            present(local.withReason(NuanceEngine.availability), original: original, options: options, summary: summary, turns: turns)
+        if draft.trimmingCharacters(in: .whitespacesAndNewlines).count == 1 {
+            present(local.withReason("Texte trop court pour l’IA"), original: original, options: options, summary: summary, turns: turns)
+            return
+        }
+        let availability = NuanceEngine.availability
+        if availability != "Disponible" {
+            present(local.withReason(availability), original: original, options: options, summary: summary, turns: turns)
             return
         }
         fallbackTask = Task { [weak self] in
@@ -946,7 +960,7 @@ final class KeyboardViewController: UIInputViewController {
             line("Sélection non vérifiable. Tu peux lire la proposition sans modifier le texte.", .footnote, .secondaryLabel)
         }
         if !original.hasSelection && !advice.rewrite.isEmpty {
-            line("Extrait limité. Sélectionne le passage puis relance Nuance pour le remplacer.", .footnote, .secondaryLabel)
+            line("Extrait limité. Sélectionne exactement cet extrait pour activer le remplacement.", .footnote, .secondaryLabel)
         }
         self.status.text = advice.source
         if !turns.isEmpty || !options.isEmpty { line(summary, .footnote, .secondaryLabel) }
@@ -958,6 +972,11 @@ final class KeyboardViewController: UIInputViewController {
         self.review.accessibilityLabel = "Garder mes mots"
         self.detail.attributedText = text
         self.scroll.contentOffset = .zero
+        if !original.hasSelection && !advice.rewrite.isEmpty {
+            rewrite = advice.rewrite
+            apply.isHidden = false
+            apply.isEnabled = false
+        }
         if original.canReplace(self.snapshot, with: advice.rewrite) {
             self.selectedSnapshot = original; self.rewrite = advice.rewrite
             self.apply.isHidden = false; self.apply.isEnabled = true
@@ -972,14 +991,9 @@ final class KeyboardViewController: UIInputViewController {
         textDocumentProxy.insertText(value)
         showKeys()
     }
-    private enum EditTarget { case situation, turn(Int), add(Speaker) }
-    private var editTarget: EditTarget?
+    private var editingContext = false
     private var editBuffer = ""
-    private var editingContext: Bool { editTarget != nil }
-    private var editLimit: Int {
-        if case .situation? = editTarget { return 400 }
-        return 1000
-    }
+    private let editLimit = ReviewContext.limit
     private var showingResult = false
     private var staged = false
     private var sessionDraft: DraftSnapshot?
@@ -987,7 +1001,7 @@ final class KeyboardViewController: UIInputViewController {
     private var inserting = false
     private weak var contextButton: GlassKey?
     private weak var settingsButton: GlassKey?
-    private var hasContext: Bool { !context.turns.isEmpty || !details.isEmpty }
+    private var hasContext: Bool { !details.isEmpty }
     private func armSession() {
         guard importing, hasContext, attached else { return }
         invalidate()
@@ -1013,11 +1027,11 @@ final class KeyboardViewController: UIInputViewController {
             self.status.text = "Contexte expiré"
         }
     }
-    private func beginContextEdit(_ target: EditTarget, text: String = "") {
+    private func beginContextEdit(text: String) {
         guard importing else { return }
         invalidate()
         clearSpace()
-        editTarget = target
+        editingContext = true
         editBuffer = text
         reading.isHidden = true
         keys.isHidden = false
@@ -1033,19 +1047,8 @@ final class KeyboardViewController: UIInputViewController {
         status.textColor = .label
     }
     private func finishContextEdit(save: Bool) {
-        guard let target = editTarget else { return }
-        let text = editBuffer.trimmingCharacters(in: .whitespacesAndNewlines)
-        if save {
-            switch target {
-            case .situation: details.situation = text
-            case .turn(let index):
-                guard context.edit(index, text: text) else { status.text = "Message vide ou trop long"; return }
-            case .add(let speaker):
-                guard !text.isEmpty else { status.text = "Écris le message ou annule"; return }
-                guard !context.isDuplicate(text, as: speaker) else { status.text = "Déjà ajouté · corrige ou annule"; return }
-                context.add(text, as: speaker)
-            }
-        }
+        guard editingContext else { return }
+        if save { details.situation = editBuffer.trimmingCharacters(in: .whitespacesAndNewlines) }
         resetContextEditor()
         showContext()
     }
@@ -1058,7 +1061,7 @@ final class KeyboardViewController: UIInputViewController {
         status.text = "Saisie suspendue"
     }
     private func resetContextEditor() {
-        editTarget = nil
+        editingContext = false
         editBuffer = ""
         contextButton?.isEnabled = true
         settingsButton?.isEnabled = true
@@ -1136,7 +1139,6 @@ final class KeyboardViewController: UIInputViewController {
         sessionExpiry = nil
         contextButton?.setImage(UIImage(systemName: "text.bubble"), for: .normal)
         contextButton?.accessibilityValue = nil
-        context.clear()
         details = ReviewContext()
         importing = false
         contextList.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -1181,50 +1183,28 @@ final class KeyboardViewController: UIInputViewController {
         updateContextLabel()
     }
 
-    private func pasteButton(_ label: String, speaker: Speaker?, situation: Bool = false) -> UIView {
-        let target = PasteTarget(label: label)
+    private func pasteButton(image: Bool) -> UIView {
+        let target = PasteTarget(image: image)
         target.receive = { [weak self, weak target] text in
             guard let self, let target, target.window != nil, self.attached,
                   self.importing, !self.editingContext, self.documentID == self.textDocumentProxy.documentIdentifier else { return }
-            guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                self.status.text = "Collage indisponible · saisis le texte ci-dessous"
+            guard let text, !text.isEmpty else {
+                self.status.text = image ? "Capture illisible · essaie dans Essai privé" : "Collage indisponible · touche Écrire"
                 return
             }
-            if situation {
-                guard text.count <= 400 else { self.status.text = "400 caractères maximum"; return }
-                self.details.situation = text
-                self.updateContextLabel()
-            } else { self.acceptPaste(text, speaker: speaker) }
+            guard let combined = ReviewContext.appending(text, to: self.details.situation) else {
+                self.status.text = "Contexte vide ou trop long · 2 000 caractères max."
+                return
+            }
+            self.details.situation = combined
+            self.updateContextLabel()
         }
         return target
     }
-    private func acceptPaste(_ text: String, speaker: Speaker?) {
-        if let speaker {
-            guard text.count <= 1000 else { status.text = "1 000 caractères maximum par message"; return }
-            guard !context.isDuplicate(text, as: speaker) else {
-                status.text = "Doublon · ce message est déjà dans le contexte"
-                return
-            }
-            context.add(text, as: speaker)
-        } else {
-            var incoming = ContextBuffer()
-            incoming.importLabeled(text)
-            guard !incoming.turns.isEmpty else {
-                status.text = "Utilise une ligne « Moi: … » ou « Autre: … » par message"
-                return
-            }
-            context = incoming
-        }
-        updateContextLabel()
-        if Set(context.turns.map { $0.speaker.rawValue + LocalReview.normalized($0.text) }).count != context.turns.count {
-            status.text = "Doublon possible · vérifie les bulles"
-        }
-    }
-
     private func updateContextLabel() {
         guard importing else { return }
         contextList.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        status.text = context.turns.isEmpty ? "Contexte facultatif · pour cette réponse" : context.summary + " · Vérifie puis touche Nuance"
+        status.text = "Contexte · touche Nuance pour relire"
         func row(_ buttons: [UIView]) {
             let line = UIStackView(arrangedSubviews: buttons)
             line.spacing = 5
@@ -1240,11 +1220,6 @@ final class KeyboardViewController: UIInputViewController {
             label.text = text
             contextList.addArrangedSubview(label)
         }
-        row([
-            pasteButton("Reçu", speaker: .other),
-            pasteButton("Envoyé", speaker: .me),
-            pasteButton("Échange", speaker: nil)
-        ])
         let relation = button(details.relationship.rawValue + " ⌄") {}
         relation.showsMenuAsPrimaryAction = true
         relation.menu = UIMenu(children: Relationship.allCases.map { option in
@@ -1266,16 +1241,24 @@ final class KeyboardViewController: UIInputViewController {
             }
         })
         row([relation, goal])
-        if hasContext {
-            row([button("Écrire avec ce contexte", .primary) { [weak self] in self?.armSession() }])
-            note("Bulle pleine pendant 2 min. Touche Nuance pour confirmer les extraits avant analyse.")
-        }
-        row([button("+ Reçu") { [weak self] in self?.beginContextEdit(.add(.other)) },
-             button("+ Envoyé") { [weak self] in self?.beginContextEdit(.add(.me)) },
-             button("Situation") { [weak self] in
+        row([button(details.situation.isEmpty ? "Écrire" : "Modifier") { [weak self] in
                  guard let self else { return }
-                 self.beginContextEdit(.situation, text: self.details.situation)
-             }])
+                 self.beginContextEdit(text: self.details.situation)
+             }, pasteButton(image: false), pasteButton(image: true)])
+        if details.situation.isEmpty {
+            note("Pour une capture, copie l’image puis touche l’icône à côté de Capture. Tu peux aussi la choisir dans Nuance → Essai privé.")
+        } else {
+            note(details.situation)
+            note("Vérifie le texte. Seule l’IA locale interprète ce contexte libre.")
+            row([button("Retirer le texte") { [weak self] in
+                self?.details.situation = ""
+                self?.updateContextLabel()
+            }])
+        }
+        if hasContext {
+            row([button("Écrire avec ce contexte", .primary) { [weak self] in self?.armSession() },
+                 button("Effacer") { [weak self] in self?.clearContext(); self?.showContext() }])
+        }
         if ContextPreferences.saved != nil {
             row([
                 button("Reprendre") { [weak self] in
@@ -1292,65 +1275,6 @@ final class KeyboardViewController: UIInputViewController {
             ])
             note("Choix enregistrés sur ce clavier · aucune réactivation automatique")
         }
-        for (index, turn) in context.turns.enumerated() {
-            let mine = turn.speaker == .me
-            let bubble = UIStackView()
-            bubble.axis = .vertical
-            bubble.spacing = 2
-            bubble.isLayoutMarginsRelativeArrangement = true
-            bubble.layoutMargins = UIEdgeInsets(top: 2, left: 12, bottom: 10, right: 12)
-            bubble.layer.cornerRadius = 16
-            bubble.backgroundColor = mine ? UIColor.systemBlue.withAlphaComponent(0.17) : .secondarySystemBackground
-            let author = UIButton(type: .system)
-            author.setTitle(mine ? "Moi ⇄" : "Autre ⇄", for: .normal)
-            author.accessibilityHint = "Changer l’auteur"
-            author.addAction(UIAction { [weak self] _ in
-                guard let self else { return }
-                guard self.context.swapAuthor(index) else {
-                    self.status.text = "Déjà trois messages pour cet auteur"
-                    return
-                }
-                self.updateContextLabel()
-            }, for: .touchUpInside)
-            let remove = UIButton(type: .system)
-            remove.setImage(UIImage(systemName: "xmark.circle"), for: .normal)
-            remove.accessibilityLabel = "Supprimer le message"
-            remove.addAction(UIAction { [weak self] _ in
-                self?.context.remove(index)
-                self?.updateContextLabel()
-            }, for: .touchUpInside)
-            let change = UIButton(type: .system)
-            change.setTitle("Modifier", for: .normal)
-            change.addAction(UIAction { [weak self] _ in
-                guard let self, self.context.turns.indices.contains(index) else { return }
-                self.beginContextEdit(.turn(index), text: self.context.turns[index].text)
-            }, for: .touchUpInside)
-            let actions = UIStackView(arrangedSubviews: [author, UIView(), change, remove])
-            actions.heightAnchor.constraint(equalToConstant: 34).isActive = true
-            remove.widthAnchor.constraint(equalToConstant: 40).isActive = true
-            bubble.addArrangedSubview(actions)
-            let label = UILabel()
-            label.numberOfLines = 0
-            label.font = .preferredFont(forTextStyle: .subheadline)
-            label.text = turn.text
-            bubble.addArrangedSubview(label)
-            let gap = UIView()
-            gap.widthAnchor.constraint(equalToConstant: 32).isActive = true
-            let line = UIStackView(arrangedSubviews: mine ? [gap, bubble] : [bubble, gap])
-            contextList.addArrangedSubview(line)
-        }
-        if !details.situation.isEmpty { note("Situation · " + details.situation + "\nInterprétée uniquement par l’IA locale.") }
-        row([
-            details.situation.isEmpty ? pasteButton("Situation", speaker: nil, situation: true) :
-                button("Retirer la note") { [weak self] in
-                    self?.details.situation = ""
-                    self?.updateContextLabel()
-                },
-            button("Effacer") { [weak self] in
-                self?.clearContext()
-                self?.showContext()
-            }
-        ])
         if details.hasPreferences {
             row([button("Mémoriser relation et intention") { [weak self] in
                 guard let self else { return }
@@ -1358,7 +1282,6 @@ final class KeyboardViewController: UIInputViewController {
                 self.updateContextLabel()
             }])
         }
-        note("3 messages par personne. Touche l’auteur pour le corriger. Échange remplace les messages avec les lignes Moi: … et Autre: … valides. Pour une capture, ouvre Essai privé dans Nuance.")
         note("Clavier efface la session. Seuls les deux choix mémorisés restent sur cet appareil.")
     }
 
@@ -1412,14 +1335,17 @@ private extension ReadingCue {
 // Native paste requires a user gesture. This target never queries the general pasteboard.
 private final class PasteTarget: UIView {
     var receive: ((String?) -> Void)?
-    init(label: String) {
+    private let image: Bool
+    init(image: Bool) {
+        self.image = image
+        let label = image ? "Capture" : "Coller"
         super.init(frame: .zero)
-        pasteConfiguration = UIPasteConfiguration(forAccepting: NSString.self)
+        pasteConfiguration = UIPasteConfiguration(acceptableTypeIdentifiers: [image ? "public.image" : "public.text"])
         let configuration = UIPasteControl.Configuration()
         configuration.displayMode = .iconOnly
         let paste = UIPasteControl(configuration: configuration)
         paste.target = self
-        paste.accessibilityLabel = "Coller · " + label
+        paste.accessibilityLabel = image ? "Coller une capture" : "Coller le texte"
         let caption = UILabel()
         caption.text = label
         caption.font = .systemFont(ofSize: 13, weight: .medium)
@@ -1437,6 +1363,18 @@ private final class PasteTarget: UIView {
     }
     required init?(coder: NSCoder) { fatalError() }
     override func paste(itemProviders: [NSItemProvider]) {
+        if image {
+            guard let provider = itemProviders.first(where: { $0.hasItemConformingToTypeIdentifier("public.image") }) else { receive?(nil); return }
+            provider.loadDataRepresentation(forTypeIdentifier: "public.image") { [weak self] data, _ in
+                Task { @MainActor [weak self] in
+                    guard self?.window != nil else { return }
+                    let lines: [String]?
+                    if let data { lines = try? await CaptureText.recognize(data) } else { lines = nil }
+                    self?.receive?(lines?.joined(separator: "\n"))
+                }
+            }
+            return
+        }
         guard let provider = itemProviders.first(where: { $0.canLoadObject(ofClass: NSString.self) }) else { receive?(nil); return }
         provider.loadObject(ofClass: NSString.self) { [weak self] item, _ in
             let text = item as? String

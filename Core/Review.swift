@@ -16,6 +16,12 @@ struct DraftSnapshot: Equatable {
         [lhs.selected, lhs.before, lhs.after].map { $0.map { Array($0.utf8) } } ==
         [rhs.selected, rhs.before, rhs.after].map { $0.map { Array($0.utf8) } }
     }
+    func acceptsSelection(_ current: Self, replacement: String) -> Bool {
+        guard !hasSelection, document == current.document, let selected = current.selected,
+              current.before == "", current.after == "",
+              selected.utf8.elementsEqual(draft.utf8) else { return false }
+        return current.canReplace(current, with: replacement)
+    }
     func canReplace(_ current: Self, with value: String) -> Bool {
         guard let selected, before != nil, after != nil, self == current,
               !selected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -59,7 +65,7 @@ enum ReadingCue: String {
 enum LocalReview {
     enum Kind { case unfinished, hesitation, checking, waiting, escalation, privacy, reciprocity, approval, explanation, repeated, boundary }
     static let groups: [(Kind, [String])] = [
-        (.escalation, ["tu ne comprends jamais", "tu fais toujours", "tu m’énerves", "réponds-moi tout de suite", "réponds-moi !", "c’est de ta faute", "tu te fous de moi", "tu réponds jamais", "tu abuses vraiment", "réponds maintenant"]),
+        (.escalation, ["tu ne comprends jamais", "tu fais toujours", "tu m’énerves", "réponds-moi !", "c’est de ta faute", "tu te fous de moi", "tu réponds jamais", "tu abuses vraiment"]),
         (.privacy, ["je n’ai jamais dit ça à personne", "je ne l’ai dit à personne", "mon diagnostic", "mes résultats médicaux", "mon salaire", "toute ma vie dépend de toi"]),
         (.reciprocity, ["je ne me fais pas de films", "je me fais pas de films", "dis-moi que c’est réciproque", "rassure-moi sur ce que tu ressens"]),
         (.approval, ["mauvaise image de moi", "peur que tu me juges", "tu m’en veux", "rassure-moi", "tu me trouves lourde", "je te dérange pas au moins", "j’ai peur de te saouler", "tu m’en veux pas", "tu trouves que j’abuse"]),
@@ -113,6 +119,20 @@ enum LocalReview {
            end.count > suffix.count + 8, !chosenConfidence(text) {
             return (.unfinished, suffix)
         }
+        if !chosenConfidence(text), let detail = find(["j’ai vérifié plusieurs fois", "j’ai regardé dix fois", "je rafraîchis la conversation", "je guette ton message", "je regarde si tu es en ligne"]),
+           find(["si tu avais répondu", "si tu étais en ligne", "j’hésite à t’en parler", "j’ose pas te le dire", "toute la soirée", "toute la nuit"]) != nil {
+            return (.hesitation, detail)
+        }
+        if let rush = find(["réponds moi", "réponds-moi", "répond moi", "réponds", "répond"]), (text.hasPrefix(rush) || text.contains(", " + rush)),
+           find(["tout de suite", "immédiatement", "maintenant", "sinon je te bloque"]) != nil,
+           !text.contains("urgence"), !text.contains("urgent"), !text.contains("danger"),
+           !text.contains("je répond"), !text.contains("ne répond") {
+            return (.escalation, rush)
+        }
+        if let apology = find(["désolée", "désolé", "pardon", "excuse-moi"]),
+           find(["je me sens obligée de", "je veux pas que tu crois", "je ne veux pas que tu croies", "je voulais juste que tu comprennes", "je sais que je me justifie"]) != nil {
+            return (.explanation, apology)
+        }
         // Look for a combination of cues. Waiting or feeling close alone is not a warning.
         if !chosenConfidence(text),
            let doubt = find(["je sais pas pourquoi je te dis ça", "je ne sais pas pourquoi je te raconte ça",
@@ -125,7 +145,7 @@ enum LocalReview {
         let questions = text.split(separator: "?", omittingEmptySubsequences: false).dropLast()
         let checks = questions.filter { question in
             ["tu es sûr", "t’es sûr", "tu m’en veux", "promis", "tu tiens à moi", "entre nous",
-             "tu m’aimes encore", "ça va toujours", "tu le penses vraiment"].contains { question.range(of: $0, options: .diacriticInsensitive) != nil }
+             "tu m’aimes encore", "ça va toujours", "tu le penses vraiment", "tu es fâché", "t’es fâché", "tu me fais la tête", "tu vas pas partir", "je te dérange", "tout va bien entre nous"].contains { question.range(of: $0, options: .diacriticInsensitive) != nil }
         }
         if checks.count >= 2, let last = checks.last {
             return (.checking, last.trimmingCharacters(in: .whitespacesAndNewlines) + "?")
@@ -256,6 +276,13 @@ enum LocalReview {
                 : "Ta dernière phrase reste ouverte. Veux-tu la compléter maintenant ou y revenir plus tard ?"
             return result("Indéterminée", quote, tip, alternative(draft) ?? Self.polished(draft) ?? "")
         case .hesitation:
+            if !invited, !draft.contains(where: \.isNewline),
+               let comma = draft.firstIndex(of: ","),
+               ["j’ai vérifié plusieurs fois si tu avais répondu", "j’ai regardé dix fois si tu avais répondu"]
+                .contains(normalized(String(draft[..<comma])).trimmingCharacters(in: .whitespaces)),
+               normalized(String(draft[comma...])).hasPrefix(", mais j’hésite") {
+                return result("Indéterminée", quote, "Tu peux parler de ton attente sans préciser combien de fois tu as vérifié ton téléphone.", "J’attendais ta réponse" + String(draft[comma...]))
+            }
             return result("Indéterminée", quote, invited
                 ? "Conserver · On t’invite à parler et tu hésites sur un détail. Tu peux dire cette hésitation telle quelle."
                 : "Attendre · Tu racontes ce que tu as vécu, puis tu hésites à le confier. Relis le passage juste avant cette phrase. Veux-tu partager le ressenti, le détail, ou les deux ?")
@@ -264,6 +291,10 @@ enum LocalReview {
             if questions.count == 3, questions[2].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 let first = questions[0].trimmingCharacters(in: .whitespacesAndNewlines)
                 let second = normalized(questions[1].trimmingCharacters(in: .whitespacesAndNewlines))
+                if ["tu es sûre que tout va bien entre nous", "tu es sûr que tout va bien entre nous", "tout va bien entre nous"].contains(normalized(first)),
+                   ["promis que tu ne m’en veux pas", "tu m’en veux pas", "tu ne m’en veux pas"].contains(second) {
+                    return result("Indéterminée", quote, "Tu demandes deux confirmations. Si la première question suffit, laisse à l’autre la place de répondre.", "Est-ce que tout va bien entre nous ?")
+                }
                 if ["promis", "tu es sûr", "tu es sûre", "t’es sûr", "t’es sûre"].contains(second) {
                     return result("Indéterminée", quote, "Reformuler · Ta première question dit déjà ce que tu veux savoir. Garde la seconde si tu as vraiment besoin d’une confirmation.", first + " ?")
                 }
@@ -305,7 +336,7 @@ enum LocalReview {
             return result("Élevée", "Détail intime · " + quote, invited ? "L’autre personne t’invite à parler. Partage seulement ce que tu souhaites confier." : "Attendre · Es-tu à l’aise à l’idée de confier ce détail par écrit ?")
         case .escalation:
             let request = text.trimmingCharacters(in: CharacterSet(charactersIn: " !."))
-            if ["réponds-moi tout de suite", "réponds maintenant"].contains(request) {
+            if ["réponds-moi tout de suite", "réponds maintenant", "réponds moi maintenant", "répond moi maintenant", "réponds-moi immédiatement", "réponds-moi maintenant"].contains(request) {
                 return result("Indéterminée", quote, "Attendre · L’urgence est claire. Tu peux la garder en disant ce dont tu as besoin.", "Réponds-moi maintenant, s’il te plaît.")
             }
             let general = phrase.contains("toujours") || phrase.contains("jamais")
