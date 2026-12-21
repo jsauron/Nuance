@@ -66,15 +66,21 @@ final class KeyboardLaunch: XCTestCase {
         let keys = app.keyboards.firstMatch
         XCTAssertTrue(keys.waitForExistence(timeout: 5))
         let review = app.buttons["Nuance"].firstMatch
-        for _ in 0..<6 {
+        for attempt in 0..<5 {
             if review.waitForExistence(timeout: 2) { break }
             let globe = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'next keyboard' OR label CONTAINS[c] 'switch keyboard' OR identifier == 'NextKeyboard'")).firstMatch
             if globe.exists {
                 // Cold extension launches on the hosted simulator can outlast the
                 // globe animation. Do not cycle away while the extension attaches.
                 if review.exists { break }
-                globe.tap()
-                if review.waitForExistence(timeout: 14) { break }
+                if attempt == 0 || attempt == 3 {
+                    globe.press(forDuration: 0.9)
+                    let choice = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Nuance AZERTY' OR label BEGINSWITH[c] 'AZERTY'")).firstMatch
+                    if choice.waitForExistence(timeout: 3), choice.isHittable { choice.tap() }
+                    else if globe.isHittable { globe.tap() }
+                } else { globe.tap() }
+                if review.waitForExistence(timeout: 10) { break }
+                print("TRIAL_STATE", app.debugDescription.split(separator: "\n").filter { $0.contains("Nuance") || $0.contains("Next keyboard") || $0.contains("Clavier") })
                 continue
             }
             let emoji = app.buttons["Emoji"].firstMatch

@@ -65,6 +65,8 @@ import Foundation
         let doubleCheck = NuanceEngine.fallback("Tu m’en veux ? Promis ?")
         check(NuanceEngine.readyLocally(doubleCheck, details: .init()), "proposition immédiate")
         check(!NuanceEngine.readyLocally(doubleCheck, details: ReviewContext(situation: "Un échange en cours")), "tenir compte du texte fourni")
+        check(!ReviewGuard.validCounsel("Gardez vos messages courts et concis."), "écarter un conseil interchangeable")
+        check(!ReviewGuard.changesMeaningfulWords("Je pense que tout va bien.", draft: "Je pensais que tout va bien."), "temps verbal seul")
         let id = UUID()
         func snap(_ selection: String? = "é👩🏽‍💻", _ before: String? = "a", _ after: String? = "b", _ doc: UUID? = nil) -> DraftSnapshot {
             DraftSnapshot(document:doc ?? id, selected:selection, before:before, after:after)
