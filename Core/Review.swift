@@ -192,6 +192,22 @@ enum LocalReview {
                  "je n’ai pas dormi", "j’ai pas dormi", "toute la nuit", "toute la soirée", "mes messages"]) != nil {
             return (.hesitation, doubt)
         }
+        // A combination of behaviours matters more than a single emotional word.
+        if !chosenConfidence(text), find(["je ne veux pas", "je préfère ne pas", "j’ai besoin d’aide"]) == nil {
+            if let waiting = find(["je guette", "je surveille", "je vérifie", "je regarde", "j’ai ouvert", "je consulte", "j’ai vérifié", "j’ai regardé"]),
+               find(["en ligne", "ta dernière connexion", "si tu avais lu", "notre conversation", "si tu m’avais répondu", "ta réponse", "si tu as lu"]) != nil,
+               find(["sans arrêt", "en boucle", "toutes les", "plein de fois", "plusieurs fois", "non stop", "dix fois", "toute la nuit"]) != nil {
+                return (.waiting, waiting)
+            }
+            if let worry = find(["tu m’en veux", "je te dérange", "tu tiens à moi", "tout va bien entre nous", "tu me fais la tête", "tu m’aimes encore"]),
+               find(["promis", "tu es sûr", "t’es sûr", "redis-moi", "dis-moi que", "rassure-moi", "vraiment vraiment"]) != nil {
+                return (.checking, worry)
+            }
+            if let defense = find(["je me demande si je dois", "je sais pas si je dois", "je ne sais pas si je dois"]),
+               find(["t’expliquer encore", "encore t’expliquer", "me justifier encore", "tout réexpliquer"]) != nil {
+                return (.explanation, defense)
+            }
+        }
         let questions = text.split(separator: "?", omittingEmptySubsequences: false).dropLast()
         let checks = questions.filter { question in
             ["tu es sûr", "t’es sûr", "tu m’en veux", "promis", "tu tiens à moi", "entre nous",
@@ -240,6 +256,7 @@ enum LocalReview {
               !clean.contains("://"), !clean.contains("«"), !clean.contains("\""),
               !chosenConfidence(normalized(clean)) else { return nil }
         let forms = [
+            ("je voudrais que tu me dises quand ", "peux-tu me dire quand "),
             ("je voudrais ", "j’aimerais "),
             ("je préférerais ", "j’aimerais mieux "),
             ("je voulais savoir si tu pouvais ", "est-ce que tu pourrais "),
@@ -250,6 +267,13 @@ enum LocalReview {
                   range.lowerBound == clean.startIndex || !clean[clean.index(before: range.lowerBound)].isLetter,
                   !clean[range.upperBound...].isEmpty else { continue }
             if replacement.hasPrefix("est-ce") && (range.lowerBound != clean.startIndex || !clean.hasSuffix("?")) { continue }
+            if replacement == "peux-tu me dire quand " && range.lowerBound != clean.startIndex { continue }
+            if replacement == "peux-tu me dire quand ", range.lowerBound == clean.startIndex,
+               !clean.contains(where: { ",;!".contains($0) }) {
+                let rest = String(clean[range.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: " .?"))
+                if !rest.isEmpty, !rest.contains("."), !rest.contains("?") { return "Peux-tu me dire quand " + rest + " ?" }
+            }
+            if replacement == "peux-tu me dire quand " { continue }
             let prefix = clean[..<range.lowerBound]
             let split = !prefix.isEmpty && prefix.last?.isWhitespace == true &&
                 ["fatiguée", "fatigué", "épuisée", "épuisé", "disponible", "en réunion", "au travail"].contains {
@@ -312,9 +336,6 @@ enum LocalReview {
             if let variant = alternative(draft) {
                 return result("Indéterminée", "Une autre formulation", "Ton intention est claire. Voici une autre façon de la dire si elle te ressemble davantage.", variant)
             }
-            if text.split(whereSeparator: { $0.isWhitespace }).count >= 8, let polished = polished(draft) {
-                return result("Indéterminée", "Lisibilité", "J’ai gardé tes mots et ajouté de la ponctuation pour faciliter la lecture.", polished)
-            }
             return result("Indéterminée", "Aucun indice évident", "Conserver · Si le message dit ce que tu souhaites partager, garde-le tel quel.")
         }
         let original = draft.replacingOccurrences(of: "'", with: "’")
@@ -331,7 +352,7 @@ enum LocalReview {
             let tip = text.contains("peur")
                 ? "Tu commences à dire ce qui te fait peur. Tu peux nommer cette peur sans devoir l’expliquer tout de suite."
                 : "Ta dernière phrase reste ouverte. Veux-tu la compléter maintenant ou y revenir plus tard ?"
-            return result("Indéterminée", quote, tip, alternative(draft) ?? Self.polished(draft) ?? "")
+            return result("Indéterminée", quote, tip, alternative(draft) ?? "")
         case .hesitation:
             if !invited, !draft.contains(where: \.isNewline),
                let comma = draft.firstIndex(of: ","),
@@ -419,6 +440,14 @@ enum LocalReview {
                     let pieces = draft.components(separatedBy: ". ")
                     return pieces.count == 2 && pieces[0] + "." == pieces[1] ? pieces[1] : ""
                 }())
+            }
+            let openings = ["je me demande si je dois t’expliquer encore ", "je me demande si je dois encore t’expliquer "]
+            if let opening = openings.first(where: text.hasPrefix), !draft.contains(where: \.isNewline), !text.contains("?") {
+                let tail = String(draft.trimmingCharacters(in: .whitespacesAndNewlines).dropFirst(opening.count))
+                    .trimmingCharacters(in: CharacterSet(charactersIn: " ."))
+                if !tail.isEmpty && !tail.contains(where: { ",.!;:".contains($0) }) {
+                    return result("Indéterminée", "Explication à relire", "Avant de répéter l’explication, tu peux demander ce qui reste à éclaircir.", "Est-ce utile que je t’explique à nouveau " + tail + " ?")
+                }
             }
             let shorter = concise(draft) ?? ""
             return result("Indéterminée", "Explication à relire · " + quote, "Reformuler · Essaie de commencer par le fait lui-même. Tu pourras ajouter une précision si elle change le sens.", shorter)

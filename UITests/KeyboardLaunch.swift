@@ -7,6 +7,7 @@ final class KeyboardLaunch: XCTestCase {
                           "Only on the disposable CI simulator")
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments = ["-NuanceReplacementFixture"]
         app.launch()
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.launch()
@@ -118,5 +119,22 @@ final class KeyboardLaunch: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 32), .completed)
         print("MODEL_PROBE_SIM", state.label)
         XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
+        let back = app.buttons["Retour au clavier"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        let fixture = app.buttons["Sélection test"].firstMatch
+        XCTAssertTrue(fixture.waitForExistence(timeout: 5))
+        fixture.tap()
+        XCTAssertTrue(review.waitForExistence(timeout: 10))
+        XCTAssertEqual(editor.value as? String, "Avant Tu m’en veux ? Promis ? Après")
+        review.tap()
+        let apply = app.buttons["Utiliser cette proposition"].firstMatch
+        guard apply.waitForExistence(timeout: 8) else {
+            XCTFail("No replacement action: " + String(app.debugDescription.suffix(2100)))
+            return
+        }
+        apply.tap()
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Avant Tu m’en veux ? Après"), object: editor)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 6), .completed)
     }
 }

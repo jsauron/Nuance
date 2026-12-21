@@ -58,6 +58,13 @@ import Foundation
         check(!ReviewGuard.safeRewrite("Ça ira.", draft: "Je ne vais pas bien."), "ne pas minimiser")
         let guarded = NuanceEngine.fallback(doubt, details: ReviewContext(intention: .reserve))
         check(guarded.rewrite == frank.rewrite && guarded.counsel != frank.counsel, "réserve sans effacer l’émotion")
+        check(NuanceEngine.fallback("on va récupérer le colis demain matin à neuf heures").rewrite.isEmpty, "aucune fausse reformulation")
+        check(ReadingCue.local("Je regarde toutes les dix minutes si tu as lu mon message").0 == .reserve, "vérification répétée")
+        check(ReadingCue.local("Je regarde ta réponse et je reviens vers toi").0 == .neutral, "lecture simple")
+        check(ReadingCue.local("Promis tu me fais la tête ou pas").0 == .clarify, "réassurance sans ponctuation")
+        let doubleCheck = NuanceEngine.fallback("Tu m’en veux ? Promis ?")
+        check(NuanceEngine.readyLocally(doubleCheck, details: .init()), "proposition immédiate")
+        check(!NuanceEngine.readyLocally(doubleCheck, details: ReviewContext(situation: "Un échange en cours")), "tenir compte du texte fourni")
         let id = UUID()
         func snap(_ selection: String? = "é👩🏽‍💻", _ before: String? = "a", _ after: String? = "b", _ doc: UUID? = nil) -> DraftSnapshot {
             DraftSnapshot(document:doc ?? id, selected:selection, before:before, after:after)

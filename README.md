@@ -33,7 +33,9 @@ Dans le clavier, choisir Réglages → Tester l’IA du clavier. Le test demande
 
 ## Relecture et frappe
 
-La relecture distingue un ressenti exprimé avec une incertitude de la simple correction de forme. Les règles ne condensent que certaines combinaisons complètes, sans ajouter de cause ni de demande. La ponctuation et les apostrophes seules ne comptent pas comme une reformulation IA. Les conseils restent à relire. Le calcul du signal local se fait hors de la boucle de saisie avec vérification du brouillon au retour. La latence en saisie rapide dans Messages et WhatsApp doit être mesurée sur iPhone.
+La relecture distingue un ressenti exprimé avec une incertitude de la simple correction de forme. Les règles ne condensent que certaines combinaisons complètes, sans ajouter de cause ni de demande. La ponctuation et les apostrophes seules ne comptent pas comme une reformulation IA. Les conseils restent à relire. Le calcul du signal local se fait hors de la boucle de saisie avec vérification du brouillon au retour. La latence en saisie rapide dans Messages et WhatsApp doit être mesurée sur iPhone. La carte indique le temps de relecture, sans journal. Certaines variantes locales sont proposées immédiatement quand le contexte libre est vide. En cas de sélection absente, le bouton explique comment sélectionner. Si iOS masque les bords, le clavier refuse le remplacement. Une copie locale de 60 secondes est proposée uniquement sur demande si le clavier dispose déjà de l’accès complet. Pas de seconde insertion automatique.
+
+Pour mesurer séparément les règles locales et les appels Apple sur des cas fictifs sur Mac, compiler avec `swiftc -O Core/*.swift Scripts/Latency.swift -o /tmp/nuance-latency` puis lancer `/tmp/nuance-latency`. Le temps du moteur exclut les délais de frappe et le rendu.
 
 ## Utilisation
 
