@@ -3,6 +3,36 @@ import UIKit
 
 final class KeyboardStartupTests: XCTestCase {
     @MainActor
+    func testFastOverlappingTouchesAreCommittedOnceInOrder() throws {
+        let keyboard = KeyboardViewController()
+        keyboard.loadViewIfNeeded()
+        func find(_ parent: UIView) -> UIView? {
+            if parent.accessibilityIdentifier == "NuanceKeyGrid" { return parent }
+            return parent.subviews.lazy.compactMap { find($0) }.first
+        }
+        let grid = try XCTUnwrap(find(keyboard.view))
+        var output = ""
+        let a = keyboard.typingKey("a", hold: true) { output += "a" }
+        let e = keyboard.typingKey("e", hold: true) { output += "e" }
+        let t = keyboard.typingKey("t", hold: false) { output += "t" }
+        for key in [a,e,t] { grid.addSubview(key) }
+        for _ in 0..<40 {
+            a.sendActions(for: .touchDown)
+            e.sendActions(for: .touchDown)
+            a.sendActions(for: .touchUpOutside)
+            t.sendActions(for: .touchDown)
+            e.sendActions(for: .touchUpInside)
+            t.sendActions(for: .touchUpInside)
+        }
+        XCTAssertEqual(output, String(repeating: "aet", count: 40))
+        a.sendActions(for: .touchDown)
+        a.sendActions(for: .touchCancel)
+        e.sendActions(for: .touchDown)
+        e.sendActions(for: .touchUpInside)
+        XCTAssertEqual(output, String(repeating: "aet", count: 40) + "e")
+    }
+
+    @MainActor
     func testKeyboardLoadsBeforeAHostTextFieldIsAttached() {
         let keyboard = KeyboardViewController()
         keyboard.loadViewIfNeeded()

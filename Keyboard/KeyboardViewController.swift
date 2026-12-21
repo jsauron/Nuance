@@ -497,7 +497,7 @@ final class KeyboardViewController: UIInputViewController {
         accentChoices = []
         keys.alpha = 1
     }
-    private func typingKey(_ title: String, hold: Bool, action: @escaping () -> Void) -> GlassKey {
+    func typingKey(_ title: String, hold: Bool, action: @escaping () -> Void) -> GlassKey {
         let key = GlassKey(title, style: .letter)
         key.typingActivation = action
         key.addAction(UIAction { [weak self, weak key] _ in
