@@ -218,6 +218,17 @@ enum SemanticCue: String, CaseIterable {
         return draft.split(whereSeparator: { $0.isWhitespace }).prefix(5).count == 5
     }
 
+    // Automatic review is additive. Detailed review remains available for every draft.
+    static func shouldConsult(_ draft: String) -> Bool {
+        guard eligible(draft), LocalReview.match(draft) == nil else { return false }
+        let text = LocalReview.normalized(draft)
+        guard !LocalReview.chosenConfidence(text) else { return false }
+        let clauses = text.split(whereSeparator: { ".?!,;…\n".contains($0) })
+            .filter { $0.contains(where: { $0.isLetter }) }
+        // Short, single statements often express a boundary, a fact or a feeling.
+        return clauses.count > 1 || text.split(whereSeparator: { $0.isWhitespace }).count >= 10
+    }
+
     static func verified(_ category: String, evidence: String, draft: String) -> SemanticCue? {
         guard let cue = SemanticCue(rawValue: category) else { return nil }
         if cue == .quiet { return .quiet }

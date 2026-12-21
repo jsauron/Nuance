@@ -225,7 +225,7 @@ final class KeyboardViewController: UIInputViewController {
                     try Task.checkCancellation()
                 } catch { return }
                 guard let original = self?.automaticSnapshot(token),
-                      SemanticCue.eligible(original.draft),
+                      SemanticCue.shouldConsult(original.draft),
                       let cue = await NuanceEngine.semanticCue(original.draft),
                       !Task.isCancelled, let self,
                       self.automaticSnapshot(token) == original else { return }

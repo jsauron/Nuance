@@ -95,4 +95,12 @@ final class NuanceTests: XCTestCase {
         XCTAssertFalse(ReviewContext(situation: "Une confidence").hasPreferences)
         XCTAssertTrue(ReviewContext().isEmpty)
     }
+
+    func testAutomaticModelCannotUndoLocalCuesOrExplicitBoundaries() {
+        XCTAssertFalse(SemanticCue.shouldConsult("Tu fais toujours passer tes amis avant moi !"))
+        XCTAssertFalse(SemanticCue.shouldConsult("Je ne suis pas d’accord avec ce périmètre."))
+        XCTAssertFalse(SemanticCue.shouldConsult("Oui, j’ai besoin de ton soutien."))
+        XCTAssertFalse(SemanticCue.shouldConsult("Ce dossier sera prêt demain matin."))
+        XCTAssertTrue(SemanticCue.shouldConsult("Tu es encore là ? Ça va entre nous ou tu as changé d’avis ?"))
+    }
 }
