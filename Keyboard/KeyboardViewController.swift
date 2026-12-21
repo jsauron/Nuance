@@ -822,10 +822,15 @@ final class KeyboardViewController: UIInputViewController {
             if controls && !numeric {
                 let buttons = row.arrangedSubviews
                 let width = buttons[1].widthAnchor
+                // System shift and delete have a small gutter on either side of the letters.
+                let sideGutter: CGFloat = letters.count == 7 ? 8 : 10
+                row.setCustomSpacing(row.spacing + sideGutter, after: buttons[0])
+                row.setCustomSpacing(row.spacing + sideGutter, after: buttons[buttons.count - 2])
                 let ratio = (10 - CGFloat(letters.count)) / 2
                 for (i, key) in buttons.enumerated() where i != 1 {
                     let multiplier: CGFloat = (i == 0 || i == buttons.count - 1) ? ratio : 1
-                    key.widthAnchor.constraint(equalTo: width, multiplier: multiplier).isActive = true
+                    let offset = (i == 0 || i == buttons.count - 1) ? -sideGutter : 0
+                    key.widthAnchor.constraint(equalTo: width, multiplier: multiplier, constant: offset).isActive = true
                 }
             }
             keys.addArrangedSubview(row)
@@ -863,14 +868,14 @@ final class KeyboardViewController: UIInputViewController {
         for key in [mode, globe, emoji, space, enter] { bottom.addArrangedSubview(key) }
         emoji.isHidden = emojiPage
         if !emojiPage {
-            emoji.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.105).isActive = true
+            emoji.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.113).isActive = true
         }
-        switchWidth = globe.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.105)
+        switchWidth = globe.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.113)
         switchWidth?.isActive = true
         NSLayoutConstraint.activate([
-            mode.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.12),
+            mode.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.113),
 
-            enter.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.235)
+            enter.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.24)
         ])
         keys.addArrangedSubview(bottom)
         view.setNeedsLayout()

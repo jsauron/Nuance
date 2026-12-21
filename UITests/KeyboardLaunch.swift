@@ -68,7 +68,14 @@ final class KeyboardLaunch: XCTestCase {
         for _ in 0..<6 {
             if review.waitForExistence(timeout: 2) { break }
             let globe = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'next keyboard' OR label CONTAINS[c] 'switch keyboard' OR identifier == 'NextKeyboard'")).firstMatch
-            if globe.exists { globe.tap(); continue }
+            if globe.exists {
+                // Cold extension launches on the hosted simulator can outlast the
+                // globe animation. Do not cycle away while the extension attaches.
+                if review.exists { break }
+                globe.tap()
+                if review.waitForExistence(timeout: 14) { break }
+                continue
+            }
             let emoji = app.buttons["Emoji"].firstMatch
             guard emoji.waitForExistence(timeout: 2) else { break }
             emoji.press(forDuration: 0.8)
