@@ -932,7 +932,7 @@ final class KeyboardViewController: UIInputViewController {
             line("Les règles locales n’ont pas interprété la situation libre.", .footnote, .secondaryLabel)
         }
         if !advice.rewrite.isEmpty {
-            let label = advice.signal == "Lisibilité" ? "Ponctuation" : (advice.rewrite.count < draft.count ? "Version courte" : "Autre formulation")
+            let label = advice.signal == "Lisibilité" ? "Ponctuation" : (advice.rewrite.count < original.draft.count ? "Version courte" : "Autre formulation")
             line(label, .subheadline, GlassKey.accentText)
             line(advice.rewrite, .body, .label)
         }
