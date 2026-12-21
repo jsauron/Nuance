@@ -18,7 +18,7 @@ Tu choisis les extraits de conversation qui éclairent ton brouillon. L’analys
 
 ## État du prototype
 
-Projet natif iOS 26+, hôte SwiftUI et deux claviers UIKit. Build 14 distribué en TestFlight interne. Les changements de contexte et de sélection ci-dessous nécessitent la version suivante. Le Mac de préparation utilise les Command Line Tools. Xcode complet est nécessaire pour les essais iOS, localement ou via GitHub Actions.
+Projet natif iOS 26+, hôte SwiftUI et deux claviers UIKit. Build 15 distribué en TestFlight interne. La révision suivante traite la relecture, la disposition et la réactivité. Le Mac de préparation utilise les Command Line Tools. Xcode complet est nécessaire pour les essais iOS, localement ou via GitHub Actions.
 
 ## Vérifier l’IA dans la nouvelle version
 
@@ -31,9 +31,13 @@ Dans le clavier, choisir Réglages → Tester l’IA du clavier. Le test demande
 3. Brancher l’iPhone déverrouillé, accepter la confiance et activer le mode développeur si demandé. Choisir le schéma Nuance puis l’iPhone et lancer Run.
 4. Sur l’iPhone, ouvrir Réglages › Général › Clavier › Claviers › Ajouter un clavier › Nuance. Choisir AZERTY, QWERTY ou les deux selon les options proposées par iOS. Dans Notes, maintenir 🌐 et choisir Nuance. Vérifier le bouton Nuance, la bulle Contexte et l’icône clavier. Après une pause de frappe de 160 ms, une règle locale peut afficher une question et un repère coloré avec son libellé. Seul un appui lance l’analyse détaillée. Les règles ne comprennent pas toutes les formulations. Tester « Tu m’en veux ? » sans accès complet dans Notes, puis Messages et WhatsApp avec des exemples fictifs. Suivre Docs/TESTS.md.
 
+## Relecture et frappe
+
+La relecture distingue un ressenti exprimé avec une incertitude de la simple correction de forme. Les règles ne condensent que certaines combinaisons complètes, sans ajouter de cause ni de demande. La ponctuation et les apostrophes seules ne comptent pas comme une reformulation IA. Les conseils restent à relire. Le calcul du signal local se fait hors de la boucle de saisie avec vérification du brouillon au retour. La latence en saisie rapide dans Messages et WhatsApp doit être mesurée sur iPhone.
+
 ## Utilisation
 
-Le clavier utilise des touches en relief dessinées avec UIKit et une carte en verre dépoli. Le bouton bleu Nuance lance la relecture. En cas de signal, son halo pulse deux fois sauf si Réduire les animations est activé. Le clavier suit l’apparence iOS et utilise la hauteur fournie par le système. Sous 123, « ? » est au milieu de la troisième rangée, entre la virgule et le point d’exclamation. Les symboles sont sous 123 puis #+= et les accents sous 123 puis #+= puis éè.
+Le clavier utilise des touches en relief dessinées avec UIKit et une carte en verre dépoli. Le bouton bleu Nuance lance la relecture. En cas de signal, son halo pulse deux fois sauf si Réduire les animations est activé. Le clavier suit l’apparence iOS et utilise la hauteur fournie par le système. Sous 123, « ? » est au milieu de la troisième rangée, entre la virgule et le point d’exclamation. Les symboles sont sous 123 puis #+=. La touche 123 revient aux chiffres. Maintenir une lettre pour ses accents. Le bouton sourire ouvre une palette locale réduite. La disposition est personnalisée et le clavier système reste accessible via le globe.
 
 - Écrire puis sélectionner le passage avant de toucher Nuance. Sans sélection, iOS peut ne fournir qu’un fragment autour du curseur. Le clavier n’accède pas aux bulles des conversations. Au-delà de 2 000 caractères, sélectionner un extrait.
 - Après 160 ms de pause, le clavier affiche l’indice des règles locales. Après 1,1 s, il tente une classification automatique avec Apple Foundation Models sur l’appareil (5 mots minimum, 24 à 2 000 caractères, hors sélection). Une alerte IA doit être étayée par un extrait retrouvé dans le texte. Dans le build 13, une décision sans alerte peut retirer l’indice initial. Le correctif suivant réserve l’IA automatique aux textes sans signal local ni limite reconnue, avec plusieurs propositions ou au moins dix mots. La source affichée distingue « IA Apple » et « Règles locales ». Un changement de texte, de champ, de sélection ou de vue invalide la réponse. L’analyse détaillée avec contexte et reformulation reste sur demande. La classification automatique n’utilise ni contexte importé ni presse-papiers. Disponibilité et latence dans l’extension à vérifier sur iPhone. Les règles locales sont indiquées en cas d’indisponibilité ou de résultat invalide. Elles utilisent quelques formulations prédéfinies et ne comprennent pas toutes les nuances. Relire toute suggestion.

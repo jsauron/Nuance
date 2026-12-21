@@ -37,7 +37,8 @@ final class GlassKey: UIButton {
         outline.strokeColor = light.cgColor
         outline.lineWidth = 1
         rim.mask = outline
-        layer.addSublayer(rim)
+        // Avoid compositing a masked gradient for every printable key.
+        if style != .letter { layer.addSublayer(rim) }
         layer.shadowColor = (accented ? UIColor(red: 0, green: 0.52, blue: 1, alpha: 1) : UIColor.black).cgColor
         layer.shadowOffset = CGSize(width: 0, height: 2)
         layer.shadowRadius = accented ? 4 : 2
@@ -102,7 +103,7 @@ final class GlassKey: UIButton {
         if accented { layer.shadowColor = colors[2].cgColor }
         face.colors = colors.map(\.cgColor)
         layer.shadowOpacity = accented ? (flagged ? 0.75 : 0.35) : (dark ? 0.85 : 0.22)
-        titleLabel?.layer.shadowOpacity = accented || dark ? 0.55 : 0
+        titleLabel?.layer.shadowOpacity = accented ? 0.55 : 0
         CATransaction.commit()
     }
     required init?(coder: NSCoder) { fatalError() }

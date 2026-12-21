@@ -49,12 +49,16 @@ enum ReadingCue: String {
     case clarify = "À clarifier"
     case pause = "Pause"
 
+    static func compute(_ draft: String) async -> (ReadingCue, String?) {
+        guard !Task.isCancelled else { return (.neutral, nil) }
+        return local(draft)
+    }
     static func local(_ draft: String) -> (ReadingCue, String?) {
         guard draft.count <= 2000, let (kind, _) = LocalReview.match(draft),
               let hint = LocalReview.hint(draft, kind: kind) else { return (.neutral, nil) }
         switch kind {
         case .waiting, .privacy, .hesitation: return (.reserve, hint)
-        case .unfinished, .checking, .approval, .reciprocity: return (.clarify, hint)
+        case .uncertainty, .unfinished, .checking, .approval, .reciprocity: return (.clarify, hint)
         case .explanation, .repeated: return (.shorten, hint)
         case .escalation: return (.pause, hint)
         case .boundary: return (.neutral, nil)
@@ -63,7 +67,7 @@ enum ReadingCue: String {
 }
 
 enum LocalReview {
-    enum Kind { case unfinished, hesitation, checking, waiting, escalation, privacy, reciprocity, approval, explanation, repeated, boundary }
+    enum Kind { case uncertainty, unfinished, hesitation, checking, waiting, escalation, privacy, reciprocity, approval, explanation, repeated, boundary }
     static let groups: [(Kind, [String])] = [
         (.escalation, ["tu ne comprends jamais", "tu fais toujours", "tu m’énerves", "réponds-moi !", "c’est de ta faute", "tu te fous de moi", "tu réponds jamais", "tu abuses vraiment"]),
         (.privacy, ["je n’ai jamais dit ça à personne", "je ne l’ai dit à personne", "mon diagnostic", "mes résultats médicaux", "mon salaire", "toute ma vie dépend de toi"]),
@@ -84,6 +88,7 @@ enum LocalReview {
     }
     static func hint(_ draft: String, kind: Kind) -> String? {
         switch kind {
+        case .uncertainty: return "Tu peux dire ce que tu ressens sans tout expliquer."
         case .unfinished: return "Envie de préciser ta pensée maintenant ?"
         case .hesitation: return "Envie de confier tout ça maintenant ?"
         case .checking: return "Une seule question suffirait-elle ?"
@@ -98,6 +103,51 @@ enum LocalReview {
         case .repeated: return "Tu as déjà écrit cette phrase."
         case .boundary: return nil
         }
+    }
+
+    // Compare words rather than punctuation, apostrophes or missing accents.
+    static func words(_ input: String) -> [String] {
+        input.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map {
+                switch $0 {
+                case "jen": return "j en"
+                case "cest": return "c est"
+                case "jai": return "j ai"
+                default: return String($0)
+                }
+            }.joined(separator: " ").split(separator: " ").map(String.init)
+    }
+    // Only condense a complete combination of two known clauses. Never drop a
+    // reason, request, time qualifier, boundary, or the end of a fragment.
+    static func feelingPair(_ input: String) -> (feeling: String, rewrite: String?)? {
+        guard !chosenConfidence(normalized(input)), !input.contains("?"),
+              !input.contains(where: { "«»\"".contains($0) }) else { return nil }
+        let text = words(input).joined(separator: " ")
+        let doubts = ["je ne sais plus ou j en suis", "je sais plus ou j en suis",
+                      "je ne sais pas trop ou j en suis", "je sais pas trop ou j en suis",
+                      "je ne sais pas ou j en suis", "je sais pas ou j en suis",
+                      "je suis un peu perdue", "je suis perdue", "je suis perdu",
+                      "je suis dans le flou", "c est flou pour moi"]
+        let feelings = ["je me sens mal", "je ne vais pas bien", "je vais pas bien",
+                        "je me sens triste", "ca me pese", "je suis triste"]
+        guard let doubt = doubts.first(where: { text.hasPrefix($0 + " ") || text.hasSuffix(" " + $0) }),
+              let feeling = feelings.first(where: { text.hasPrefix($0 + " ") || text.hasSuffix(" " + $0) })
+        else { return nil }
+        let forward = text.hasPrefix(doubt + " ")
+        let prefix = forward ? doubt : feeling
+        let suffix = forward ? feeling : doubt
+        guard text.hasPrefix(prefix + " "), text.hasSuffix(" " + suffix) else { return nil }
+        let middle = text.dropFirst(prefix.count).dropLast(suffix.count).trimmingCharacters(in: .whitespaces)
+        guard ["", "et", "c est complique", "et c est complique", "c est complique et",
+               "c est difficile", "c est dur", "en ce moment"].contains(middle) else { return nil }
+        let emotion = feeling == "ca me pese" ? "ça me pèse" : feeling
+        let uncertainty = doubt.contains("plus") ? "je ne sais plus où j’en suis" :
+            doubt.contains("un peu") || doubt.contains("trop") ? "tout est un peu flou pour moi" : "je suis dans le flou"
+        let qualifier = middle == "en ce moment" ? "en ce moment, " : ""
+        let separator = " et "
+        let sentence = qualifier + (forward ? emotion + separator + uncertainty : uncertainty + separator + emotion)
+        let candidate = sentence.prefix(1).uppercased() + String(sentence.dropFirst()) + "."
+        return (emotion, words(candidate) == words(input) ? nil : candidate)
     }
 
     static func match(_ draft: String) -> (Kind, String)? {
@@ -157,6 +207,7 @@ enum LocalReview {
            find(["j’ai envie de te revoir", "j’aimerais te revoir", "je voulais pas te déranger", "je ne voulais pas te déranger", "je savais pas si", "je ne savais pas si", "j’osais pas", "je n’osais pas"]) != nil {
             return (.waiting, wait)
         }
+        if text.count >= 20, let pair = feelingPair(draft) { return (.uncertainty, pair.feeling) }
         var seen = Set<String>()
         for sentence in text.split(whereSeparator: { ".!?\n".contains($0) }) {
             let part = sentence.trimmingCharacters(in: .whitespaces)
@@ -270,6 +321,12 @@ enum LocalReview {
         let excerpt = original.range(of: phrase, options: [.caseInsensitive, .diacriticInsensitive]).map { String(original[$0]) } ?? phrase
         let quote = "« \(excerpt.prefix(90)) »"
         switch kind {
+        case .uncertainty:
+            let pair = feelingPair(draft)
+            return result("Indéterminée", "Ressenti et incertitude",
+                          invited ? "On te demande comment tu vas. Tu peux dire les deux, même si tu n’as pas encore d’explication." :
+                          "Tu sais ce que tu ressens, même si la situation reste floue. Tu peux le dire en une phrase et garder les raisons pour plus tard.",
+                          pair?.rewrite ?? "")
         case .unfinished:
             let tip = text.contains("peur")
                 ? "Tu commences à dire ce qui te fait peur. Tu peux nommer cette peur sans devoir l’expliquer tout de suite."
