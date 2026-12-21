@@ -901,8 +901,13 @@ final class KeyboardViewController: UIInputViewController {
         let local = NuanceEngine.fallback(draft, context: turns, details: options)
         detail.text = local.rewrite.isEmpty ? local.counsel : "Proposition locale\n" + local.rewrite + "\n\n" + local.counsel
         status.text = "Règles locales · vérification en cours…"
-        if NuanceEngine.availability != "Disponible" {
-            present(local.withReason(NuanceEngine.availability), original: original, options: options, summary: summary, turns: turns)
+        if draft.trimmingCharacters(in: .whitespacesAndNewlines).count == 1 {
+            present(local.withReason("Texte trop court pour l’IA"), original: original, options: options, summary: summary, turns: turns)
+            return
+        }
+        let availability = NuanceEngine.availability
+        if availability != "Disponible" {
+            present(local.withReason(availability), original: original, options: options, summary: summary, turns: turns)
             return
         }
         fallbackTask = Task { [weak self] in
