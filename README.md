@@ -18,7 +18,7 @@ Tu choisis les extraits de conversation qui éclairent ton brouillon. L’analys
 
 ## État du prototype
 
-Projet natif iOS 26+, hôte SwiftUI et deux claviers UIKit. Build 13 distribué en TestFlight interne. Les 17 tests unitaires iOS et le test de saisie sur simulateur sont passés. La révision suivante conserve la grille pour dimensionner le panneau et affiche une première lecture locale pendant la génération. Le Mac de préparation utilise les Command Line Tools. Xcode complet est nécessaire pour les essais iOS, localement ou via GitHub Actions.
+Projet natif iOS 26+, hôte SwiftUI et deux claviers UIKit. Build 14 distribué en TestFlight interne. Les changements de contexte et de sélection ci-dessous nécessitent la version suivante. Le Mac de préparation utilise les Command Line Tools. Xcode complet est nécessaire pour les essais iOS, localement ou via GitHub Actions.
 
 ## Vérifier l’IA dans la nouvelle version
 
@@ -37,13 +37,8 @@ Le clavier utilise des touches en relief dessinées avec UIKit et une carte en v
 
 - Écrire puis sélectionner le passage avant de toucher Nuance. Sans sélection, iOS peut ne fournir qu’un fragment autour du curseur. Le clavier n’accède pas aux bulles des conversations. Au-delà de 2 000 caractères, sélectionner un extrait.
 - Après 160 ms de pause, le clavier affiche l’indice des règles locales. Après 1,1 s, il tente une classification automatique avec Apple Foundation Models sur l’appareil (5 mots minimum, 24 à 2 000 caractères, hors sélection). Une alerte IA doit être étayée par un extrait retrouvé dans le texte. Dans le build 13, une décision sans alerte peut retirer l’indice initial. Le correctif suivant réserve l’IA automatique aux textes sans signal local ni limite reconnue, avec plusieurs propositions ou au moins dix mots. La source affichée distingue « IA Apple » et « Règles locales ». Un changement de texte, de champ, de sélection ou de vue invalide la réponse. L’analyse détaillée avec contexte et reformulation reste sur demande. La classification automatique n’utilise ni contexte importé ni presse-papiers. Disponibilité et latence dans l’extension à vérifier sur iPhone. Les règles locales sont indiquées en cas d’indisponibilité ou de résultat invalide. Elles utilisent quelques formulations prédéfinies et ne comprennent pas toutes les nuances. Relire toute suggestion.
-- Contexte facultatif après rédaction et sélection. Copier un bloc préparé avec une ligne par message, dans l’ordre chronologique, puis toucher la bulle › Échange. Pour un seul message sans préfixe, toucher l’icône de collage Reçu ou Envoyé. Les deux extensions ne demandent pas l’accès complet. Utiliser + Reçu ou + Envoyé si le contrôle de collage est indisponible. En cas de refus, le formulaire de l’app fonctionne indépendamment du clavier et ne lui transfère rien automatiquement.
-
-    Autre: Tu peux m’expliquer ce qui s’est passé ?
-    Moi: Oui, je reprends les faits.
-
-- Vérifier l’aperçu avant Nuance. Seuls les trois derniers messages par personne sont retenus, avec 1 000 caractères maximum par message. Les lignes non reconnues ou trop longues sont ignorées. Échange remplace l’import précédent si au moins une ligne est valide. Le contexte du clavier sert une seule fois. Clavier, Effacer, changement de document et fermeture l’effacent. Écrire avec ce contexte permet de rédiger pendant deux minutes. La bulle pleine indique une session à confirmer. Un changement imprévu du texte ou de la sélection peut interrompre la session. iOS peut réutiliser un champ sans signaler un changement de discussion. Toujours annuler l’import avant de changer de fil. L’app efface son formulaire en arrière-plan.
-- Seul le bouton de remplacement agit sur la sélection. Il exige une sélection et ses deux contextes de saisie disponibles, inchangés octet par octet, dans le même document. Les retours à la ligne dans la proposition désactivent l’action. Le proxy ne garantit ni la position absolue ni une opération atomique. Vérifier les cas ambigus sur appareil. Aucun envoi automatique.
+- Bulle Contexte → Relation et Intention, puis un seul texte facultatif. Écrire, coller du texte ou copier une capture puis toucher l’icône de collage de Capture. Vérifier le texte reconnu et retirer les informations privées inutiles avant analyse. Le collage dépend des autorisations iOS. Le clavier ne demande pas l’accès complet.
+- Utiliser cette proposition remplace uniquement une sélection inchangée et vérifiable. Après une relecture sans sélection, sélectionner exactement le texte relu dans un champ sans autre contenu pour activer le bouton. Si iOS ne permet pas la vérification, le brouillon reste intact. Dans Essai privé, le bouton modifie seulement le brouillon de l’app.
 - Aucun stockage de messages, journal de frappe, appel réseau applicatif ou lecture automatique du presse-papiers dans le code Nuance. Le presse-papiers système reste sous le contrôle d’iOS.
 
 ## Essai réel du modèle sur Mac
@@ -68,7 +63,7 @@ Repères du clavier en cours de validation : bleu pour Nuance, violet pour Intim
 
 ### Gestes et aides à la frappe (à valider sur appareil)
 
-- La bulle ouvre les contrôles de collage natifs iOS. Modifier une bulle ou la situation utilise un éditeur privé. Valider termine la modification et Clavier l’annule. Vérifier les auteurs avant de lancer Nuance.
+- Le clavier permet de modifier le bloc de contexte sans écrire dans le brouillon.
 - Maintenir une lettre compatible puis glisser vers une variante. Maintenir espace puis glisser horizontalement pour déplacer le curseur.
 - Le correcteur UIKit propose jusqu’à trois mots (détection français/anglais indépendante de la disposition, choix manuel dans ⚙). Un toucher peut ajouter la fin d’un mot. Pour modifier ce qui est déjà écrit, sélectionner explicitement le mot puis toucher la correction. Aucun remplacement automatique des frappes. Les alertes ont priorité.
 - Un retour haptique léger est demandé à l’apparition de Pause, au maximum une fois toutes les huit secondes. Son fonctionnement dans une extension reste à confirmer.
@@ -78,9 +73,7 @@ Repères du clavier en cours de validation : bleu pour Nuance, violet pour Intim
 
 Dans la bulle, choisir éventuellement une relation et une intention. Mémoriser enregistre uniquement ces deux choix dans les préférences locales du composant actif. L’app, AZERTY et QWERTY sont séparés. Reprendre est manuel, sans identification de la conversation. Oublier retire les choix mémorisés. Effacer vide seulement la session. Un changement de fil peut ne pas être signalé par iOS, donc fermer le panneau avant de changer de fil.
 
-Le clavier accepte une situation collée, l’app une phrase libre (400 caractères). Seule l’IA locale interprète cette note. Les règles tiennent compte de certains choix et d’indices observables dans les messages importés. Dans la bulle, toucher Moi ou Autre corrige l’auteur et la croix retire un extrait.
-
-Essai privé propose une capture via le sélecteur système et une lecture locale Vision. Aucune ligne n’est retenue par défaut. Corriger le texte et vérifier l’ordre et les auteurs. La copie facultative pour le clavier utilise le presse-papiers local pendant deux minutes au maximum. La capture originale reste dans Photos. Aucun essai iOS de ce parcours à ce stade.
+Le bloc libre accepte 2 000 caractères. Seule l’IA locale interprète ce texte. Les règles utilisent le brouillon et les choix de relation et d’intention. Dans Essai privé, choisir une capture dans Photos. Vision effectue la lecture localement, sans attribuer automatiquement les messages. Vérifier l’ordre et les noms avant utilisation. La copie facultative vers le clavier reste sur cet iPhone pendant deux minutes maximum. La capture originale reste dans Photos.
 
 ### Réglages, sécurité et évaluation
 

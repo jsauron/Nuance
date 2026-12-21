@@ -48,6 +48,19 @@ import Foundation
         func snap(_ selection: String? = "é👩🏽‍💻", _ before: String? = "a", _ after: String? = "b", _ doc: UUID? = nil) -> DraftSnapshot {
             DraftSnapshot(document:doc ?? id, selected:selection, before:before, after:after)
         }
+        let unselected = snap(nil, "Salut", " 👋")
+        check(unselected.acceptsSelection(snap("Salut 👋", "", ""), replacement: "Coucou"), "sélection après lecture")
+        for changed in [snap("Salut", "", " 👋"), snap("Salut 👋", nil, ""), snap("Salut 👋", "", "", UUID()), snap("Hello", "", "")] {
+            check(!unselected.acceptsSelection(changed, replacement: "Coucou"), "changement après lecture")
+        }
+        check(ReviewContext.appending("  suite ", to: "début") == "début\nsuite", "bloc unique")
+        check(ReviewContext.appending(String(repeating:"x", count:2000), to:"a") == nil, "aucune troncature")
+        check(ReviewContext.appending("  ", to:"a") == nil, "collage vide")
+        check(LocalReview.match("J’ai regardé dix fois si tu avais répondu, mais j’hésite à en parler.")?.0 == .hesitation, "attente")
+        check(NuanceEngine.fallback("Tout va bien entre nous? Tu m’en veux pas?").rewrite == "Est-ce que tout va bien entre nous ?", "confirmation")
+        check(NuanceEngine.fallback("Répond moi maintenant !").rewrite.contains("s’il te plaît"), "pression")
+        check(NuanceEngine.cue("Je réponds maintenant à ton mail.") == nil, "factuel")
+        check(NuanceEngine.cue("Désolée je veux pas que tu crois que je mens.") != nil, "justification")
         let original = snap()
         check(original.canReplace(snap(), with:"ok"), "accord")
         for changed in [snap(nil), snap("e\u{301}👩🏽‍💻"), snap("x"), snap("é👩🏽‍💻", "c"), snap("é👩🏽‍💻","a","c"), snap("é👩🏽‍💻","a","b",UUID())] {
