@@ -5,6 +5,10 @@ import SwiftUI
 }
 struct SandboxView: View {
     @State private var draft = ""
+    #if targetEnvironment(simulator)
+    @State private var testSelection: TextSelection?
+    @FocusState private var focused: Bool
+    #endif
     @State private var details = ReviewContext()
     @State private var saved = ContextPreferences.saved
     @State private var captureID = UUID()
@@ -36,7 +40,11 @@ struct SandboxView: View {
                     Text("Rien ne sera envoyé. Cette page s’efface quand tu quittes l’app.").font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("Ton message") {
+                    #if targetEnvironment(simulator)
+                    TextEditor(text: $draft, selection: $testSelection).focused($focused).frame(minHeight: 100)
+                    #else
                     TextEditor(text: $draft).frame(minHeight: 100)
+                    #endif
                     if let hint = NuanceEngine.cue(draft) { Text(hint).foregroundStyle(nuanceBlue) }
                 }
                 Section("Pour cette réponse") {
@@ -120,6 +128,22 @@ struct SandboxView: View {
                 Button("Effacer la session", role: .destructive) { reset() }
             }
             .navigationTitle("Essai privé")
+            #if targetEnvironment(simulator)
+            .toolbar {
+                if ProcessInfo.processInfo.arguments.contains("-NuanceReplacementFixture") {
+                    Button("Sélection test") {
+                        draft = "Avant Tu m’en veux ? Promis ? Après"
+                        focused = true
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(300))
+                            if let range = draft.range(of: "Tu m’en veux ? Promis ?") {
+                                testSelection = TextSelection(range: range)
+                            }
+                        }
+                    }
+                }
+            }
+            #endif
             .onDisappear { reset() }
             .autocorrectionDisabled()
             .onChange(of: draft) { invalidate() }

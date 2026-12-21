@@ -3,6 +3,36 @@ import UIKit
 
 final class KeyboardStartupTests: XCTestCase {
     @MainActor
+    func testFastOverlappingTouchesAreCommittedOnceInOrder() throws {
+        let keyboard = KeyboardViewController()
+        keyboard.loadViewIfNeeded()
+        func find(_ parent: UIView) -> UIView? {
+            if parent.accessibilityIdentifier == "NuanceKeyGrid" { return parent }
+            return parent.subviews.lazy.compactMap { find($0) }.first
+        }
+        let grid = try XCTUnwrap(find(keyboard.view))
+        var output = ""
+        let a = keyboard.typingKey("a", hold: true) { output += "a" }
+        let e = keyboard.typingKey("e", hold: true) { output += "e" }
+        let t = keyboard.typingKey("t", hold: false) { output += "t" }
+        for key in [a,e,t] { grid.addSubview(key) }
+        for _ in 0..<40 {
+            a.sendActions(for: .touchDown)
+            e.sendActions(for: .touchDown)
+            a.sendActions(for: .touchUpOutside)
+            t.sendActions(for: .touchDown)
+            e.sendActions(for: .touchUpInside)
+            t.sendActions(for: .touchUpInside)
+        }
+        XCTAssertEqual(output, String(repeating: "aet", count: 40))
+        a.sendActions(for: .touchDown)
+        a.sendActions(for: .touchCancel)
+        e.sendActions(for: .touchDown)
+        e.sendActions(for: .touchUpInside)
+        XCTAssertEqual(output, String(repeating: "aet", count: 40) + "e")
+    }
+
+    @MainActor
     func testKeyboardLoadsBeforeAHostTextFieldIsAttached() {
         let keyboard = KeyboardViewController()
         keyboard.loadViewIfNeeded()
@@ -42,7 +72,7 @@ final class KeyboardStartupTests: XCTestCase {
             view.frame = CGRect(origin: .zero, size: size)
             for style in [UIUserInterfaceStyle.light, .dark] {
                 keyboard.overrideUserInterfaceStyle = style
-                for action in ["123", "#+=", "éè", "ABC"] {
+                for (page, action) in ["123", "#+=", "123", "ABC", "Émojis", "ABC"].enumerated() {
                     view.setNeedsLayout()
                     view.layoutIfNeeded()
                     let visible = keys(view)
@@ -54,7 +84,13 @@ final class KeyboardStartupTests: XCTestCase {
                     }
                     let enter = try XCTUnwrap(visible.first { $0.accessibilityLabel == "Retour" })
                     XCTAssertEqual(enter.title(for: .normal), "↵")
-                    if action != "123" {
+                    if page == 0 {
+                        let grid = try XCTUnwrap(visible.first { $0.accessibilityLabel == "a" }?.superview?.superview as? UIStackView)
+                        let rows = grid.arrangedSubviews.prefix(3).compactMap { $0 as? UIStackView }
+                        XCTAssertEqual(rows.map { row in row.arrangedSubviews.compactMap { ($0 as? GlassKey)?.accessibilityLabel }.filter { $0.count == 1 }.joined() }, ["azertyuiop", "qsdfghjklm", "wxcvbn"])
+                    }
+                    if page == 5 { XCTAssertTrue(visible.contains { $0.accessibilityLabel == "😊" }) }
+                    if (1...3).contains(page) {
                         let question = try XCTUnwrap(visible.first { $0.accessibilityLabel == "?" })
                         XCTAssertEqual(question.convert(question.bounds, to: view).midX, view.bounds.midX, accuracy: 1)
                     }

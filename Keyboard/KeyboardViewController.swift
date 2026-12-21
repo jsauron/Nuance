@@ -13,6 +13,8 @@ final class KeyboardViewController: UIInputViewController {
                              before: proxy.documentContextBeforeInput, after: proxy.documentContextAfterInput)
     }
     private var rewrite = ""
+    private var reviewStart: TimeInterval?
+    private var insertionCheck: Task<Void, Never>?
     private var shifted = false
     #if QWERTY
     private let alphabet = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
@@ -20,6 +22,9 @@ final class KeyboardViewController: UIInputViewController {
     private let alphabet = ["azertyuiop", "qsdfghjklm", "wxcvbn"]
     #endif
     private var numeric = false
+    private var showLetterPreview = true
+    private var cueCalculation: Task<Void, Never>?
+    private var emojiPage: Bool { numeric && symbolPage == 2 }
     private let root = UIStackView()
     private let bar = UIStackView()
     private let keys = KeyGrid()
@@ -179,9 +184,9 @@ final class KeyboardViewController: UIInputViewController {
         let area = view.safeAreaLayoutGuide.layoutFrame
         let compact = area.height < 215
         let tight = compact || area.width < 360
-        let target: CGFloat = compact ? 30 : (area.height < 250 ? 34 : 38)
+        let target: CGFloat = compact ? 28 : (area.height < 250 ? 32 : 34)
         if barHeight.constant != target { barHeight.constant = target }
-        let caption: CGFloat = compact ? 20 : 27
+        let caption: CGFloat = compact ? 18 : 21
         if statusHeight.constant != caption { statusHeight.constant = caption }
         let gap: CGFloat = compact ? 2 : 4
         if root.spacing != gap { root.spacing = gap }
@@ -215,6 +220,7 @@ final class KeyboardViewController: UIInputViewController {
     }
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        showLetterPreview = !UserDefaults.standard.bool(forKey: "hideLetters")
         attached = true
         view.setNeedsLayout()
         if keys.arrangedSubviews.isEmpty { buildKeys() }
@@ -241,8 +247,7 @@ final class KeyboardViewController: UIInputViewController {
             if showingResult, original.acceptsSelection(current, replacement: rewrite) {
                 selectedSnapshot = current
                 reviewSnapshot = current
-                apply.isEnabled = true
-                apply.isHidden = false
+                configureApply("Utiliser cette proposition")
                 return
             }
         }
@@ -260,7 +265,7 @@ final class KeyboardViewController: UIInputViewController {
                     try Task.checkCancellation()
                 } catch { return }
                 guard let original = self?.automaticSnapshot(token),
-                      SemanticCue.shouldConsult(original.draft),
+                      await SemanticCue.consultAfterPause(original.draft),
                       let cue = await NuanceEngine.semanticCue(original.draft),
                       !Task.isCancelled, let self,
                       self.automaticSnapshot(token) == original else { return }
@@ -298,11 +303,15 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
     private func invalidate() {
+        insertionCheck?.cancel()
+        insertionCheck = nil
+        reviewStart = nil
         showingResult = false
         reviewSnapshot = nil
         fallbackTask?.cancel()
         fallbackTask = nil
         hideWords()
+        cueCalculation?.cancel()
         cueTask?.cancel()
         cueTask = nil
         generation += 1; analysisTask?.cancel(); analysisTask = nil; selectedSnapshot = nil; rewrite = ""
@@ -320,7 +329,18 @@ final class KeyboardViewController: UIInputViewController {
         wordTask?.cancel()
         let current = snapshot
         let sample = current.draft
-        let (indicator, hint) = ReadingCue.local(sample)
+        cueCalculation?.cancel()
+        let revision = generation
+        cueCalculation = Task { [weak self] in
+            let result = await ReadingCue.compute(sample)
+            guard !Task.isCancelled, let self, self.attached, self.generation == revision,
+                  self.reading.isHidden, !self.editingContext, self.snapshot == current else { return }
+            self.showCue(result, current: current)
+        }
+    }
+    private func showCue(_ result: (ReadingCue, String?), current: DraftSnapshot) {
+        let sample = current.draft
+        let (indicator, hint) = result
         displayCue(hint, indicator: indicator, source: "Règles locales", sample: sample)
         if hint == nil && !sample.isEmpty && sample.count <= 2000 {
             let choice = languageChoice
@@ -481,15 +501,15 @@ final class KeyboardViewController: UIInputViewController {
         accentChoices = []
         keys.alpha = 1
     }
-    private func typingKey(_ title: String, hold: Bool, action: @escaping () -> Void) -> GlassKey {
+    func typingKey(_ title: String, hold: Bool, action: @escaping () -> Void) -> GlassKey {
         let key = GlassKey(title, style: .letter)
         key.typingActivation = action
         key.addAction(UIAction { [weak self, weak key] _ in
             guard let self, let key else { return }
             self.finishPending()
             guard key.isDescendant(of: self.keys) else { return }
-            if !hold { action(); self.showPreview(key); return }
             self.showPreview(key)
+            if !hold { action(); return }
             self.pendingKey = key
             self.pendingTap = action
         }, for: .touchDown)
@@ -507,6 +527,7 @@ final class KeyboardViewController: UIInputViewController {
             press.minimumPressDuration = 0.32
             press.allowableMovement = 18
             press.cancelsTouchesInView = false
+            press.delaysTouchesBegan = false
             press.delaysTouchesEnded = false
             key.addGestureRecognizer(press)
             key.accessibilityHint = title == "espace" ? "Maintenir et glisser pour déplacer le curseur" : "Maintenir pour les accents"
@@ -627,10 +648,12 @@ final class KeyboardViewController: UIInputViewController {
         } else { updateShift(!shifted); shiftTime = now }
     }
     private func showPreview(_ key: GlassKey) {
-        guard !editingContext, !UserDefaults.standard.bool(forKey: "hideLetters"), !UIAccessibility.isVoiceOverRunning, !numeric, let value = key.title(for: .normal),
+        guard !editingContext, showLetterPreview, !UIAccessibility.isVoiceOverRunning, !numeric, let value = key.title(for: .normal),
               value.count == 1, value.first?.isLetter == true else { return }
         previewTask?.cancel()
         preview.text = value
+        if preview.superview == nil { view.addSubview(preview) }
+        preview.isHidden = false
         preview.textAlignment = .center
         preview.font = .systemFont(ofSize: 30, weight: .medium)
         preview.backgroundColor = .secondarySystemBackground
@@ -639,10 +662,9 @@ final class KeyboardViewController: UIInputViewController {
         preview.isUserInteractionEnabled = false
         let rect = key.convert(key.bounds, to: view)
         preview.frame = CGRect(x: max(3, min(view.bounds.width - 49, rect.midX - 23)), y: max(0, rect.minY - 44), width: 46, height: 44)
-        view.addSubview(preview)
         previewTask = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(110)) } catch { return }
-            self?.preview.removeFromSuperview()
+            self?.preview.isHidden = true
             self?.preview.text = nil
         }
     }
@@ -749,10 +771,17 @@ final class KeyboardViewController: UIInputViewController {
         repeatTask?.cancel()
         resetGesture()
         keys.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        #if QWERTY
+        let currency = "-/:;()$&@\""
+        let special = "_\\|~<>€£¥•"
+        #else
+        let currency = "-/:;()€&@\""
+        let special = "_\\|~<>$£¥•"
+        #endif
         let pages = [
-            ["1234567890", "-/:;()€&@\"", ".,?!’"],
-            ["[]{}#%^*+=", "_\\|~<>$£¥•", ".,?!’"],
-            ["éèêëàâùûîï", "çôœäöüÿ«»…", ".,?!’"]
+            ["1234567890", currency, ".,?!’"],
+            ["[]{}#%^*+=", special, ".,?!’"],
+            ["😀😂🥹😊😍🥰😘😉😅😇", "🙂🙃🤔😌😔😭😳😬😤😴", "❤️🫶👍🙏🔥✨🎉"]
         ]
         let numbers = pages[symbolPage]
         let rows = numeric ? numbers : alphabet
@@ -771,9 +800,9 @@ final class KeyboardViewController: UIInputViewController {
                 }
             }
             if controls && numeric {
-                row.addArrangedSubview(button(["#+=", "éè", "123"][symbolPage], .utility) { [weak self] in
+                row.addArrangedSubview(button(symbolPage == 0 ? "#+=" : "123", .utility) { [weak self] in
                     guard let self else { return }
-                    self.symbolPage = (self.symbolPage + 1) % 3
+                    self.symbolPage = self.symbolPage == 0 ? 1 : 0
                     self.buildKeys()
                 })
             } else if controls {
@@ -788,7 +817,7 @@ final class KeyboardViewController: UIInputViewController {
                     guard let self else { return }
                     self.edit(self.shifted ? String(char).uppercased() : String(char))
                     if self.shifted && !self.caps { self.updateShift(false) }
-                    if self.numeric && (char == "’" || (self.symbolPage == 2 && char.isLetter)) { self.returnToLetters() }
+                    if self.numeric && char == "’" { self.returnToLetters() }
                 })
             }
             if controls {
@@ -797,10 +826,15 @@ final class KeyboardViewController: UIInputViewController {
             if controls && !numeric {
                 let buttons = row.arrangedSubviews
                 let width = buttons[1].widthAnchor
+                // System shift and delete have a small gutter on either side of the letters.
+                let sideGutter: CGFloat = letters.count == 7 ? 8 : 10
+                row.setCustomSpacing(row.spacing + sideGutter, after: buttons[0])
+                row.setCustomSpacing(row.spacing + sideGutter, after: buttons[buttons.count - 2])
                 let ratio = (10 - CGFloat(letters.count)) / 2
                 for (i, key) in buttons.enumerated() where i != 1 {
                     let multiplier: CGFloat = (i == 0 || i == buttons.count - 1) ? ratio : 1
-                    key.widthAnchor.constraint(equalTo: width, multiplier: multiplier).isActive = true
+                    let offset = (i == 0 || i == buttons.count - 1) ? -sideGutter : 0
+                    key.widthAnchor.constraint(equalTo: width, multiplier: multiplier, constant: offset).isActive = true
                 }
             }
             keys.addArrangedSubview(row)
@@ -815,6 +849,14 @@ final class KeyboardViewController: UIInputViewController {
             self.symbolPage = 0
             self.buildKeys()
         }
+        let emoji = button("Émojis", .utility, symbol: "face.smiling") { [weak self] in
+            guard let self else { return }
+            self.caps = false
+            self.shifted = false
+            self.numeric = true
+            self.symbolPage = 2
+            self.buildKeys()
+        }
         let globe = GlassKey("Changer de clavier", style: .utility, symbol: "globe")
         switchKey = globe
         globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
@@ -827,13 +869,17 @@ final class KeyboardViewController: UIInputViewController {
         enter.accessibilityLabel = "Retour"
         enter.accessibilityHint = "Insérer un saut de ligne"
         enter.titleLabel?.font = .systemFont(ofSize: 25, weight: .semibold)
-        for key in [mode, globe, space, enter] { bottom.addArrangedSubview(key) }
-        switchWidth = globe.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.13)
+        for key in [mode, globe, emoji, space, enter] { bottom.addArrangedSubview(key) }
+        emoji.isHidden = emojiPage
+        if !emojiPage {
+            emoji.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.113).isActive = true
+        }
+        switchWidth = globe.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.113)
         switchWidth?.isActive = true
         NSLayoutConstraint.activate([
-            mode.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.15),
+            mode.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.113),
 
-            enter.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.2)
+            enter.widthAnchor.constraint(equalTo: bottom.widthAnchor, multiplier: 0.24)
         ])
         keys.addArrangedSubview(bottom)
         view.setNeedsLayout()
@@ -892,6 +938,7 @@ final class KeyboardViewController: UIInputViewController {
 
         let token = generation
 
+        reviewStart = ProcessInfo.processInfo.systemUptime
         let turns: [Turn] = []
         clearContext()
         reviewSnapshot = original
@@ -903,6 +950,10 @@ final class KeyboardViewController: UIInputViewController {
         status.text = "Règles locales · vérification en cours…"
         if draft.trimmingCharacters(in: .whitespacesAndNewlines).count == 1 {
             present(local.withReason("Texte trop court pour l’IA"), original: original, options: options, summary: summary, turns: turns)
+            return
+        }
+        if NuanceEngine.readyLocally(local, details: options) {
+            present(local, original: original, options: options, summary: summary, turns: turns)
             return
         }
         let availability = NuanceEngine.availability
@@ -946,16 +997,18 @@ final class KeyboardViewController: UIInputViewController {
             line("Les règles locales n’ont pas interprété la situation libre.", .footnote, .secondaryLabel)
         }
         if !advice.rewrite.isEmpty {
-            let label = advice.signal == "Lisibilité" ? "Ponctuation" : (advice.rewrite.count < original.draft.count ? "Version courte" : "Autre formulation")
+            let label = advice.rewrite.count < original.draft.count ? "Version courte" : "Autre formulation"
             line(label, .subheadline, GlassKey.accentText)
             line(advice.rewrite, .body, .label)
         }
         line(advice.counsel, .body, .label)
-        line(advice.signal, .subheadline, GlassKey.accentText)
+        if !["Lisibilité", "Version courte", "Une autre formulation", "Autre formulation", "Aucun indice évident"].contains(advice.signal) {
+            line(advice.signal, .subheadline, GlassKey.accentText)
+        }
         if advice.rewrite.isEmpty {
             line("Pas de variante suffisamment fidèle. Ton texte est intact.", .footnote, .secondaryLabel)
         }
-        line("Exposition · " + advice.exposure, .footnote, .secondaryLabel)
+        if advice.exposure != "Indéterminée" { line("Exposition · " + advice.exposure, .footnote, .secondaryLabel) }
         if original.hasSelection && !advice.rewrite.isEmpty && !original.canReplace(snapshot, with: advice.rewrite) {
             line("Sélection non vérifiable. Tu peux lire la proposition sans modifier le texte.", .footnote, .secondaryLabel)
         }
@@ -963,6 +1016,11 @@ final class KeyboardViewController: UIInputViewController {
             line("Extrait limité. Sélectionne exactement cet extrait pour activer le remplacement.", .footnote, .secondaryLabel)
         }
         self.status.text = advice.source
+        if let start = reviewStart {
+            let duration = ProcessInfo.processInfo.systemUptime - start
+            let elapsed = duration < 1 ? "\(Int(duration * 1000)) ms" : String(format: "%.1f s", duration)
+            line("Relecture · " + elapsed, .footnote, .secondaryLabel)
+        }
         if !turns.isEmpty || !options.isEmpty { line(summary, .footnote, .secondaryLabel) }
         if !turns.isEmpty {
             line(advice.source.contains("sans IA") ? "Extraits fournis aux règles locales." : "Extraits fournis à l’IA locale.", .footnote, .secondaryLabel)
@@ -972,24 +1030,60 @@ final class KeyboardViewController: UIInputViewController {
         self.review.accessibilityLabel = "Garder mes mots"
         self.detail.attributedText = text
         self.scroll.contentOffset = .zero
-        if !original.hasSelection && !advice.rewrite.isEmpty {
-            rewrite = advice.rewrite
-            apply.isHidden = false
-            apply.isEnabled = false
+        guard !advice.rewrite.isEmpty else { return }
+        rewrite = advice.rewrite
+        if original.canReplace(snapshot, with: rewrite) {
+            selectedSnapshot = original
+            configureApply("Utiliser cette proposition")
+        } else if !original.hasSelection {
+            configureApply("Comment remplacer le texte ?")
+        } else if hasFullAccess {
+            configureApply("Copier sur cet iPhone")
         }
-        if original.canReplace(self.snapshot, with: advice.rewrite) {
-            self.selectedSnapshot = original; self.rewrite = advice.rewrite
-            self.apply.isHidden = false; self.apply.isEnabled = true
-        }
+    }
+    private func configureApply(_ title: String) {
+        apply.setTitle(title, for: .normal)
+        apply.accessibilityLabel = title
+        apply.isHidden = false
+        apply.isEnabled = true
     }
     private func applyRewrite() {
         checkDocument()
-        guard let original = selectedSnapshot, original.canReplace(snapshot, with: rewrite)
-        else { showKeys(); status.text = "Sélection incertaine · relance Nuance"; return }
+        guard attached, showingResult, !rewrite.isEmpty, let original = reviewSnapshot else { return }
+        let current = snapshot
+        if selectedSnapshot == nil {
+            if original.acceptsSelection(current, replacement: rewrite) {
+                selectedSnapshot = current
+                reviewSnapshot = current
+                configureApply("Utiliser cette proposition")
+            } else if original == current && !original.hasSelection {
+                status.text = "Sélectionne le texte dans la messagerie"
+                detail.text = "Sélectionne le passage à remplacer, puis touche Nuance si le panneau se ferme. Le clavier ne peut pas sélectionner le texte à ta place.\n\n" + rewrite
+            } else if current == original, original.hasSelection, hasFullAccess {
+                UIPasteboard.general.setItems([["public.utf8-plain-text": rewrite]],
+                    options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(60)])
+                status.text = "Copie locale · colle dans la sélection"
+            } else { showKeys(); status.text = "Le texte a changé · relance Nuance" }
+            return
+        }
         let value = rewrite
+        guard original == selectedSnapshot, original.canReplace(current, with: value),
+              original.canReplace(snapshot, with: value) else {
+            showKeys(); status.text = "Sélection modifiée · relance Nuance"; return
+        }
         invalidate()
+        inserting = true
         textDocumentProxy.insertText(value)
+        inserting = false
         showKeys()
+        // Never retry an insertion. The host may acknowledge it asynchronously.
+        let token = generation
+        insertionCheck = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+            guard let self, self.attached, self.generation == token, self.snapshot == original else { return }
+            self.showCard("La messagerie a gardé la sélection. Aucun nouvel essai automatique.\n\n" + value)
+            self.status.text = "Remplacement non confirmé"
+        }
     }
     private var editingContext = false
     private var editBuffer = ""
@@ -1111,9 +1205,10 @@ final class KeyboardViewController: UIInputViewController {
                 guard let self else { return }
                 UserDefaults.standard.set(self.vibrations, forKey: "muteImpact")
             },
-            UIAction(title: "Aperçu des lettres", state: UserDefaults.standard.bool(forKey: "hideLetters") ? .off : .on) { _ in
+            UIAction(title: "Aperçu des lettres", state: UserDefaults.standard.bool(forKey: "hideLetters") ? .off : .on) { [weak self] _ in
                 let defaults = UserDefaults.standard
                 defaults.set(!defaults.bool(forKey: "hideLetters"), forKey: "hideLetters")
+                self?.showLetterPreview = !defaults.bool(forKey: "hideLetters")
             },
             UIAction(title: "Expiration des choix après 24 h", state: ContextPreferences.expires ? .on : .off) { _ in
                 ContextPreferences.expires.toggle()

@@ -7,6 +7,7 @@ final class KeyboardLaunch: XCTestCase {
                           "Only on the disposable CI simulator")
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments = ["-NuanceReplacementFixture"]
         app.launch()
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.launch()
@@ -65,10 +66,23 @@ final class KeyboardLaunch: XCTestCase {
         let keys = app.keyboards.firstMatch
         XCTAssertTrue(keys.waitForExistence(timeout: 5))
         let review = app.buttons["Nuance"].firstMatch
-        for _ in 0..<6 {
+        for attempt in 0..<5 {
             if review.waitForExistence(timeout: 2) { break }
             let globe = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'next keyboard' OR label CONTAINS[c] 'switch keyboard' OR identifier == 'NextKeyboard'")).firstMatch
-            if globe.exists { globe.tap(); continue }
+            if globe.exists {
+                // Cold extension launches on the hosted simulator can outlast the
+                // globe animation. Do not cycle away while the extension attaches.
+                if review.exists { break }
+                if attempt == 0 || attempt == 3 {
+                    globe.press(forDuration: 0.9)
+                    let choice = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Nuance AZERTY' OR label BEGINSWITH[c] 'AZERTY'")).firstMatch
+                    if choice.waitForExistence(timeout: 3), choice.isHittable { choice.tap() }
+                    else if globe.isHittable { globe.tap() }
+                } else { globe.tap() }
+                if review.waitForExistence(timeout: 10) { break }
+                print("TRIAL_STATE", app.debugDescription.split(separator: "\n").filter { $0.contains("Nuance") || $0.contains("Next keyboard") || $0.contains("Clavier") })
+                continue
+            }
             let emoji = app.buttons["Emoji"].firstMatch
             guard emoji.waitForExistence(timeout: 2) else { break }
             emoji.press(forDuration: 0.8)
@@ -111,5 +125,22 @@ final class KeyboardLaunch: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 32), .completed)
         print("MODEL_PROBE_SIM", state.label)
         XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
+        let back = app.buttons["Retour au clavier"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        let fixture = app.buttons["Sélection test"].firstMatch
+        XCTAssertTrue(fixture.waitForExistence(timeout: 5))
+        fixture.tap()
+        XCTAssertTrue(review.waitForExistence(timeout: 10))
+        XCTAssertEqual(editor.value as? String, "Avant Tu m’en veux ? Promis ? Après")
+        review.tap()
+        let apply = app.buttons["Utiliser cette proposition"].firstMatch
+        guard apply.waitForExistence(timeout: 8) else {
+            XCTFail("No replacement action: " + String(app.debugDescription.suffix(2100)))
+            return
+        }
+        apply.tap()
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Avant Tu m’en veux ? Après"), object: editor)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 6), .completed)
     }
 }
