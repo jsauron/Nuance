@@ -48,7 +48,7 @@ enum ReadingCue: String {
               let hint = LocalReview.hint(draft, kind: kind) else { return (.neutral, nil) }
         switch kind {
         case .waiting, .privacy, .hesitation: return (.reserve, hint)
-        case .checking, .approval, .reciprocity: return (.clarify, hint)
+        case .unfinished, .checking, .approval, .reciprocity: return (.clarify, hint)
         case .explanation, .repeated: return (.shorten, hint)
         case .escalation: return (.pause, hint)
         case .boundary: return (.neutral, nil)
@@ -57,7 +57,7 @@ enum ReadingCue: String {
 }
 
 enum LocalReview {
-    enum Kind { case hesitation, checking, waiting, escalation, privacy, reciprocity, approval, explanation, repeated, boundary }
+    enum Kind { case unfinished, hesitation, checking, waiting, escalation, privacy, reciprocity, approval, explanation, repeated, boundary }
     static let groups: [(Kind, [String])] = [
         (.escalation, ["tu ne comprends jamais", "tu fais toujours", "tu m’énerves", "réponds-moi tout de suite", "réponds-moi !", "c’est de ta faute", "tu te fous de moi", "tu réponds jamais", "tu abuses vraiment", "réponds maintenant"]),
         (.privacy, ["je n’ai jamais dit ça à personne", "je ne l’ai dit à personne", "mon diagnostic", "mes résultats médicaux", "mon salaire", "toute ma vie dépend de toi"]),
@@ -78,6 +78,7 @@ enum LocalReview {
     }
     static func hint(_ draft: String, kind: Kind) -> String? {
         switch kind {
+        case .unfinished: return "Envie de préciser ta pensée maintenant ?"
         case .hesitation: return "Envie de confier tout ça maintenant ?"
         case .checking: return "Une seule question suffirait-elle ?"
         case .waiting: return "Envie de raconter aussi l’attente ?"
@@ -105,6 +106,12 @@ enum LocalReview {
                 }
             }
             return nil
+        }
+        // A trailing hesitation may be unfinished. Do not guess its object.
+        let end = text.trimmingCharacters(in: CharacterSet(charactersIn: " .…"))
+        if let suffix = ["mais j’ai peur", "mais j’ai peur de", "mais je crains que", "mais j’hésite à"].first(where: { end.hasSuffix($0) }),
+           end.count > suffix.count + 8, !chosenConfidence(text) {
+            return (.unfinished, suffix)
         }
         // Look for a combination of cues. Waiting or feeling close alone is not a warning.
         if !chosenConfidence(text),
@@ -155,6 +162,61 @@ enum LocalReview {
         return nil
     }
 
+    // Keep the actual complement, timing, uncertainty and any trailing hesitation.
+    static func alternative(_ draft: String) -> String? {
+        let clean = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard (8...420).contains(clean.count), !clean.contains(where: \.isNewline),
+              !clean.contains("://"), !clean.contains("«"), !clean.contains("\""),
+              !chosenConfidence(normalized(clean)) else { return nil }
+        let forms = [
+            ("je voudrais ", "j’aimerais "),
+            ("je préférerais ", "j’aimerais mieux "),
+            ("je voulais savoir si tu pouvais ", "est-ce que tu pourrais "),
+            ("je voulais te demander si tu pouvais ", "est-ce que tu pourrais "),
+        ]
+        for (phrase, replacement) in forms {
+            guard let range = clean.range(of: phrase, options: .caseInsensitive),
+                  range.lowerBound == clean.startIndex || !clean[clean.index(before: range.lowerBound)].isLetter,
+                  !clean[range.upperBound...].isEmpty else { continue }
+            if replacement.hasPrefix("est-ce") && (range.lowerBound != clean.startIndex || !clean.hasSuffix("?")) { continue }
+            let prefix = clean[..<range.lowerBound]
+            let split = !prefix.isEmpty && prefix.last?.isWhitespace == true &&
+                ["fatiguée", "fatigué", "épuisée", "épuisé", "disponible", "en réunion", "au travail"].contains {
+                    normalized(String(prefix)).trimmingCharacters(in: .whitespaces).hasSuffix($0)
+                }
+            let start = split ? String(prefix).trimmingCharacters(in: .whitespaces) + ". " : String(prefix)
+            let verb = split || start.isEmpty ? replacement.prefix(1).uppercased() + String(replacement.dropFirst()) : replacement
+            let value = start + verb + String(clean[range.upperBound...])
+            let candidate = polished(value) ?? value
+            if ReviewGuard.safeRewrite(candidate, draft: clean) { return candidate }
+        }
+        return nil
+    }
+
+    // Punctuation only. Keep the original words, questions, negations and boundaries.
+    static func polished(_ draft: String) -> String? {
+        let clean = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard (8...420).contains(clean.count), !clean.contains(where: \.isNewline),
+              !clean.contains("://"), !clean.contains("@"), !clean.contains("«"),
+              let initial = clean.first, initial.isLetter else { return nil }
+        var result = initial.uppercased() + String(clean.dropFirst())
+        for join in [" mais ", " pourtant "] {
+            if let range = result.range(of: join, options: .caseInsensitive),
+               range.lowerBound > result.startIndex, result[result.index(before: range.lowerBound)].isLetter {
+                result.insert(",", at: range.lowerBound)
+            }
+        }
+        let end = normalized(result)
+        if end.hasSuffix("mais j’ai peur") || end.hasSuffix("mais j’ai peur de") || end.hasSuffix("mais je crains que") || end.hasSuffix("mais j’hésite à") {
+            result += "…"
+        } else if result.last?.isLetter == true {
+            let openers = ["est-ce", "tu peux ", "tu veux ", "tu crois ", "tu penses ", "comment ", "pourquoi ", "quand ", "qui ", "où "]
+            guard !openers.contains(where: end.hasPrefix) else { return nil }
+            result += "."
+        }
+        guard normalized(clean) != normalized(result) else { return nil }
+        return result
+    }
     static func review(_ draft: String, _ context: [Turn]) -> Advice {
         let text = normalized(draft.trimmingCharacters(in: .whitespacesAndNewlines))
         let last = context.last.map { normalized($0.text).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
@@ -176,12 +238,23 @@ enum LocalReview {
             if let short = concise(draft) {
                 return result("Indéterminée", "Version courte", "Tu peux commencer directement par ce que tu veux dire. Garde l’introduction si tu préfères une entrée plus douce.", short)
             }
+            if let variant = alternative(draft) {
+                return result("Indéterminée", "Une autre formulation", "Ton intention est claire. Voici une autre façon de la dire si elle te ressemble davantage.", variant)
+            }
+            if text.split(whereSeparator: { $0.isWhitespace }).count >= 8, let polished = polished(draft) {
+                return result("Indéterminée", "Lisibilité", "J’ai gardé tes mots et ajouté de la ponctuation pour faciliter la lecture.", polished)
+            }
             return result("Indéterminée", "Aucun indice évident", "Conserver · Si le message dit ce que tu souhaites partager, garde-le tel quel.")
         }
         let original = draft.replacingOccurrences(of: "'", with: "’")
         let excerpt = original.range(of: phrase, options: [.caseInsensitive, .diacriticInsensitive]).map { String(original[$0]) } ?? phrase
         let quote = "« \(excerpt.prefix(90)) »"
         switch kind {
+        case .unfinished:
+            let tip = text.contains("peur")
+                ? "Tu commences à dire ce qui te fait peur. Tu peux nommer cette peur sans devoir l’expliquer tout de suite."
+                : "Ta dernière phrase reste ouverte. Veux-tu la compléter maintenant ou y revenir plus tard ?"
+            return result("Indéterminée", quote, tip, alternative(draft) ?? Self.polished(draft) ?? "")
         case .hesitation:
             return result("Indéterminée", quote, invited
                 ? "Conserver · On t’invite à parler et tu hésites sur un détail. Tu peux dire cette hésitation telle quelle."

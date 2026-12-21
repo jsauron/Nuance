@@ -15,11 +15,13 @@ final class GlassKey: UIButton {
         typingActivation()
         return true
     }
+    private var paintedBounds = CGRect.null
     private let face = CAGradientLayer()
     private let rim = CAGradientLayer()
     private let outline = CAShapeLayer()
     private var accented: Bool { style == .primary || style == .enter }
-    private var flagged = false
+    private var indicator = ReadingCue.neutral
+    private var flagged: Bool { indicator != .neutral }
 
     init(_ title: String, style: Style, symbol: String? = nil) {
         self.style = style
@@ -70,7 +72,15 @@ final class GlassKey: UIButton {
         CATransaction.setDisableActions(true)
         let colors: [UIColor]
         if accented {
-            let shades: [Int] = [0x96ecff, 0x188dff, 0x004fc9, 0x0060da, 0x009fff, 0x46eaff]
+            let shades: [Int]
+            switch indicator {
+            case .neutral: shades = [0x96ecff, 0x188dff, 0x004fc9, 0x0060da, 0x009fff, 0x46eaff]
+            case .reserve: shades = [0xE1C9FF, 0xA864FA, 0x6728B8, 0x7030BB, 0x9655DE, 0xD4B2FF]
+            case .shorten: shades = [0xFFF1A8, 0xFFE477, 0xF4C536, 0xF4C536, 0xF9D85A, 0xFFF3BC]
+            case .clarify: shades = [0xFFD6A3, 0xFFAC5D, 0xFF9237, 0xFF9337, 0xFFAC50, 0xFFE0B8]
+            case .pause: shades = [0xFFB1B5, 0xF3495C, 0xB80E33, 0xBC1039, 0xF23550, 0xFF99AC]
+            }
+            setTitleColor(indicator == .shorten || indicator == .clarify ? .black : .white, for: .normal)
             colors = shades.map { rgb in
                 let red = CGFloat(rgb >> 16) / 255
                 let green = CGFloat((rgb >> 8) & 255) / 255
@@ -89,6 +99,7 @@ final class GlassKey: UIButton {
             let opacity: CGFloat = style == .utility ? 0.68 : 0.87
             colors = shades.map { UIColor(white: $0, alpha: opacity) }
         }
+        if accented { layer.shadowColor = colors[2].cgColor }
         face.colors = colors.map(\.cgColor)
         layer.shadowOpacity = accented ? (flagged ? 0.75 : 0.35) : (dark ? 0.85 : 0.22)
         titleLabel?.layer.shadowOpacity = accented || dark ? 0.55 : 0
@@ -98,7 +109,8 @@ final class GlassKey: UIButton {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard bounds.width > 1, bounds.height > 1 else { return }
+        guard bounds.width > 1, bounds.height > 1, bounds != paintedBounds else { return }
+        paintedBounds = bounds
         let radius = (style == .pill || style == .primary) ? bounds.height / 2 : min(10, bounds.height * 0.25)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -113,16 +125,22 @@ final class GlassKey: UIButton {
 
     override var isHighlighted: Bool {
         didSet {
+            guard oldValue != isHighlighted else { return }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
             face.opacity = isHighlighted ? 0.58 : 1
-            if !UIAccessibility.isReduceMotionEnabled {
+            CATransaction.commit()
+            if style != .letter && !UIAccessibility.isReduceMotionEnabled {
                 transform = isHighlighted ? CGAffineTransform(scaleX: 0.95, y: 0.95) : .identity
             }
         }
     }
 
-    func markForReview(_ active: Bool) {
-        guard flagged != active else { return }
-        flagged = active
+    func markForReview(_ cue: ReadingCue) {
+        guard indicator != cue else { return }
+        indicator = cue
+        refreshPalette()
+        let active = flagged
         layer.removeAnimation(forKey: "review")
         layer.shadowRadius = active ? 8 : 4
         layer.shadowOpacity = active ? 0.75 : 0.35

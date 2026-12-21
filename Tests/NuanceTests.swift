@@ -103,4 +103,14 @@ final class NuanceTests: XCTestCase {
         XCTAssertFalse(SemanticCue.shouldConsult("Ce dossier sera prêt demain matin."))
         XCTAssertTrue(SemanticCue.shouldConsult("Tu es encore là ? Ça va entre nous ou tu as changé d’avis ?"))
     }
+
+    func testHesitationPreservesTheUnfinishedThought() {
+        let draft = "Je voudrais appeler lundi mais j’ai peur"
+        XCTAssertEqual(ReadingCue.local(draft).0, .clarify)
+        let proposal = NuanceEngine.fallback(draft).rewrite
+        XCTAssertTrue(proposal.contains("lundi"))
+        XCTAssertTrue(proposal.hasSuffix("j’ai peur…"))
+        XCTAssertFalse(proposal.contains("peur de"))
+        XCTAssertNil(NuanceEngine.cue("Je suis contente de te voir."))
+    }
 }

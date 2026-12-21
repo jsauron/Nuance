@@ -67,4 +67,36 @@ final class KeyboardStartupTests: XCTestCase {
         XCTAssertNotEqual(ink.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)),
                           ink.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))
     }
+
+    @MainActor
+    func testContextCannotCollapseKeyboard() throws {
+        let controller = KeyboardViewController()
+        controller.loadViewIfNeeded()
+        let view = controller.view!
+        func find(_ tag: String, in parent: UIView) -> UIView? {
+            if parent.accessibilityIdentifier == tag || parent.accessibilityLabel == tag { return parent }
+            for child in parent.subviews {
+                if let found = find(tag, in: child) { return found }
+            }
+            return nil
+        }
+        for size in [CGSize(width: 393, height: 260), CGSize(width: 844, height: 180)] {
+            view.frame = CGRect(origin: .zero, size: size)
+            view.layoutIfNeeded()
+            let grid = try XCTUnwrap(find("NuanceKeyGrid", in: view))
+            let initial = grid.bounds.height
+            let open = try XCTUnwrap(find("Contexte", in: view) as? UIButton)
+            open.sendActions(for: .touchUpInside)
+            view.layoutIfNeeded()
+            let panel = try XCTUnwrap(find("NuanceReviewPanel", in: view))
+            XCTAssertTrue(grid.isHidden)
+            XCTAssertFalse(grid.subviews.isEmpty)
+            XCTAssertGreaterThan(panel.bounds.height, 90)
+            XCTAssertEqual(panel.bounds.height, initial, accuracy: 1)
+            let close = try XCTUnwrap(find("Clavier", in: view) as? UIButton)
+            close.sendActions(for: .touchUpInside)
+            view.layoutIfNeeded()
+            XCTAssertFalse(grid.isHidden)
+        }
+    }
 }

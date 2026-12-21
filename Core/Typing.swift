@@ -2,6 +2,10 @@ import Foundation
 import NaturalLanguage
 
 enum Typing {
+    static func detectLanguage(_ sample: String, preference: String) async -> String {
+        guard !Task.isCancelled else { return "fr_FR" }
+        return language(sample, preference: preference)
+    }
     static func language(_ sample: String, preference: String) -> String {
         if ["fr_FR", "en_US"].contains(preference) { return preference }
         let tail = String(sample.suffix(180))

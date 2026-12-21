@@ -130,6 +130,10 @@ struct Advice: Equatable {
     let counsel: String
     let rewrite: String
     let source: String
+    func withReason(_ reason: String) -> Advice {
+        Advice(exposure: exposure, signal: signal, counsel: counsel, rewrite: rewrite,
+               source: "Règles locales · sans IA · " + reason)
+    }
 }
 // Conservative checks on generated text. Reject the suggestion when meaning is at risk.
 enum ReviewGuard {
@@ -253,10 +257,63 @@ private actor ModelGate {
 enum NuanceEngine {
     static var availability: String {
         #if canImport(FoundationModels) && !RULES_ONLY
-        if #available(iOS 26.0, macOS 26.0, *), SystemLanguageModel.default.isAvailable { return "Disponible" }
+        if #available(iOS 26.0, macOS 26.0, *) {
+            switch SystemLanguageModel.default.availability {
+            case .available:
+                return SystemLanguageModel.default.supportsLocale(Locale(identifier: "fr_FR")) ? "Disponible" : "Français indisponible"
+            case .unavailable(.deviceNotEligible): return "Appareil non compatible"
+            case .unavailable(.appleIntelligenceNotEnabled): return "Apple Intelligence désactivée"
+            case .unavailable(.modelNotReady): return "Modèle en préparation"
+            default: return "IA indisponible ici"
+            }
+        }
         #endif
         return "Règles locales"
     }
+    // Use a synthetic prompt only. A local fallback must never count as a model response.
+    static func probe() async -> String {
+        #if canImport(FoundationModels) && !RULES_ONLY
+        if #available(iOS 26.0, macOS 26.0, *) {
+            let state = availability
+            guard state == "Disponible" else { return state }
+            for _ in 0..<50 {
+                if Task.isCancelled { return "Test annulé" }
+                if await ModelGate.shared.take() {
+                    let outcome: String
+                    do {
+                        let session = LanguageModelSession()
+                        let response = try await session.respond(to: "En français, donne le nom d’une couleur en un mot.")
+                        outcome = response.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            ? "Réponse vide" : "Génération confirmée"
+                    } catch { outcome = failureReason(error) }
+                    await ModelGate.shared.release()
+                    return outcome
+                }
+                do { try await Task.sleep(for: .milliseconds(40)) } catch { return "Test annulé" }
+            }
+            return "Modèle occupé"
+        }
+        #endif
+        return "IA non intégrée à cette version"
+    }
+    #if canImport(FoundationModels) && !RULES_ONLY
+    @available(iOS 26.0, macOS 26.0, *)
+    private static func failureReason(_ error: Error) -> String {
+        guard let failure = error as? LanguageModelSession.GenerationError else {
+            return error is CancellationError ? "Annulé" : "Service Apple inaccessible"
+        }
+        switch failure {
+        case .assetsUnavailable: return "Modèle à télécharger"
+        case .unsupportedLanguageOrLocale: return "Langue non prise en charge"
+        case .concurrentRequests: return "Modèle occupé"
+        case .rateLimited: return "Limite temporaire atteinte"
+        case .exceededContextWindowSize: return "Contexte trop long"
+        case .guardrailViolation, .refusal: return "Réponse refusée par Apple"
+        case .unsupportedGuide, .decodingFailure: return "Format de réponse invalide"
+        @unknown default: return "Erreur du modèle"
+        }
+    }
+    #endif
     // nil means unavailable or invalid. A quiet decision suppresses a lexical false positive.
     static func semanticCue(_ draft: String) async -> SemanticCue? {
         #if canImport(FoundationModels) && !RULES_ONLY
@@ -288,17 +345,32 @@ enum NuanceEngine {
             guard context.count <= 6, details.situation.count <= 400,
                   context.allSatisfy({ $0.text.count <= 1000 }),
                   ([draft, details.situation] + context.map { $0.text }).allSatisfy(ReviewGuard.eligibleInput)
-            else { return local }
+            else { return local.withReason("Entrée filtrée") }
             for _ in 0..<15 {
                 guard !Task.isCancelled else { return local }
                 if await ModelGate.shared.take() {
-                    let result = try? await AppleReview.run(draft, context, details)
+                    let result: Advice
+                    do { result = try await AppleReview.run(draft, context, details) }
+                    catch {
+                        await ModelGate.shared.release()
+                        return local.withReason(failureReason(error))
+                    }
                     await ModelGate.shared.release()
-                    return Task.isCancelled ? local : result ?? local
+                    guard !Task.isCancelled else { return local }
+                    guard !result.source.contains("sans IA") else { return local.withReason("Réponse écartée") }
+                    if result.rewrite.isEmpty && !local.rewrite.isEmpty && details.intention != .feeling {
+                        return Advice(exposure: result.exposure, signal: result.signal,
+                                      counsel: result.counsel, rewrite: local.rewrite,
+                                      source: "Conseil IA Apple · Variante locale")
+                    }
+                    return result
                 }
                 do { try await Task.sleep(for: .milliseconds(40)) } catch { return local }
             }
-            return local
+            return local.withReason("Modèle occupé")
+        }
+        if #available(iOS 26.0, macOS 26.0, *) {
+            return local.withReason(availability)
         }
         #endif
         return local

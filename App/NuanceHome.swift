@@ -216,6 +216,7 @@ private struct SetupGuide: View {
 private struct PrivacyGuide: View {
     @Environment(\.scenePhase) private var phase
     @State private var model = NuanceEngine.availability
+    @State private var probe: Task<Void, Never>?
     @State private var expiration = ContextPreferences.expires
     @State private var saved = ContextPreferences.saved
     var body: some View {
@@ -225,6 +226,16 @@ private struct PrivacyGuide: View {
                 LabeledContent("Analyse distante", value: "Aucune")
                 LabeledContent("Messages enregistrés", value: "Aucun")
                 LabeledContent("IA dans l’app", value: model)
+                Button(probe == nil ? "Tester l’IA de l’app" : "Test en cours…") {
+                    probe = Task {
+                        let result = await NuanceEngine.probe()
+                        guard !Task.isCancelled else { return }
+                        model = result
+                        probe = nil
+                    }
+                }.disabled(probe != nil)
+                .onDisappear { probe?.cancel(); probe = nil }
+                Text("Le test utilise un exemple fictif. Pour vérifier l’extension séparément, touche ⚙ dans le clavier puis Tester l’IA du clavier.").font(.caption)
                 LabeledContent("Accès complet", value: "Non demandé")
                 Text("Dans chaque clavier, ouvre ⚙ pour consulter son état réel et ses préférences.").font(.footnote).foregroundStyle(.secondary)
                 Divider()
