@@ -67,11 +67,22 @@ final class KeyboardLaunch: XCTestCase {
             let qwerty = settings.switches.matching(NSPredicate(format: "label CONTAINS[c] 'QWERTY'")).firstMatch
             for toggle in [azerty, qwerty] {
                 XCTAssertTrue(toggle.waitForExistence(timeout: 3))
-                if toggle.value as? String != "1" {
-                    toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+                let enabled = NSPredicate(format: "value == '1'")
+                for attempt in 0..<2 {
+                    if enabled.evaluate(with: toggle) { break }
+                    XCTAssertTrue(toggle.isHittable)
+                    if attempt == 0 {
+                        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+                    } else {
+                        // Settings can drop the first touch during its push transition.
+                        // Retry only when the switch is still explicitly off.
+                        guard toggle.value as? String == "0" else { break }
+                        toggle.tap()
+                    }
+                    let ready = XCTNSPredicateExpectation(predicate: enabled, object: toggle)
+                    if XCTWaiter.wait(for: [ready], timeout: 8) == .completed { break }
                 }
-                let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)
-                XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed)
+                XCTAssertEqual(toggle.value as? String, "1", "Keyboard must be enabled in Settings")
             }
             let done = settings.buttons["Done"].firstMatch
             XCTAssertTrue(done.isEnabled)
