@@ -12,9 +12,15 @@ struct DraftSnapshot: Equatable {
     }
     // Swift String equality normalizes Unicode. Editing requires byte-for-byte identity.
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.document == rhs.document &&
-        [lhs.selected, lhs.before, lhs.after].map { $0.map { Array($0.utf8) } } ==
-        [rhs.selected, rhs.before, rhs.after].map { $0.map { Array($0.utf8) } }
+        func identical(_ a: String?, _ b: String?) -> Bool {
+            switch (a,b) {
+            case (nil,nil): return true
+            case let (a?,b?): return a.utf8.elementsEqual(b.utf8)
+            default: return false
+            }
+        }
+        return lhs.document == rhs.document && identical(lhs.selected, rhs.selected) &&
+            identical(lhs.before, rhs.before) && identical(lhs.after, rhs.after)
     }
     // Selection handles move through intermediate ranges. Keep the card only
     // while all visible bytes still match. This never authorizes an edit.
@@ -82,7 +88,7 @@ enum ReadingCue: String {
 enum LocalReview {
     enum Kind { case uncertainty, unfinished, hesitation, checking, waiting, escalation, privacy, reciprocity, approval, explanation, repeated, boundary }
     static let groups: [(Kind, [String])] = [
-        (.escalation, ["tu ne comprends jamais", "tu fais toujours", "tu m’énerves", "réponds-moi !", "c’est de ta faute", "tu te fous de moi", "tu réponds jamais", "tu abuses vraiment"]),
+        (.escalation, ["tu ne comprends jamais", "tu fais toujours", "tu m’énerves", "réponds-moi !", "c’est de ta faute", "tu te fous de moi", "tu réponds jamais", "tu ne réponds jamais", "tu abuses vraiment"]),
         (.privacy, ["je n’ai jamais dit ça à personne", "je ne l’ai dit à personne", "mon diagnostic", "mes résultats médicaux", "mon salaire", "toute ma vie dépend de toi"]),
         (.reciprocity, ["je ne me fais pas de films", "je me fais pas de films", "dis-moi que c’est réciproque", "rassure-moi sur ce que tu ressens"]),
         (.approval, ["mauvaise image de moi", "peur que tu me juges", "tu m’en veux", "rassure-moi", "tu me trouves lourde", "je te dérange pas au moins", "j’ai peur de te saouler", "tu m’en veux pas", "tu trouves que j’abuse"]),
@@ -163,6 +169,49 @@ enum LocalReview {
         return (emotion, words(candidate) == words(input) ? nil : candidate)
     }
 
+    // Recognize a complete statement followed by an optional disclosure.
+    // Avoid shortening quotations, explanations with a request or a limit, and
+    // cases where the detail is the only expression of how the author feels.
+    static func optionalDetail(_ draft: String) -> (kind: Kind, detail: String, proposal: String)? {
+        let clean = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard (28...600).contains(clean.count), !chosenConfidence(normalized(clean)),
+              !clean.contains(where: { "«»\"\n;:".contains($0) }),
+              let split = clean.firstIndex(where: { ".,!".contains($0) }) else { return nil }
+        let first = String(clean[..<split]).trimmingCharacters(in: .whitespaces)
+        let rest = String(clean[clean.index(after: split)...]).trimmingCharacters(in: .whitespaces)
+        guard !first.contains("?"), !rest.isEmpty, !rest.dropLast().contains(where: { ".?!".contains($0) }) else { return nil }
+        let head = words(first).joined(separator: " ")
+        let tail = words(rest).joined(separator: " ")
+        let sentiment = ["j ai envie de te revoir", "j aimerais te revoir", "j ai aime te voir",
+                         "j ai passe un bon moment", "tu me manques", "j ai adore te voir",
+                         "j aimerais qu on se revoie", "j ai beaucoup aime notre soiree"]
+        let waiting = ["j ai regarde", "j ai verifie", "j ai consulte", "j ai surveille",
+                       "j ai rafraichi", "j ai ouvert", "j ai relu"]
+        let subjects = ["mon portable", "mon telephone", "mes notifications", "notre conversation",
+                        "nos messages", "notre discussion", "ta derniere connexion"]
+        let duration = ["toute la soiree", "toute la nuit", "toutes les cinq minutes", "toutes les deux minutes",
+                        "sans arret", "en boucle", "plusieurs fois", "dix fois", "au moins dix fois"]
+        let statement = first.prefix(1).uppercased() + String(first.dropFirst()) + (clean[split] == "!" ? "!" : ".")
+        if sentiment.contains(head), !rest.contains("?") {
+            if let verb = waiting.first(where: { tail.hasPrefix($0 + " ") }),
+               let subject = subjects.first(where: { tail.contains(" " + $0 + " ") }),
+               duration.contains(where: { tail == verb + " " + subject + " " + $0 || tail == verb + " " + $0 + " " + subject }) {
+                return (.waiting, rest, statement)
+            }
+            if ["j espere que c est reciproque", "j espere que toi aussi", "je sais pas si c est partage",
+                "je ne sais pas si c est reciproque"].contains(tail) {
+                return (.reciprocity, rest, statement + " Et toi ?")
+            }
+        }
+        if ["je ne peux pas venir", "je ne peux pas venir ce soir", "je ne suis pas disponible ce soir",
+            "je ne pourrai pas venir demain", "je prefere rester chez moi ce soir"].contains(head),
+           !rest.contains("?"), ["je suis vraiment desolee de devoir me justifier", "je suis desolee je voulais juste que tu comprennes",
+            "j espere que tu ne m en veux pas trop", "j espere que tu ne le prends pas mal"].contains(tail) {
+            return (.explanation, rest, statement)
+        }
+        return nil
+    }
+
     static func match(_ draft: String) -> (Kind, String)? {
         let text = normalized(draft).trimmingCharacters(in: .whitespacesAndNewlines)
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
@@ -176,6 +225,7 @@ enum LocalReview {
             }
             return nil
         }
+        if let optional = optionalDetail(draft) { return (optional.kind, optional.detail) }
         // A trailing hesitation may be unfinished. Do not guess its object.
         let end = text.trimmingCharacters(in: CharacterSet(charactersIn: " .…"))
         if let suffix = ["mais j’ai peur", "mais j’ai peur de", "mais je crains que", "mais j’hésite à"].first(where: { end.hasSuffix($0) }),
@@ -185,6 +235,11 @@ enum LocalReview {
         if !chosenConfidence(text), let detail = find(["j’ai vérifié plusieurs fois", "j’ai regardé dix fois", "je rafraîchis la conversation", "je guette ton message", "je regarde si tu es en ligne"]),
            find(["si tu avais répondu", "si tu étais en ligne", "j’hésite à t’en parler", "j’ose pas te le dire", "toute la soirée", "toute la nuit"]) != nil {
             return (.hesitation, detail)
+        }
+        if !chosenConfidence(text), let intensity = find(["toute la nuit", "des dizaines de fois", "pendant des heures", "sans arrêt", "chaque minute"]),
+           find(["ton profil", "ta dernière connexion", "si tu étais connecté", "notre conversation", "si tu avais vu", "si tu étais en ligne"]) != nil,
+           find(["je retourne", "j’ai actualisé", "j’ai rouvert", "je rafraîchis", "j’ai guetté", "j’ai regardé", "je vérifie"]) != nil {
+            return (.waiting, intensity)
         }
         if let rush = find(["réponds moi", "réponds-moi", "répond moi", "réponds", "répond"]), (text.hasPrefix(rush) || text.contains(", " + rush)),
            find(["tout de suite", "immédiatement", "maintenant", "sinon je te bloque"]) != nil,
@@ -354,6 +409,15 @@ enum LocalReview {
         let original = draft.replacingOccurrences(of: "'", with: "’")
         let excerpt = original.range(of: phrase, options: [.caseInsensitive, .diacriticInsensitive]).map { String(original[$0]) } ?? phrase
         let quote = "« \(excerpt.prefix(90)) »"
+        if !invited, let part = optionalDetail(draft), part.kind == kind {
+            let tip: String
+            switch kind {
+            case .reciprocity: tip = "Tu peux demander ce que l’autre ressent sans suggérer la réponse."
+            case .waiting: tip = "Ta première phrase dit déjà ce que tu ressens. À toi de choisir si tu veux aussi raconter l’attente."
+            default: tip = "Ta limite est claire. Tu peux t’arrêter là si tu n’as pas besoin d’être rassurée."
+            }
+            return result("Indéterminée", quote, tip, part.proposal)
+        }
         switch kind {
         case .uncertainty:
             let pair = feelingPair(draft)
@@ -426,6 +490,9 @@ enum LocalReview {
             }
             return result("Élevée", "Détail intime · " + quote, invited ? "L’autre personne t’invite à parler. Partage seulement ce que tu souhaites confier." : "Attendre · Es-tu à l’aise à l’idée de confier ce détail par écrit ?")
         case .escalation:
+            if ["tu réponds jamais", "tu ne réponds jamais"].contains(text.trimmingCharacters(in: CharacterSet(charactersIn: " !."))) {
+                return result("Indéterminée", quote, "« Jamais » généralise le reproche. Tu peux décrire ce que tu constates.", "Je n’ai toujours pas de réponse.")
+            }
             let request = text.trimmingCharacters(in: CharacterSet(charactersIn: " !."))
             if ["réponds-moi tout de suite", "réponds maintenant", "réponds moi maintenant", "répond moi maintenant", "réponds-moi immédiatement", "réponds-moi maintenant"].contains(request) {
                 return result("Indéterminée", quote, "Attendre · L’urgence est claire. Tu peux la garder en disant ce dont tu as besoin.", "Réponds-moi maintenant, s’il te plaît.")

@@ -23,8 +23,11 @@ struct SandboxView: View {
     @State private var generation = 0
     @Environment(\.scenePhase) private var phase
     @State private var task: Task<Void, Never>?
+    @State private var timeout: Task<Void, Never>?
     private func invalidate() {
         generation += 1
+        timeout?.cancel()
+        timeout = nil
         task?.cancel()
         task = nil
         advice = nil
@@ -60,11 +63,22 @@ struct SandboxView: View {
                 return
             }
             hint = local.counsel
+            timeout = Task {
+                do { try await Task.sleep(for: .seconds(Typing.reviewBudget)) } catch { return }
+                guard !Task.isCancelled, generation == token, loading, details == options,
+                      draft.utf8.elementsEqual(snapshot.utf8) else { return }
+                task?.cancel()
+                reviewed = snapshot
+                advice = local.withReason("Délai IA dépassé")
+                loading = false
+            }
 
             let result = await NuanceEngine.analyze(snapshot, context: [], details: options)
             guard !Task.isCancelled, generation == token, details == options,
                   draft.utf8.elementsEqual(snapshot.utf8) else { return }
             reviewed = snapshot
+            timeout?.cancel()
+            timeout = nil
             advice = result
             loading = false
         }
@@ -199,7 +213,7 @@ struct SandboxView: View {
             .task(id: draft) {
                 guard !draft.isEmpty else { return }
                 let sample = draft
-                do { try await Task.sleep(for: .milliseconds(160)) } catch { return }
+                do { try await Task.sleep(for: .milliseconds(Typing.localPause)) } catch { return }
                 let result = await ReadingCue.compute(sample)
                 guard !Task.isCancelled, !loading, draft.utf8.elementsEqual(sample.utf8) else { return }
                 hint = result.1

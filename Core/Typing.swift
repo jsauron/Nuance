@@ -2,6 +2,12 @@ import Foundation
 import NaturalLanguage
 
 enum Typing {
+    static let azerty = ["azertyuiop", "qsdfghjklm", "wxcvbn"]
+    static let qwerty = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+    static let localPause = 85
+    static let modelPause = 550
+    static let automaticBudget = 1500
+    static let reviewBudget = 6
     static func detectLanguage(_ sample: String, preference: String) async -> String {
         guard !Task.isCancelled else { return "fr_FR" }
         return language(sample, preference: preference)
