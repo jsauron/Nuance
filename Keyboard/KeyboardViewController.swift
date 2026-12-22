@@ -17,9 +17,9 @@ final class KeyboardViewController: UIInputViewController {
     private var insertionCheck: Task<Void, Never>?
     private var shifted = false
     #if QWERTY
-    private let alphabet = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+    private let alphabet = Typing.qwerty
     #else
-    private let alphabet = ["azertyuiop", "qsdfghjklm", "wxcvbn"]
+    private let alphabet = Typing.azerty
     #endif
     private var numeric = false
     private var showLetterPreview = true
@@ -31,6 +31,7 @@ final class KeyboardViewController: UIInputViewController {
     private let reading = UIStackView()
     private var reviewSnapshot: DraftSnapshot?
     private var fallbackTask: Task<Void, Never>?
+    private var modelDeadline: Task<Void, Never>?
     private var cueTask: Task<Void, Never>?
     private let status = UILabel()
     private let detail = UILabel()
@@ -201,6 +202,14 @@ final class KeyboardViewController: UIInputViewController {
             let inset = (max(0, area.width - 10) + rowGap) / 20
             if row.layoutMargins.left != inset { row.layoutMargins = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset) }
         }
+        if !numeric, keys.arrangedSubviews.count == 4,
+           let third = keys.arrangedSubviews[2] as? UIStackView, third.arrangedSubviews.count >= 3 {
+            let gap = rowGap * (10 - CGFloat(alphabet[2].count)) / 2 + (alphabet[2].count == 7 ? 8 : 10)
+            for key in [third.arrangedSubviews[0], third.arrangedSubviews[third.arrangedSubviews.count - 2]]
+                where third.customSpacing(after: key) != gap {
+                third.setCustomSpacing(gap, after: key)
+            }
+        }
         if attached, let globe = switchKey {
             let needed = needsInputModeSwitchKey
             if globe.isHidden == needed {
@@ -246,7 +255,10 @@ final class KeyboardViewController: UIInputViewController {
         if !ownEdit, insertionCheck != nil, reading.isHidden { return }
         if !reading.isHidden, let original = reviewSnapshot {
             let current = snapshot
-            if original == current { return }
+            if original == current {
+                if !original.hasSelection && showingResult && !rewrite.isEmpty { status.text = "Sélectionne le passage" }
+                return
+            }
             if showingResult, original.acceptsSelection(current, replacement: rewrite) {
                 selectedSnapshot = current
                 reviewSnapshot = current
@@ -266,17 +278,26 @@ final class KeyboardViewController: UIInputViewController {
             let token = generation
             cueTask = Task { [weak self] in
                 do {
-                    try await Task.sleep(for: .milliseconds(160))
+                    try await Task.sleep(for: .milliseconds(Typing.localPause))
                     try Task.checkCancellation()
                     self?.refreshCue()
-                    try await Task.sleep(for: .milliseconds(940))
+                    try await Task.sleep(for: .milliseconds(Typing.modelPause - Typing.localPause))
                     try Task.checkCancellation()
                 } catch { return }
                 guard let original = self?.automaticSnapshot(token),
-                      await SemanticCue.consultAfterPause(original.draft),
-                      let cue = await NuanceEngine.semanticCue(original.draft),
-                      !Task.isCancelled, let self,
-                      self.automaticSnapshot(token) == original else { return }
+                      await SemanticCue.consultAfterPause(original.draft), !Task.isCancelled else { return }
+                // A late classification must neither interrupt typing nor supersede a manual review.
+                let start = ContinuousClock.now
+                let deadline = Task { [weak self] in
+                    do { try await Task.sleep(for: .milliseconds(Typing.automaticBudget)) } catch { return }
+                    guard self?.generation == token else { return }
+                    self?.cueTask?.cancel()
+                }
+                self?.modelDeadline = deadline
+                defer { deadline.cancel() }
+                guard let cue = await NuanceEngine.semanticCue(original.draft), cue != .quiet,
+                      start.duration(to: .now) < .milliseconds(Typing.automaticBudget),
+                      !Task.isCancelled, let self, self.automaticSnapshot(token) == original else { return }
                 self.displayCue(cue.question, indicator: cue.indicator, source: "IA Apple", sample: original.draft)
             }
         }
@@ -321,6 +342,8 @@ final class KeyboardViewController: UIInputViewController {
         fallbackTask = nil
         hideWords()
         cueCalculation?.cancel()
+        modelDeadline?.cancel()
+        modelDeadline = nil
         cueTask?.cancel()
         cueTask = nil
         generation += 1; analysisTask?.cancel(); analysisTask = nil; selectedSnapshot = nil; rewrite = ""
@@ -355,7 +378,7 @@ final class KeyboardViewController: UIInputViewController {
             let choice = languageChoice
             let token = generation
             wordTask = Task { [weak self] in
-                do { try await Task.sleep(for: .milliseconds(110)) } catch { return }
+                do { try await Task.sleep(for: .milliseconds(185)) } catch { return }
                 let language = await Typing.detectLanguage(sample, preference: choice)
                 guard !Task.isCancelled, let self, self.generation == token, self.attached,
                       self.reading.isHidden, !self.editingContext, self.snapshot == current else { return }
@@ -896,7 +919,12 @@ final class KeyboardViewController: UIInputViewController {
     private func showKeys() {
         invalidate()
         importing = false; clearContext(); detail.text = nil
-        reading.isHidden = true; apply.isHidden = true; keys.isHidden = false; buildKeys(); refreshCue()
+        reading.isHidden = true
+        apply.isHidden = true
+        keys.isHidden = false
+        if keys.arrangedSubviews.isEmpty { buildKeys() }
+        if attached { automaticShift() }
+        refreshCue()
     }
     private func showCard(_ message: String) {
         clearSpace()
@@ -954,7 +982,17 @@ final class KeyboardViewController: UIInputViewController {
         showCard("Analyse en cours…")
         review.setTitle("Retour au clavier", for: .normal)
         review.accessibilityLabel = "Retour au clavier"
-        let local = NuanceEngine.fallback(draft, context: turns, details: options)
+        status.text = "Relecture sur cet iPhone…"
+        analysisTask = Task { [weak self] in
+            let local = await NuanceEngine.initialReview(draft, details: options)
+            guard !Task.isCancelled, let self, self.generation == token, self.attached else { return }
+            self.continueReview(local, original: original, options: options, summary: summary, turns: turns, token: token)
+        }
+    }
+    private func continueReview(_ local: Advice, original: DraftSnapshot, options: ReviewContext,
+                                summary: String, turns: [Turn], token: Int) {
+        guard snapshot == original else { showKeys(); return }
+        let draft = original.draft
         detail.text = local.rewrite.isEmpty ? local.counsel : local.rewrite
         status.text = "Règles locales · vérification en cours…"
         if draft.trimmingCharacters(in: .whitespacesAndNewlines).count == 1 {
@@ -971,7 +1009,7 @@ final class KeyboardViewController: UIInputViewController {
             return
         }
         fallbackTask = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(15)) } catch { return }
+            do { try await Task.sleep(for: .seconds(Typing.reviewBudget)) } catch { return }
             guard let self, !Task.isCancelled, self.generation == token, !self.showingResult else { return }
             self.analysisTask?.cancel()
             self.present(local.withReason("Délai IA dépassé"), original: original, options: options, summary: summary, turns: turns)
@@ -1075,8 +1113,14 @@ final class KeyboardViewController: UIInputViewController {
         // Acknowledge only what the host actually returned. Never retry.
         let token = generation
         insertionCheck = Task { [weak self] in
-            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-            guard let self, self.attached, self.generation == token, self.reading.isHidden else { return }
+            // Some hosts first report the old selection, then move the caret.
+            // Observe updates briefly, without issuing a second write.
+            for delay in [60, 120, 220, 350] {
+                do { try await Task.sleep(for: .milliseconds(delay)) } catch { return }
+                guard let self, self.attached, self.generation == token, self.reading.isHidden else { return }
+                if original.confirmsInsertion(self.snapshot, of: value) { break }
+            }
+            guard let self, self.attached, self.generation == token else { return }
             self.insertionCheck = nil
             let now = self.snapshot
             if original.confirmsInsertion(now, of: value) {
@@ -1198,8 +1242,8 @@ final class KeyboardViewController: UIInputViewController {
             guard let self, self.generation == token, self.attached, !Task.isCancelled else { return }
             self.fallbackTask?.cancel()
             self.status.text = "IA Apple · " + result
-            self.detail.text = result == "Génération confirmée"
-                ? "Le modèle a répondu depuis ce clavier. Une relecture peut encore utiliser les règles locales si le conseil généré ne passe pas les vérifications."
+            self.detail.text = result.hasSuffix(" ms")
+                ? "Test fictif de réassurance. Temps du modèle Apple, hors pause de frappe. Le premier appel peut être plus lent."
                 : "Le clavier utilise les règles locales. " + result + ". Compare avec le test dans Nuance → Confidentialité."
             if ProcessInfo.processInfo.environment["NUANCE_EPHEMERAL_SIM"] == "1" {
                 print("MODEL_PROBE", result)

@@ -67,6 +67,21 @@ import Foundation
         check(!NuanceEngine.readyLocally(doubleCheck, details: ReviewContext(situation: "Un échange en cours")), "tenir compte du texte fourni")
         check(!ReviewGuard.validCounsel("Gardez vos messages courts et concis."), "écarter un conseil interchangeable")
         check(!ReviewGuard.changesMeaningfulWords("Je pense que tout va bien.", draft: "Je pensais que tout va bien."), "temps verbal seul")
+        for rows in [Typing.azerty, Typing.qwerty] {
+            check(rows.count == 3 && rows.joined().count == 26 && Set(rows.joined()).count == 26, "alphabet complet")
+        }
+        check(Typing.qwerty == ["qwertyuiop", "asdfghjkl", "zxcvbnm"], "placement QWERTY")
+        check(Typing.azerty == ["azertyuiop", "qsdfghjklm", "wxcvbn"], "placement AZERTY")
+        check(SemanticCue.verified("reassurance", evidence: "rendez-vous", draft: "Je confirme notre rendez-vous, je serai là vers 18 h.") == nil, "confirmation pratique")
+        check(SemanticCue.verified("privacy", evidence: "très triste", draft: "Je suis très triste et j’aimerais que tu m’écoutes.") == nil, "soutien protégé")
+        let disclosure = "J’ai aimé te voir, j’ai ouvert notre discussion plusieurs fois."
+        check(NuanceEngine.fallback(disclosure).rewrite == "J’ai aimé te voir.", "détail optionnel")
+        check(NuanceEngine.fallback(disclosure + " J’ai besoin d’aide.").rewrite.isEmpty, "préserver une demande ajoutée")
+        check(NuanceEngine.fallback("Tu me manques. J’espère que toi aussi.").rewrite == "Tu me manques. Et toi ?", "question de réciprocité")
+        check(NuanceEngine.fallback("Je ne peux pas venir ce soir, j’espère que tu ne le prends pas mal.").rewrite == "Je ne peux pas venir ce soir.", "limite conservée")
+        check(NuanceEngine.fallback("Tu ne réponds jamais !").rewrite == "Je n’ai toujours pas de réponse.", "reproche ramené au fait")
+        check(ReadingCue.local("J’ai rouvert notre conversation des dizaines de fois").0 == .reserve, "vérification implicite")
+        check(ReadingCue.local("J’ai rouvert notre conversation pour retrouver le lieu.").0 == .neutral, "retrouver un lieu")
         let id = UUID()
         func snap(_ selection: String? = "é👩🏽‍💻", _ before: String? = "a", _ after: String? = "b", _ doc: UUID? = nil) -> DraftSnapshot {
             DraftSnapshot(document:doc ?? id, selected:selection, before:before, after:after)

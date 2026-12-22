@@ -68,7 +68,7 @@ final class KeyboardStartupTests: XCTestCase {
             key.sendActions(for: .touchUpInside)
         }
         for size in [CGSize(width: 320, height: 216), CGSize(width: 393, height: 260),
-                     CGSize(width: 844, height: 180)] {
+                     CGSize(width: 440, height: 302), CGSize(width: 844, height: 180)] {
             view.frame = CGRect(origin: .zero, size: size)
             for style in [UIUserInterfaceStyle.light, .dark] {
                 keyboard.overrideUserInterfaceStyle = style
@@ -87,6 +87,9 @@ final class KeyboardStartupTests: XCTestCase {
                     if page == 0 {
                         let grid = try XCTUnwrap(visible.first { $0.accessibilityLabel == "a" }?.superview?.superview as? UIStackView)
                         let rows = grid.arrangedSubviews.prefix(3).compactMap { $0 as? UIStackView }
+                        let pitch = rows[0].arrangedSubviews[1].frame.midX - rows[0].arrangedSubviews[0].frame.midX
+                        XCTAssertEqual(rows[2].arrangedSubviews[2].frame.midX - rows[2].arrangedSubviews[1].frame.midX, pitch, accuracy: 1)
+                        XCTAssertEqual(rows[0].arrangedSubviews[2].frame.midX, rows[2].arrangedSubviews[1].frame.midX, accuracy: 1)
                         XCTAssertEqual(rows.map { row in row.arrangedSubviews.compactMap { ($0 as? GlassKey)?.accessibilityLabel }.filter { $0.count == 1 }.joined() }, ["azertyuiop", "qsdfghjklm", "wxcvbn"])
                     }
                     if page == 5 { XCTAssertTrue(visible.contains { $0.accessibilityLabel == "😊" }) }
@@ -116,7 +119,7 @@ final class KeyboardStartupTests: XCTestCase {
             }
             return nil
         }
-        for size in [CGSize(width: 393, height: 260), CGSize(width: 844, height: 180)] {
+        for size in [CGSize(width: 393, height: 260), CGSize(width: 440, height: 302), CGSize(width: 844, height: 180)] {
             view.frame = CGRect(origin: .zero, size: size)
             view.layoutIfNeeded()
             let grid = try XCTUnwrap(find("NuanceKeyGrid", in: view))
