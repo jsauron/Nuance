@@ -2,6 +2,32 @@ import XCTest
 
 final class KeyboardLaunch: XCTestCase {
     @MainActor
+    func testHostApplyAndUndo() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["NUANCE_EPHEMERAL_SIM"] == "1", "Disposable simulator only")
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-NuanceHostFixture"]
+        app.launch()
+        let trial = app.buttons["Essayer le clavier"]
+        XCTAssertTrue(trial.waitForExistence(timeout: 10))
+        trial.tap()
+        let editor = app.textViews.firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        let original = "Tu m’en veux ? Promis ?"
+        XCTAssertEqual(editor.value as? String, original)
+        app.buttons["Relire"].firstMatch.tap()
+        let use = app.buttons["Appliquer au brouillon"].firstMatch
+        XCTAssertTrue(use.waitForExistence(timeout: 5))
+        use.tap()
+        let undo = app.buttons["Annuler le remplacement"].firstMatch
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        XCTAssertEqual(editor.value as? String, "Tu m’en veux ?")
+        undo.tap()
+        XCTAssertEqual(editor.value as? String, original)
+        XCTAssertFalse(use.exists)
+    }
+
+    @MainActor
     func testEnableAndTypeOnFreshSimulator() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["NUANCE_EPHEMERAL_SIM"] == "1",
                           "Only on the disposable CI simulator")

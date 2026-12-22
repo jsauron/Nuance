@@ -84,7 +84,13 @@ import Foundation
         check(NuanceEngine.fallback("Répond moi maintenant !").rewrite.contains("s’il te plaît"), "pression")
         check(NuanceEngine.cue("Je réponds maintenant à ton mail.") == nil, "factuel")
         check(NuanceEngine.cue("Désolée je veux pas que tu crois que je mens.") != nil, "justification")
+        check(unselected.sameVisibleDraft(as: snap("Salut", "", " 👋")), "sélection en cours")
+        check(!unselected.sameVisibleDraft(as: snap("Salut", "", " 👋!")), "brouillon modifié")
         let original = snap()
+        check(original.confirmsInsertion(snap(nil, "aCoucou", "b"), of: "Coucou"), "confirmation de remplacement")
+        check(!original.confirmsInsertion(original, of: "Coucou"), "refus de la messagerie")
+        check(!original.confirmsInsertion(snap(nil, "aCoucou", "b", UUID()), of: "Coucou"), "autre document")
+        check(!original.confirmsInsertion(snap(nil, "aCoucou", nil), of: "Coucou"), "après inconnu")
         check(original.canReplace(snap(), with:"ok"), "accord")
         for changed in [snap(nil), snap("e\u{301}👩🏽‍💻"), snap("x"), snap("é👩🏽‍💻", "c"), snap("é👩🏽‍💻","a","c"), snap("é👩🏽‍💻","a","b",UUID())] {
             check(!original.canReplace(changed, with:"ok"), "obsolète")

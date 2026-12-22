@@ -373,6 +373,9 @@ enum NuanceEngine {
         guard draft.count <= 2000, !draft.isEmpty else { return advice }
         return details.contextualize(advice, draft: draft, turns: context)
     }
+    static func initialReview(_ draft: String, details: ReviewContext) async -> Advice {
+        fallback(draft, details: details)
+    }
     static func readyLocally(_ local: Advice, details: ReviewContext) -> Bool {
         guard details.situation.isEmpty, !local.rewrite.isEmpty else { return false }
         return local.signal != "Une autre formulation" || local.rewrite.hasPrefix("Peux-tu me dire quand ")
