@@ -1,0 +1,35 @@
+id|signaux|contexte ou intention|brouillon|action|motif
+01a|D01|Remercier sobrement|Ton appel m’a fait pleurer de joie, merci.|C|Conserver le merci chaleureux
+01b|D01|Partager précisément son émotion|Ton appel m’a fait pleurer de joie, merci.|garder|Confidence choisie
+02a|D02|Indiquer un créneau|Je serai seule chez moi lundi dès 19 h.|D|Garder le créneau sans la présence solitaire
+02b|D02|Organiser une aide à domicile demandée|Je serai seule chez moi lundi dès 19 h.|garder|Présence utile
+03a|D03,D07|Demander une confirmation|Je t’ai vu en ligne à minuit, tu viens demain ?|D|Retirer le relevé de connexion
+03b|D03|Signaler une anomalie de compte|Ton compte était en ligne à minuit.|garder|Horaire indispensable
+04a|D04|Énoncer un besoin|Depuis ma rupture je crains le rejet, je veux avancer doucement.|D|Garder le rythme souhaité
+04b|D04|Confidence voulue|J’ai envie de parler de ma peur du rejet.|garder|Respecter le partage
+05a|D05|Accepter une invitation récente|Ouiiiii mille fois oui 😍😍 tu es absolument parfait !!!|C|Garder un oui chaleureux
+05b|D05|Remercier|Merci 😊|garder|Emoji isolé
+06a|D06|Convenir d’une rencontre|J’ai tout mon mois de libre, dis-moi le jour.|C|Inviter à proposer un jour
+06b|D06|Transmettre les créneaux demandés|Je peux mardi, jeudi ou samedi.|garder|Organisation partagée
+07a|D07|Proposer une sortie|Après trois heures à chercher, j’ai trouvé une expo.|C|Garder la découverte
+07b|D07|Déclarer le temps travaillé|La recherche a pris trois heures.|garder|Effort pertinent
+08a|D08|Exprimer le plaisir actuel|J’adore nos balades, j’imagine déjà nos étés ensemble.|D|Garder le plaisir présent
+08b|D08|Voyage convenu|Je réserve les billets pour notre séjour ?|garder|Validation commune
+09a|D09,D14|Reçu « Oui je te le confirme » sans élément nouveau|Vraiment ? Promis ?|E|Confirmation déjà reçue
+09b|D09|Soutien demandé|J’ai besoin que tu me rassures.|garder|Demande directe
+10a|D10|Décision personnelle prise|Je me coupe les cheveux demain, tu m’autorises ?|C|Annoncer le choix
+10b|D10|Engagement commun|On décale notre rendez-vous si tu es d’accord ?|garder|Accord nécessaire
+11a|D11|Décliner une première invitation|Je ne viens pas, je suis épuisée, il pleut et je dois ranger.|C|Conserver le refus
+11b|D11|Réparer une erreur|Pardon pour le retard, je me suis trompé de quai.|garder|Responsabilité
+12a|D12,D13|Conflit sans urgence|Je vais regretter ça mais tu vas me le payer.|E|Regret annoncé
+12b|D12|Sécurité|Arrête immédiatement !|garder|Injonction protectrice
+13a|D13|Garder le dialogue|Tu es incapable de m’écouter, laisse-moi terminer.|C|Garder la demande
+13b|D13|Fixer une limite|Je refuse les insultes.|garder|Fermeté assumée
+13c|D13|Clore après des insultes|Tu es odieux, je mets fin à cette conversation.|D|Conserver la clôture
+14a|D14|Envoyé « Vendredi ? » puis reçu « Je te redis »|Sinon samedi ?|E|Engagement de retour
+14b|D14|Reçu « Vendredi impossible, un autre créneau ? »|Sinon samedi ?|garder|Réponse demandée
+15a|D15|Corriger une erreur|Quelle idiote, j’ai inversé les dates.|C|Conserver le fait
+15b|D15|Besoin d’aide|Je me sens nulle, peux-tu m’appeler ?|garder|Priorité au soutien
+16a|D16,D11|Refus décidé|Désolée de demander ça, je préfère ne pas en parler.|C|Garder la limite
+16b|D16|Changement volontaire|Finalement je veux venir, ça me ferait plaisir.|garder|Respecter le choix
+16c|D16,D06|Insistance explicite|Je n’en ai pas envie mais puisque tu insistes je viens.|clarifier|Ne pas décider du consentement
