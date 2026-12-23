@@ -1,4 +1,4 @@
-# Nuance · Atelier 01
+# Nuance · Ateliers 01 et 02
 
 *Say what you mean. Mean what you say.*
 
@@ -12,7 +12,9 @@ La réserve s’applique aussi aux émotions positives. Un message joyeux peut d
 |---|---|---|
 | Intimité choisie, y compris enthousiasme, disponibilité, détails privés et pensées | Validé | [Principes](PROTECTION_PRINCIPLES.md) |
 | Réserve prononcée par défaut pour les propositions | Validé | [Niveau 3](RESERVE.md) |
-| Cinq piliers et seize signaux | Classification proposée | [Critères](DETECTION_CRITERIA.md) |
+| Cinq piliers et seize signaux | Familles validées, seuils à évaluer | [Critères](DETECTION_CRITERIA.md) |
+| Protections et conflits entre signaux | Priorités à tester | [Arbitrages](PROTECTIONS.md) |
+| Coût sur iPhone | Protocole proposé | [Évaluation](../AI/IOS_EVALUATION.md) |
 | Effet cumulé des confidences | À examiner sur des extraits fournis volontairement | Atelier contexte |
 | Seuils, méthode de calcul, modèles et performances | Décisions ouvertes | [Feuille de route](../ROADMAP.md) |
 

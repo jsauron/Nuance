@@ -14,6 +14,6 @@ Core UX: always visible, compact local cue while typing ("À relire" if heuristi
 4. Automatic on-device semantic cue after a typing pause, with ephemeral local rules as fallback. Show the source. No automatic edits, clipboard reads, storage or cloud calls. Detailed review with imported context remains opt-in.
 5. On selected text, applying verified result inserts only that text's replacement with user consent; changing text invalidates action.
 
-## Atelier 01 · Décisions produit
+## Ateliers 01 et 02 · Décisions produit
 
-Consulter le [registre des décisions](Product/VISION.md) pour les principes de protection, la réserve rédactionnelle et les hypothèses de détection.
+Consulter le [registre des décisions](Product/VISION.md) pour les principes de protection, la réserve rédactionnelle et les critères de détection et les arbitrages à tester.

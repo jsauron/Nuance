@@ -1,6 +1,6 @@
 # Ce que Nuance protège
 
-## Cinq piliers proposés
+## Cinq piliers retenus
 
 | Pilier | Question à poser avant une suggestion |
 |---|---|
