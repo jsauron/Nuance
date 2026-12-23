@@ -177,7 +177,11 @@ final class KeyboardLaunch: XCTestCase {
         if !review.waitForExistence(timeout: 5) { XCTFail(String(app.debugDescription.suffix(3500))); return }
         let first = app.buttons.matching(NSPredicate(format: "label ==[c] 'a'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 3))
+        XCTAssertTrue(first.isHittable)
         first.tap()
+        // The keyboard and the host publish separate accessibility snapshots.
+        let inserted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value ==[c] %@", "a"), object: editor)
+        XCTAssertEqual(XCTWaiter.wait(for: [inserted], timeout: 3), .completed)
         XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
         // A third-party keyboard exposes its controls without an XCUI keyboard container.
         let baseline = review.frame.minY
