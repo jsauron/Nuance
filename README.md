@@ -101,7 +101,7 @@ swiftc -O -D DETECTION_BENCH Core/*.swift Scripts/DetectionLatency.swift -o /tmp
 
 ## Atelier 03 · Cible produit
 
-Le [registre des décisions](Docs/Product/VISION.md) relie les cinq ateliers. La [matrice contextuelle](Docs/Product/CONTEXT_MATRIX.md), les [règles de confidentialité](Docs/Security/CONTEXT_PRIVACY.md) et le [protocole d’évaluation](Docs/AI/CONTEXT_EVALUATION.md) décrivent la cible. Cette consolidation documentaire conserve le délai actuel de deux minutes du clavier. La session adaptative, la fenêtre étendue, les nouveaux contrôles de sécurité et les analyses contextuelles avancées restent à développer. Aucun service distant activé.
+Le [registre des décisions](Docs/Product/VISION.md) relie les six ateliers. La [matrice contextuelle](Docs/Product/CONTEXT_MATRIX.md), les [règles de confidentialité](Docs/Security/CONTEXT_PRIVACY.md) et le [protocole d’évaluation](Docs/AI/CONTEXT_EVALUATION.md) décrivent la cible. Cette consolidation documentaire conserve le délai actuel de deux minutes du clavier. La session adaptative, la fenêtre étendue, les nouveaux contrôles de sécurité et les analyses contextuelles avancées restent à développer. Aucun service distant activé.
 
 Contrôles documentaires depuis la racine avec `swift Scripts/CheckAtelier02.swift` et `swift Scripts/CheckAtelier03.swift`. Ils vérifient les spécifications et la couverture des exemples. La qualité des prédictions doit être testée séparément.
 
@@ -114,3 +114,7 @@ Après les deux contrôles précédents, lancer `swift Scripts/CheckAtelier04.sw
 ## Atelier 05 · Architecture cible
 
 [Décisions techniques](Docs/Architecture/SYSTEM_ARCHITECTURE.md) · [Mesures et critères](Docs/AI/MODEL_EVALUATION.md). La V1 reste locale. La bibliothèque, le classificateur spécialisé et les budgets proposés restent à évaluer. Aucun changement du clavier installé. Exécuter `swift Scripts/CheckAtelier05.swift` depuis la racine pour contrôler les références et les permissions des deux extensions.
+
+## Atelier 06 · Performance et réactivité
+
+[Architecture P01–P12](Docs/Performance/PERFORMANCE_ARCHITECTURE.md) · [Nuance Lab et résultats exploratoires](Docs/Performance/NUANCE_LAB.md). Lancer `Scripts/atelier06.sh` pour les contrôles hors ligne, la simulation des pauses et le classificateur expérimental. Les budgets restent à vérifier sur iPhone. Ces outils ne modifient ni la frappe ni la relecture dans le clavier livré.

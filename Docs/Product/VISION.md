@@ -1,4 +1,4 @@
-# Nuance · Ateliers 01 à 05
+# Nuance · Ateliers 01 à 06
 
 *Say what you mean. Mean what you say.*
 
@@ -21,6 +21,7 @@ La réserve s’applique aussi aux émotions positives. Un message joyeux peut d
 | Évaluation contextuelle | Cas fictifs et suites planifiées | [Contrats et tests](../AI/CONTEXT_EVALUATION.md) |
 | R01 à R12 | Cible validée, mesures ouvertes | [Rédaction](REWRITING.md) · [Matrice](REWRITE_MATRIX.md) · [Évaluation](../AI/REWRITE_EVALUATION.md) |
 | T01 à T12 | Architecture validée, réalisation progressive | [Architecture](../Architecture/SYSTEM_ARCHITECTURE.md) · [Mesures](../AI/MODEL_EVALUATION.md) |
+| P01 à P12 | Cible validée, mesures sur appareil en attente | [Performance](../Performance/PERFORMANCE_ARCHITECTURE.md) · [Nuance Lab](../Performance/NUANCE_LAB.md) |
 | Seuils, méthode de calcul, modèles et performances | Décisions ouvertes | [Feuille de route](../ROADMAP.md) |
 
 ## Suivi
