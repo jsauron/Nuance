@@ -2,13 +2,56 @@ import XCTest
 
 final class KeyboardLaunch: XCTestCase {
     @MainActor
+    func testHomeExamplesAndGuide() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["NUANCE_EPHEMERAL_SIM"] == "1")
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let action = app.buttons["ExampleAction"]
+        let message = app.staticTexts["ExampleMessage"]
+        XCTAssertTrue(action.waitForExistence(timeout: 10))
+        for prefix in ["Désolée", "Je suis épuisée", "J’ai écouté"] {
+            let initial = message.label
+            XCTAssertTrue(initial.hasPrefix(prefix))
+            let proposal = action.label
+            action.tap()
+            XCTAssertEqual(message.label, proposal)
+            action.tap()
+            XCTAssertEqual(message.label, initial)
+            action.tap()
+            if prefix == "Désolée" {
+                message.swipeLeft()
+            } else {
+                app.buttons["Exemple suivant"].tap()
+            }
+        }
+        XCTAssertTrue(message.label.hasPrefix("Désolée"))
+        let start = app.buttons["Activer le clavier"]
+        XCTAssertTrue(start.exists)
+        start.tap()
+        app.buttons["Fermer"].tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 4))
+        start.tap()
+        let done = app.buttons["Terminé"]
+        XCTAssertTrue(done.waitForExistence(timeout: 4))
+        if !done.isHittable { app.swipeUp() }
+        done.tap()
+        XCTAssertTrue(app.buttons["Essayer Nuance"].waitForExistence(timeout: 4))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["Guide d’activation"].waitForExistence(timeout: 8))
+        app.buttons["Guide d’activation"].tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 4))
+    }
+
+    @MainActor
     func testHostApplyAndUndo() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["NUANCE_EPHEMERAL_SIM"] == "1", "Disposable simulator only")
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-NuanceHostFixture"]
+        app.launchArguments = ["-NuanceHostFixture", "-nuanceGuideCompleted", "YES"]
         app.launch()
-        let trial = app.buttons["Essayer le clavier"]
+        let trial = app.buttons["Essayer Nuance"]
         XCTAssertTrue(trial.waitForExistence(timeout: 10))
         trial.tap()
         let editor = app.textViews.firstMatch
@@ -34,7 +77,7 @@ final class KeyboardLaunch: XCTestCase {
                           "Only on the disposable CI simulator")
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-NuanceReplacementFixture"]
+        app.launchArguments = ["-NuanceReplacementFixture", "-nuanceGuideCompleted", "YES"]
         app.launch()
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.launch()
@@ -95,7 +138,7 @@ final class KeyboardLaunch: XCTestCase {
         print("UI_STATE", settings.debugDescription.split(separator: "\n").filter { $0.contains("Nuance") })
         app.terminate()
         app.launch()
-        let trial = app.buttons["Essayer le clavier"]
+        let trial = app.buttons["Essayer Nuance"]
         XCTAssertTrue(trial.waitForExistence(timeout: 5))
         trial.tap()
         let editor = app.textViews.firstMatch

@@ -52,7 +52,9 @@ Dans GitHub Actions, sélectionner iOS puis Run workflow. Le Mac hébergé exéc
 
 ## Découvrir Nuance
 
-L’accueil propose cinq exemples fictifs interactifs avec les règles locales. Chaque exemple affiche le message et le résultat dans une même carte. Le contexte est replié dans l’essai. Appliquer modifie le brouillon de l’app. Annuler restaure la version précédente tant que le texte reste inchangé. Le brouillon et cette copie temporaire sont effacés à la fermeture ou au passage en arrière-plan. Pour écrire avec le vrai clavier, choisir « Essayer le clavier ». Le guide « Installer le clavier » ouvre les réglages de l’app via le raccourci public iOS et indique aussi le parcours manuel complet. L’illustration ne détecte pas l’état du clavier.
+L’accueil propose trois exemples fictifs rédigés à l’avance. Balayer ou utiliser les flèches, toucher une proposition puis Annuler. « Activer le clavier » ouvre le guide. « Terminé » mémorise uniquement la fin du guide et affiche « Essayer Nuance ». Le guide reste accessible. Ce choix ne vérifie pas l’activation iOS.
+
+Le contexte est replié dans l’essai. Appliquer modifie le brouillon de l’app. Annuler restaure la version précédente tant que le texte reste inchangé. Le brouillon et cette copie temporaire sont effacés à la fermeture ou au passage en arrière-plan.
 
 Les deux extensions partagent le code UIKit. La variante QWERTY utilise la condition de compilation QWERTY et demande un profil App Store distinct pour fr.jeannesauron.nuance.qwerty (secret GitHub QWERTY_PROFILE). La présentation des deux choix dans Réglages et le clavier QWERTY restent à valider sur iOS.
 

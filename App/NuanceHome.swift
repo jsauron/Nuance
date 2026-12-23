@@ -37,61 +37,42 @@ private struct ActionStyle: ButtonStyle {
 }
 
 private enum Page: String, Identifiable {
-    case setup = "Installer Nuance", privacy = "Tes messages", trial = "Essai privé"
+    case setup = "Activer Nuance", privacy = "Réglages", trial = "Essai privé"
     var id: String { rawValue }
 }
 
 struct NuanceHome: View {
     @State private var page: Page?
+    @AppStorage("nuanceGuideCompleted") private var guideCompleted = false
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                HStack(spacing: 10) {
-                    Image("NuanceMark").resizable().frame(width: 44, height: 44)
-                        .clipShape(RoundedRectangle(cornerRadius: 11)).accessibilityHidden(true)
-                    Text("Nuance").font(.title2.bold())
-                    Spacer()
-                    Button { page = .privacy } label: {
-                        Image(systemName: "lock.shield").font(.title3).frame(width: 44, height: 44)
-                            .background(.thinMaterial, in: Circle())
-                    }.accessibilityLabel("Confidentialité")
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Être honnête,\n\(Text("sans tout dévoiler.").foregroundColor(nuanceBlue))")
-                        .font(.system(.largeTitle, design: .serif, weight: .medium))
-                        .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                }
+            VStack(spacing: 24) {
+                VStack(spacing: 6) {
+                    Image("NuanceMark").resizable().frame(width: 60, height: 60)
+                        .clipShape(RoundedRectangle(cornerRadius: 18)).accessibilityHidden(true)
+                    Text("Nuance").font(.title.weight(.medium)).accessibilityAddTraits(.isHeader)
+                    Text("Less said. More felt.").font(.subheadline).foregroundStyle(.secondary)
+                    Text("Emotionally Intelligent Keyboard").font(.callout).padding(.top, 8)
+                }.multilineTextAlignment(.center)
                 KeyboardDemo()
-                DisclosureGroup("Repères et gestes") {
-                    VStack(alignment: .leading, spacing: 12) {
-                        ForEach([ReadingCue.reserve, .shorten, .clarify, .pause], id: \.rawValue) { item in
-                            HStack {
-                                Circle().fill(item.tint).frame(width: 9, height: 9)
-                                Text(item.rawValue).bold()
-                                Text(item.explanation).foregroundStyle(.secondary)
-                            }.font(.footnote)
-                        }
-                        Divider()
-                        Label("Sélectionne le passage avant de toucher Nuance.", systemImage: "text.cursor")
-                        Label("Maintiens une lettre pour ses accents ou l’espace pour déplacer le curseur.", systemImage: "hand.draw")
-                    }.font(.subheadline).padding(.top, 12)
-                }.font(.subheadline.weight(.medium))
-                Text("Say what you mean. Mean what you say.")
-                    .font(.system(.footnote, design: .serif)).italic().foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-            }.frame(maxWidth: 550).padding(.horizontal, 20).padding(.top, 10)
+                Button { page = .privacy } label: {
+                    Label("Réglages et confidentialité", systemImage: "gearshape")
+                        .font(.subheadline).frame(minHeight: 44)
+                }
+            }.frame(maxWidth: 550).padding(.horizontal, 20).padding(.vertical, 18)
         }
         .background(Canvas())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
-                Button { page = .trial } label: {
-                    Label("Essayer le clavier", systemImage: "sparkles")
+                Button(guideCompleted ? "Essayer Nuance" : "Activer le clavier") {
+                    page = guideCompleted ? .trial : .setup
                 }.buttonStyle(ActionStyle())
-                Button { page = .setup } label: {
-                    Label("Installer le clavier", systemImage: "keyboard")
-                        .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                if guideCompleted {
+                    Button("Guide d’activation") { page = .setup }
+                        .font(.subheadline).frame(minHeight: 44)
                 }
-            }.padding(.horizontal, 20).padding(.top, 12)
+            }.frame(maxWidth: 550).padding(.horizontal, 20).padding(.vertical, 10)
                 .background(.ultraThinMaterial)
         }
         .sheet(item: $page) { item in
@@ -103,7 +84,10 @@ struct NuanceHome: View {
                 NavigationStack {
                     ScrollView {
                         if item == .setup {
-                            SetupGuide { page = .trial }
+                            SetupGuide {
+                                guideCompleted = true
+                                page = nil
+                            }
                         } else {
                             PrivacyGuide()
                         }
@@ -114,7 +98,7 @@ struct NuanceHome: View {
                 }
             }
         }
-        .tint(.primary)
+        .tint(nuanceBlue)
     }
     private var closeButton: some View {
         Button { page = nil } label: {
@@ -140,57 +124,27 @@ private struct Hint: View {
 }
 
 private struct SetupGuide: View {
-    let tryIt: () -> Void
+    let complete: () -> Void
     @Environment(\.openURL) private var openURL
     @State private var failed = false
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("1. Active Nuance").font(.title2.bold())
-            Text("Choisis Nuance AZERTY, Nuance QWERTY ou les deux dans les réglages de clavier iOS. Tu peux laisser l’accès complet désactivé.")
-            VStack(spacing: 12) {
-                HStack {
-                    Image(systemName: "keyboard")
-                    Text("Claviers")
-                    Spacer()
-                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
-                }
-                Divider()
-                HStack {
-                    Text("Nuance AZERTY")
-                    Spacer()
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                    Text("Activé").font(.caption).foregroundStyle(.green)
-                }
-            }.padding().background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18))
-                .accessibilityElement(children: .ignore).accessibilityLabel("Exemple de réglage, Nuance activé")
-            Text("Illustration · le réglage se fait dans iOS").font(.caption).foregroundStyle(.secondary)
-            Button {
-                #if os(iOS)
+        VStack(alignment: .leading, spacing: 22) {
+            Hint(icon: "1.circle", title: "Dans Réglages",
+                 bodyText: "Général → Clavier → Claviers")
+            Hint(icon: "2.circle", title: "Ajouter un clavier",
+                 bodyText: "Choisis Nuance, puis AZERTY, QWERTY ou les deux. Laisse l’accès complet désactivé.")
+            Hint(icon: "3.circle", title: "Dans Messages ou WhatsApp",
+                 bodyText: "Maintiens le globe enfoncé et choisis Nuance. Si tu as ajouté les deux claviers, le globe permet de passer de l’un à l’autre.")
+            Button("Ouvrir les réglages de Nuance") {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
                     openURL(url) { accepted in failed = !accepted }
-                } else { failed = true }
-                #else
-                failed = true
-                #endif
-            } label: {
-                Label("Ouvrir les réglages de Nuance", systemImage: "gearshape")
-            }.buttonStyle(ActionStyle())
-            if failed { Text("Ouvre l’app Réglages et suis le chemin ci-dessous.").foregroundStyle(nuanceBlue) }
-            Text("Tu ne vois pas Claviers ?").font(.headline)
-            Text("Réglages → Général → Clavier → Claviers → Ajouter un clavier → Nuance")
-                .font(.subheadline).foregroundStyle(.secondary)
-            Divider()
-            Text("2. Change de clavier").font(.title2.bold())
-            Text("Ouvre une note ou fais un essai ici. Maintiens le doigt sur le globe ou la touche emoji, puis choisis Nuance.")
-            HStack {
-                Image(systemName: "globe").font(.title2).padding(12).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
-                Image(systemName: "arrow.right").foregroundStyle(.secondary)
-                Text("Nuance").font(.headline)
-                Spacer()
-                Image(systemName: "checkmark").foregroundStyle(nuanceBlue)
-            }.accessibilityHidden(true)
-            Text("Le bouton bleu Nuance au-dessus des lettres confirme que tu utilises le bon clavier.").foregroundStyle(.secondary)
-            Button("Essayer le clavier", action: tryIt).buttonStyle(ActionStyle())
+                }
+            }.frame(minHeight: 44)
+            Text(failed ? "Ouvre Réglages et suis le chemin indiqué en haut." :
+                "Si Claviers n’apparaît pas, passe par Général dans Réglages.")
+                .font(.footnote).foregroundStyle(.secondary)
+            Button("Terminé", action: complete).buttonStyle(ActionStyle())
         }.frame(maxWidth: 550).padding(20)
     }
 }
@@ -247,69 +201,74 @@ private struct KeyboardDemo: View {
     private struct Example {
         let title: String
         let message: String
+        let proposal: String
     }
-    private let examples = [
-        Example(title: "Garder une part de mystère", message: "J’ai envie de te revoir. J’ai regardé mon téléphone toute la soirée."),
-        Example(title: "Après une soirée", message: "Franchement j’ai trop aimé notre soirée, j’arrête pas d’y penser depuis hier, j’espère que toi aussi et que je ne me fais pas de films haha."),
-        Example(title: "Se justifier", message: "J’ai peur que tu aies une mauvaise image de moi, je voulais juste t’expliquer encore…"),
-        Example(title: "Réagir à chaud", message: "Réponds-moi tout de suite !"),
-        Example(title: "Poser une limite", message: "Je préfère ne pas en parler ce soir.")
+
+    // Curated examples only. No inference or document proxy operations on this screen.
+    private static let examples = [
+        Example(title: "Pro",
+                message: "Désolée de te relancer encore… Je sais que je suis pénible, mais tu as pu regarder mon dossier ?",
+                proposal: "Tu as eu le temps de regarder mon dossier ?"),
+        Example(title: "Amitié",
+                message: "Je suis épuisée, je vais rester chez moi ce soir. Tu m’en veux pas ? Promis, c’est pas contre toi.",
+                proposal: "Je vais me reposer ce soir. On se voit une autre fois ?"),
+        Example(title: "Crush",
+                message: "J’ai écouté ce morceau dix fois depuis hier. À chaque fois, je pense à toi.",
+                proposal: "Ce morceau me fait penser à toi.")
     ]
     @State private var index = 0
-    var body: some View {
-        let current = examples[index]
-        let result = NuanceEngine.fallback(current.message)
-        let cue = ReadingCue.local(current.message).0
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Circle().fill(cue.tint).frame(width: 9, height: 9)
-                Text(current.title).font(.subheadline.bold())
-                Spacer()
-                Text("\(index + 1) / \(examples.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-            }
-            Text(current.message).font(.body).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 8) {
-                Label(result.rewrite.isEmpty ? "Garde tes mots" : "Proposition", systemImage: "sparkles")
-                    .font(.caption.bold()).foregroundStyle(nuanceBlue)
-                Text(result.rewrite.isEmpty ? current.message : result.rewrite)
-                    .font(.system(.title3, design: .rounded, weight: .medium))
-                    .fixedSize(horizontal: false, vertical: true)
-            }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                .background(nuanceBlue.opacity(0.09), in: RoundedRectangle(cornerRadius: 18))
-            HStack {
-                Button { index = (index + examples.count - 1) % examples.count } label: {
-                    Image(systemName: "chevron.left").frame(width: 44, height: 44)
-                }.accessibilityLabel("Exemple précédent")
-                Spacer()
-                Text("Exemples · règles locales").font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button { index = (index + 1) % examples.count } label: {
-                    Image(systemName: "chevron.right").frame(width: 44, height: 44)
-                }.accessibilityLabel("Exemple suivant")
-            }
-        }.padding(18).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 26))
-            .overlay(RoundedRectangle(cornerRadius: 26).stroke(.primary.opacity(0.08)))
-    }
-}
+    @State private var applied = false
 
-private extension ReadingCue {
-    var tint: Color {
-        switch self {
-        case .neutral: return nuanceBlue
-        case .reserve: return .purple
-        case .shorten: return .yellow
-        case .clarify: return .orange
-        case .pause: return .red
-        }
+    private func move(_ step: Int) {
+        applied = false
+        index = (index + step + Self.examples.count) % Self.examples.count
     }
-    var explanation: String {
-        switch self {
-        case .neutral: return "Relire à ta demande."
-        case .reserve: return "Choisis ce que tu veux confier."
-        case .clarify: return "Quelle réponse veux-tu obtenir ?"
-        case .shorten: return "Une phrase peut suffire."
-        case .pause: return "Relis le ton avant d’envoyer."
+
+    var body: some View {
+        let current = Self.examples[index]
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                arrow(previous: true)
+                Spacer()
+                VStack(spacing: 3) {
+                    Text(current.title).font(.headline)
+                    Text("Exemple \(index + 1) sur \(Self.examples.count)")
+                        .font(.caption).foregroundStyle(.secondary)
+                }.accessibilityElement(children: .combine)
+                Spacer()
+                arrow(previous: false)
+            }
+            Text(applied ? current.proposal : current.message)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("ExampleMessage")
+            Divider()
+            Button {
+                applied.toggle()
+            } label: {
+                HStack {
+                    Text(applied ? "Annuler" : current.proposal)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Image(systemName: applied ? "arrow.uturn.backward" : "arrow.up.right")
+                        .accessibilityHidden(true)
+                }.frame(minHeight: 44).contentShape(Rectangle())
+            }.accessibilityIdentifier("ExampleAction")
+                .accessibilityHint(applied ? "Restaure le message fictif" : "Remplace le message fictif")
         }
+        .padding(18).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 26))
+        .overlay(RoundedRectangle(cornerRadius: 26).stroke(.primary.opacity(0.08)))
+        .contentShape(Rectangle())
+        .simultaneousGesture(DragGesture(minimumDistance: 25).onEnded { drag in
+            let delta = drag.translation
+            guard abs(delta.width) > 45, abs(delta.width) > 1.5 * abs(delta.height) else { return }
+            move(delta.width < 0 ? 1 : -1)
+        })
+    }
+
+    private func arrow(previous: Bool) -> some View {
+        Button { move(previous ? -1 : 1) } label: {
+            Image(systemName: previous ? "chevron.left" : "chevron.right")
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }.accessibilityLabel(previous ? "Exemple précédent" : "Exemple suivant")
     }
 }
