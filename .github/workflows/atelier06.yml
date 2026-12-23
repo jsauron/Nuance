@@ -1,0 +1,17 @@
+name: Nuance offline checks
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: macos-26
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate specifications, offline rules and synthetic experiments
+        run: Scripts/atelier06.sh

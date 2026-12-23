@@ -1,5 +1,7 @@
 # Atelier 05 · Protocole d’évaluation
 
+
+Les [budgets P12](../Performance/PERFORMANCE_ARCHITECTURE.md) remplacent les hypothèses historiques ci-dessous pour la qualification. La première indication et sa stabilisation se mesurent séparément.
 [Architecture](../Architecture/SYSTEM_ARCHITECTURE.md) · [Base iOS](IOS_EVALUATION.md) · [Rédaction](REWRITE_EVALUATION.md)
 
 ## Mesures à distinguer
