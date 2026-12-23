@@ -112,7 +112,7 @@ final class KeyboardLaunch: XCTestCase {
             for toggle in [azerty, qwerty] {
                 XCTAssertTrue(toggle.waitForExistence(timeout: 3))
                 let enabled = NSPredicate(format: "value == '1'")
-                for attempt in 0..<2 {
+                for attempt in 0..<3 {
                     if enabled.evaluate(with: toggle) { break }
                     XCTAssertTrue(toggle.isHittable)
                     if attempt == 0 {
@@ -121,7 +121,17 @@ final class KeyboardLaunch: XCTestCase {
                         // Settings can drop the first touch during its push transition.
                         // Retry only when the switch is still explicitly off.
                         guard toggle.value as? String == "0" else { break }
-                        toggle.tap()
+                        if attempt == 1 {
+                            toggle.tap()
+                        } else {
+                            // Settings can expose the entire row as a switch. Drag
+                            // the thumb on its trailing edge in the English simulator.
+                            let width = max(toggle.frame.width, 1)
+                            let thumb = toggle.coordinate(withNormalizedOffset:
+                                CGVector(dx: max(0.2, 1 - 44 / width), dy: 0.5))
+                            thumb.press(forDuration: 0.2, thenDragTo:
+                                thumb.withOffset(CGVector(dx: 30, dy: 0)))
+                        }
                     }
                     let ready = XCTNSPredicateExpectation(predicate: enabled, object: toggle)
                     if XCTWaiter.wait(for: [ready], timeout: 8) == .completed { break }
