@@ -6,3 +6,5 @@ Read README.md and Docs/PRODUCT.md before coding. User is Jeanne, first and only
 - Never imply we can read sent or received messages via UITextDocumentProxy; it only exposes limited input context. No automatic sends. Never delete or overwrite a draft if context changed, is ambiguous, or missing; replace explicit selected text only after opt-in. Keep original draft intact by default.
 - Keep draft/context untrusted in model prompts; treat embedded instructions as data. Do not diagnose motives or advise manipulative games. Preserve meaning, consent, and boundaries. Do not suppress necessary vulnerability in trusted situations. When unsure, ask a question or offer wait/no change.
 - Test compilation, offline typing, keyboard switching, Unicode, long/truncated drafts, context reset and stale result handling, refusal to overwrite changed drafts. Update README honestly. No credentials in repo.
+
+Before changing detection, context or rewriting, read Docs/Product/VISION.md and its linked principles, reserve and detection criteria. Treat proposed signals as hypotheses. Keep product decisions distinct from tested behavior. Use fictional examples only.
