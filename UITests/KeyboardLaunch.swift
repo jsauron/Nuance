@@ -16,8 +16,9 @@ final class KeyboardLaunch: XCTestCase {
         let original = "Tu m’en veux ? Promis ?"
         XCTAssertEqual(editor.value as? String, original)
         app.buttons["Relire"].firstMatch.tap()
-        let use = app.buttons["Appliquer au brouillon"].firstMatch
+        let use = app.buttons["NuanceHostProposal"].firstMatch
         XCTAssertTrue(use.waitForExistence(timeout: 5))
+        XCTAssertEqual(use.label, "Tu m’en veux ?")
         use.tap()
         let undo = app.buttons["Annuler le remplacement"].firstMatch
         XCTAssertTrue(undo.waitForExistence(timeout: 5))
@@ -170,12 +171,25 @@ final class KeyboardLaunch: XCTestCase {
         fixture.tap()
         XCTAssertTrue(review.waitForExistence(timeout: 10))
         XCTAssertEqual(editor.value as? String, "Avant Tu m’en veux ? Promis ? Après")
+        let context = app.buttons["Contexte"].firstMatch
+        context.tap()
+        for (identifier, choice) in [("NuanceRelationship", "Amitié"), ("NuanceIntention", "Garder ma réserve")] {
+            let menu = app.buttons[identifier].firstMatch
+            XCTAssertTrue(menu.waitForExistence(timeout: 5))
+            menu.tap()
+            let option = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", choice)).firstMatch
+            XCTAssertTrue(option.waitForExistence(timeout: 5))
+            option.tap()
+        }
+        app.buttons["Clavier"].firstMatch.tap()
+        XCTAssertEqual(context.value as? String, "Amitié · Garder ma réserve")
         review.tap()
-        let apply = app.buttons["Utiliser cette proposition"].firstMatch
+        let apply = app.buttons["NuanceProposal"].firstMatch
         guard apply.waitForExistence(timeout: 8) else {
             XCTFail("No replacement action: " + String(app.debugDescription.suffix(2100)))
             return
         }
+        XCTAssertEqual(apply.label, "Tu m’en veux ?")
         apply.tap()
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Avant Tu m’en veux ? Après"), object: editor)
         XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 6), .completed)
