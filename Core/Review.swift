@@ -24,6 +24,14 @@ struct DraftSnapshot: Equatable {
     }
     // Selection handles move through intermediate ranges. Keep the card only
     // while all visible bytes still match. This never authorizes an edit.
+    func sameComposition(as current: Self) -> Bool {
+        guard document == current.document else { return false }
+        if self == current { return true }
+        guard let oldLeft = before, let oldRight = after,
+              let newLeft = current.before, let newRight = current.after else { return false }
+        return (oldLeft + (selected ?? "") + oldRight).utf8.elementsEqual(
+            (newLeft + (current.selected ?? "") + newRight).utf8)
+    }
     func sameVisibleDraft(as current: Self) -> Bool {
         guard !hasSelection, document == current.document, before != nil, after != nil,
               let left = current.before, let right = current.after else { return false }

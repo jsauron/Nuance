@@ -151,14 +151,24 @@ struct SandboxView: View {
                 if let advice {
                     Section {
                         if !advice.rewrite.isEmpty {
-                            Text(advice.rewrite).font(.title3.weight(.medium)).textSelection(.enabled)
-                            Button("Appliquer au brouillon") {
+                            Button {
                                 guard let reviewed, reviewed.utf8.elementsEqual(draft.utf8),
                                       self.advice == advice else { invalidate(); return }
                                 undo = (draft, advice.rewrite)
                                 draft = advice.rewrite
                                 invalidate()
-                            }.buttonStyle(.borderedProminent).tint(nuanceBlue)
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Text(advice.rewrite).font(.headline).multilineTextAlignment(.leading)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    Image(systemName: "arrow.up.left.circle.fill").font(.title2).accessibilityHidden(true)
+                                }.foregroundStyle(nuanceBlue).padding(14)
+                                    .background(nuanceBlue.opacity(0.10), in: RoundedRectangle(cornerRadius: 16))
+                                    .contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                                .accessibilityIdentifier("NuanceHostProposal")
+                                .accessibilityHint("Remplacer le brouillon par cette phrase")
                         }
                         Text(advice.counsel).font(.subheadline)
                         Text(advice.source).font(.caption).foregroundStyle(.secondary)

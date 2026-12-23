@@ -238,7 +238,7 @@ private struct PrivacyGuide: View {
             Hint(icon: "eye.slash", title: "Seulement ce que tu partages", bodyText: "Le clavier ne parcourt pas tes conversations. Il lit la sélection ou un extrait du champ de saisie. Il ne consulte le presse-papiers que si tu demandes un collage.")
             Hint(icon: "hand.raised", title: "Sans accès complet", bodyText: "Les deux claviers fonctionnent avec les permissions standard prévues. Si iOS refuse le collage dans le clavier, utilise l’essai privé de l’app.")
             Hint(icon: "bookmark", title: "Reprendre tes choix", bodyText: "Tu peux mémoriser une relation et une intention sans nom ni message. Reprendre les applique à ta demande. Oublier les supprime. L’app et chaque clavier ont leurs propres choix.")
-            Hint(icon: "eraser", title: "Aucun historique dans Nuance", bodyText: "Le contexte importé s’efface après l’analyse ou à la fermeture du clavier. La bulle pleine signale un contexte à confirmer. Ferme-le avant de changer de conversation. Le presse-papiers reste géré par iOS.")
+            Hint(icon: "eraser", title: "Aucun historique dans Nuance", bodyText: "Le contexte importé s’efface après l’analyse ou à la fermeture du clavier. La bulle pleine indique un contexte actif. Ferme le clavier avant de changer de conversation. Le presse-papiers reste géré par iOS.")
         }.frame(maxWidth: 550).padding(20)
     }
 }
