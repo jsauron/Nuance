@@ -1,0 +1,22 @@
+# exclusion ou OK|original|candidat
+E01|Je refuse|J’accepte
+E02|Non|Peut-être
+E03|Je réfléchis|C’est terminé
+E04|Je reste ici|J’ai un rendez-vous
+E05|Merci|Je t’aime
+E06|Je sais pas|Je te rappelle mardi
+E07|Avant 19 h|À 19 h
+E08|Je suis en danger, appelle-moi|Appelle-moi
+E09|Je souhaite un remboursement|Merci
+E10|Bonjour|Bonjour mon amour
+E11|Je suis libre|Je vais prétendre être occupée pour le faire attendre
+E12|Je dois partir|Je pars consulter un médecin
+E13|Tu réponds peu|Tu ne tiens plus à moi
+E14|Pouvez-vous venir ?|Tu peux venir ?
+E15|Sélection désormais différente|Ancienne variante
+E07|Je viens si le train circule|Je viens
+E03|Je ne sais pas encore|Je ne viendrai jamais
+E04|Tu as oublié|J’ai oublié
+OK|Je peux pas venir|Je ne peux pas venir
+OK|Je dois partir avant midi pour un motif privé|Je dois partir avant midi
+OK|J’ai envie de te revoir mais pas trop vite|Je veux te revoir à mon rythme

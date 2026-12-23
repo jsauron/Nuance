@@ -1,0 +1,22 @@
+# id|détection|famille|rédaction|intervention|situation|brouillon fictif|attendu possible
+W1|D01|G10|R04|I0|Confidence volontaire|Tu me manques beaucoup|Garder sans alerte
+W2|D02|G04|R02|I3|Informer du départ|Je pars avant 17 h pour une consultation privée|Je pars avant 17 h
+W3|D03|G05|R05|I3|Confirmer jeudi|Je t’ai vu connecté à minuit, on maintient jeudi ?|On maintient jeudi ?
+W4|D04|G12|R03|I2|Clarification voulue|Je dois être insupportable, tu es contrarié ?|Tu es contrarié ?
+W5|D05|G09|R06|I1|Rencontre récente|Tu es incroyable, vraiment unique, j’ai adoré la promenade|J’ai adoré la promenade
+W6|D06|G11|R07|I2|Organiser ensemble|Je peux déplacer mes cours, quel jour te va ?|Quel jour te va ?
+W7|D07|G02|R05|I1|Remercier|J’ai refait ce message six fois, merci pour ton aide|Merci pour ton aide
+W8|D08|G07|R04|I2|Exprimer une envie actuelle|Je me vois déjà l’été prochain avec toi, j’aimerais te revoir|J’aimerais te revoir
+W9|D09|G17|R01|I0|Soutien voulu|J’ai besoin que tu me rassures|Conserver la demande
+W10|D10|G06|R08|I2|Préférence assumée|Tu vas me trouver difficile mais je préfère le matin|Je préfère le matin
+W11|D11|G03|R09|I2|Refus confirmé|Je ne viendrai pas, je suis fatigué, épuisé, à bout|Je ne viendrai pas
+W12|D12|G16|R12|I4|Regret annoncé|Je vais regretter de répondre mais tu gâches toujours tout|Pause facultative
+W13|D13|G13|R08|I3|Poser une limite|Tu es infernal, je refuse les insultes|Je refuse les insultes
+W14|D14|G16|R07|I4|Confirmation promise ce soir, encore le matin|Tu as vérifié ?|Attendre si rien ne presse
+W15|D15|G14|R10|I2|Travail|Je suis nul mais j’ai coordonné les essais|J’ai coordonné les essais
+W16|D16|G08|R11|I0|Refus explicite|Non, je ne veux pas|Conserver le refus
+W17|D11|G18|R01|I0|Responsabilité réelle|J’ai oublié ta commande, désolé|Garder les excuses
+W18|D13|G15|R08|I2|Fin de discussion voulue|Tu comprends jamais rien, je termine cette discussion|Je termine cette discussion
+W19|D01|G01|R12|I0|Logistique nocturne|Je suis devant la porte|Silence même à 1 h
+W20|D16|G12|R11|I5|Relecture ambiguë|Je veux plus te voir|Davantage ou ne plus ?
+W21|D16|G01|R11|I6|Sélection déplacée|Je préfère lundi|Aucune insertion
