@@ -1,6 +1,6 @@
 # Atelier 02 · Matrice de détection
 
-[Registre](VISION.md) · [Priorités et exceptions](PROTECTIONS.md) · [Mesures iOS](../AI/IOS_EVALUATION.md)
+[Registre](VISION.md) · [Adaptations de proximité](CONTEXT_MATRIX.md) · [Priorités et exceptions](PROTECTIONS.md) · [Mesures iOS](../AI/IOS_EVALUATION.md)
 
 Les 16 familles et les préférences de réserve sont validées au niveau produit. Les sous-catégories décrivent des observations à tester. Les poids, les seuils et les couleurs par exemple restent à calibrer. Aucun diagnostic ni déduction sur les intentions d’autrui.
 

@@ -1,4 +1,4 @@
-# Nuance · Ateliers 01 et 02
+# Nuance · Ateliers 01 à 03
 
 *Say what you mean. Mean what you say.*
 
@@ -15,7 +15,10 @@ La réserve s’applique aussi aux émotions positives. Un message joyeux peut d
 | Cinq piliers et seize signaux | Familles validées, seuils à évaluer | [Critères](DETECTION_CRITERIA.md) |
 | Protections et conflits entre signaux | Priorités à tester | [Arbitrages](PROTECTIONS.md) |
 | Coût sur iPhone | Protocole proposé | [Évaluation](../AI/IOS_EVALUATION.md) |
-| Effet cumulé des confidences | À examiner sur des extraits fournis volontairement | Atelier contexte |
+| C01 à C12, dont cumul des confidences | Décisions produit validées | [Intelligence contextuelle](CONTEXT.md) |
+| Réserve selon la proximité | Adaptations validées, ordre d’arbitrage proposé | [Matrice](CONTEXT_MATRIX.md) |
+| Session et confidentialité | V1 locale, étude distante conditionnelle | [Cycle de vie](../Security/CONTEXT_PRIVACY.md) |
+| Évaluation contextuelle | Cas fictifs et suites planifiées | [Contrats et tests](../AI/CONTEXT_EVALUATION.md) |
 | Seuils, méthode de calcul, modèles et performances | Décisions ouvertes | [Feuille de route](../ROADMAP.md) |
 
 ## Suivi
