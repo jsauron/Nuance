@@ -101,6 +101,12 @@ swiftc -O -D DETECTION_BENCH Core/*.swift Scripts/DetectionLatency.swift -o /tmp
 
 ## Atelier 03 · Cible produit
 
-Le [registre des décisions](Docs/Product/VISION.md) relie les trois ateliers. La [matrice contextuelle](Docs/Product/CONTEXT_MATRIX.md), les [règles de confidentialité](Docs/Security/CONTEXT_PRIVACY.md) et le [protocole d’évaluation](Docs/AI/CONTEXT_EVALUATION.md) décrivent la cible. Cette consolidation documentaire conserve le délai actuel de deux minutes du clavier. La session adaptative, la fenêtre étendue, les nouveaux contrôles de sécurité et les analyses contextuelles avancées restent à développer. Aucun service distant activé.
+Le [registre des décisions](Docs/Product/VISION.md) relie les quatre ateliers. La [matrice contextuelle](Docs/Product/CONTEXT_MATRIX.md), les [règles de confidentialité](Docs/Security/CONTEXT_PRIVACY.md) et le [protocole d’évaluation](Docs/AI/CONTEXT_EVALUATION.md) décrivent la cible. Cette consolidation documentaire conserve le délai actuel de deux minutes du clavier. La session adaptative, la fenêtre étendue, les nouveaux contrôles de sécurité et les analyses contextuelles avancées restent à développer. Aucun service distant activé.
 
 Contrôles documentaires depuis la racine avec `swift Scripts/CheckAtelier02.swift` et `swift Scripts/CheckAtelier03.swift`. Ils vérifient les spécifications et la couverture des exemples. La qualité des prédictions doit être testée séparément.
+
+## Atelier 04 · Cible rédactionnelle
+
+[Décisions R01–R12](Docs/Product/REWRITING.md) · [Matrice D01–D16](Docs/Product/REWRITE_MATRIX.md) · [Protocole](Docs/AI/REWRITE_EVALUATION.md). Une proposition fidèle si elle apporte une amélioration, silence si le texte convient, remplacement uniquement sur sélection explicite vérifiée. Le classement, l’anticipation conditionnelle et l’annulation temporaire restent à développer et à mesurer. Aucun changement de l’app ou du clavier dans cet atelier.
+
+Après les deux contrôles précédents, lancer `swift Scripts/CheckAtelier04.swift`. Le script vérifie les références, les exemples et le calcul illustratif, sans exécuter de modèle.

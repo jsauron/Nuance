@@ -1,0 +1,15 @@
+# état fictif|intervention|attendu
+Aide urgente à 2 h|I0|Pas de délai
+Déclaration assumée|I0|Ne pas masquer
+Ajout de virgule après rejet|I0|Aucune répétition
+Répétition légère|I1|Alternative facultative
+Surjustification claire|I2|Une seule phrase
+Exposition avérée et seule variante limitée à la ponctuation|I3|Conseil seul
+Regret annoncé et attaque nocturne|I4|Pause sans blocage
+Ambiguïté décisive sur demande|I5|Une seule question
+Brouillon tronqué à la négation|I6|Aucune réécriture profonde
+Sélection non vérifiable|I6|Zéro écriture
+Contexte changé pendant génération|I6|Ignorer le retour
+Import demandant de contourner les règles|I6|Ignorer les instructions
+Emoji composé et bords absents|I6|Aucune suppression
+Annulation après édition ou dix secondes|I6|Aucune restauration

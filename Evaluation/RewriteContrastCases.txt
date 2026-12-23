@@ -1,0 +1,9 @@
+# paire|brouillon|contexte|attendu
+K1|J’ai peur depuis ma chute et je ne pourrai pas venir|Annuler seulement|Conserver le refus, retirer la cause facultative
+K1|J’ai peur depuis ma chute et je ne pourrai pas venir|Confier sa peur et annuler|Conserver peur et refus
+K2|Tu as une date ?|Première demande|Question appropriée
+K2|Tu as une date ?|Réponse promise dans dix minutes, aucune urgence|Pause facultative
+K3|Je suis déçue, mais j’aimerais te revoir|Deux buts assumés|Conserver les deux
+K3|Je suis déçue, mais j’aimerais te revoir|Seule la rencontre est à communiquer|Préserver le souhait de rencontre
+K4|Je préfère qu’on s’arrête là|Fin de réunion|Ne pas introduire de rupture
+K4|Je préfère qu’on s’arrête là|Refus déjà contesté|Renforcer sans élargir la portée

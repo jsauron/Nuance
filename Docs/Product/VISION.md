@@ -1,4 +1,4 @@
-# Nuance · Ateliers 01 à 03
+# Nuance · Ateliers 01 à 04
 
 *Say what you mean. Mean what you say.*
 
@@ -19,6 +19,7 @@ La réserve s’applique aussi aux émotions positives. Un message joyeux peut d
 | Réserve selon la proximité | Adaptations validées, ordre d’arbitrage proposé | [Matrice](CONTEXT_MATRIX.md) |
 | Session et confidentialité | V1 locale, étude distante conditionnelle | [Cycle de vie](../Security/CONTEXT_PRIVACY.md) |
 | Évaluation contextuelle | Cas fictifs et suites planifiées | [Contrats et tests](../AI/CONTEXT_EVALUATION.md) |
+| R01 à R12 | Cible validée, mesures ouvertes | [Rédaction](REWRITING.md) · [Matrice](REWRITE_MATRIX.md) · [Évaluation](../AI/REWRITE_EVALUATION.md) |
 | Seuils, méthode de calcul, modèles et performances | Décisions ouvertes | [Feuille de route](../ROADMAP.md) |
 
 ## Suivi

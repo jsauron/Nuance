@@ -8,3 +8,5 @@ Read README.md and Docs/PRODUCT.md before coding. User is Jeanne, first and only
 - Test compilation, offline typing, keyboard switching, Unicode, long/truncated drafts, context reset and stale result handling, refusal to overwrite changed drafts. Update README honestly. No credentials in repo.
 
 Before changing detection, context or rewriting, read Docs/Product/VISION.md and its linked principles, reserve and detection criteria. Read Docs/Product/PROTECTIONS.md and Docs/AI/IOS_EVALUATION.md. Read Docs/Product/CONTEXT.md, Docs/Product/CONTEXT_MATRIX.md and Docs/Security/CONTEXT_PRIVACY.md. Run swift Scripts/CheckAtelier02.swift and swift Scripts/CheckAtelier03.swift after specification changes. Treat thresholds and model choices as hypotheses. Keep product decisions distinct from tested behavior. Use fictional examples only.
+
+Après toute évolution des spécifications, lancer aussi `swift Scripts/CheckAtelier04.swift`. Consulter [la cible rédactionnelle](Docs/Product/REWRITING.md) avant toute modification du moteur.
