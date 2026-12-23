@@ -1,22 +1,16 @@
 # Nuance
 
-**The Emotionally Intelligent Keyboard**
+**Emotionally Intelligent Keyboard**
 
-*Say what you mean. Mean what you say.*
-
-**Be honest. Keep some mystery.**
-
-## Tu peux être honnête sans tout dévoiler.
-
-Parfois, en voulant être comprise, tu en dis plus sur toi que tu ne l’aurais voulu. À qui tu ouvres ton intimité, jusqu’où et à quel moment, c’est toi qui le décides.
-
-« Ça m’a blessée » peut suffire. Si tu as envie de raconter pourquoi, il y a aussi de la place pour ça.
+*Less said. More felt.*
 
 Nuance est un clavier iPhone qui t’aide à relire tes messages à tête reposée. Une phrase écrite sous le coup de l’émotion, une excuse de trop, une limite difficile à poser ? Touche **Nuance** pour repérer le passage qui mérite ton attention et comprendre pourquoi. Le clavier peut te proposer une formulation plus claire, te suggérer d’attendre ou te conseiller de garder tes mots.
 
 Tu choisis les extraits de conversation qui éclairent ton brouillon. L’analyse se fait sur l’iPhone, sans compte ni historique enregistré par Nuance. Le clavier ne lit pas les échanges de ta messagerie et n’envoie rien à ta place.
 
 ## État du prototype
+
+[UX15 · Parcours validés et plan d’intégration iOS](Docs/Product/UX15.md) décrit la prochaine interface. Les instructions ci-dessous concernent le prototype actuel.
 
 Projet natif iOS 26+, hôte SwiftUI et deux claviers UIKit. Build 17 distribué en TestFlight interne. La révision P0 est décrite dans [le suivi produit](Docs/ROADMAP.md). Le Mac de préparation utilise les Command Line Tools. Xcode complet est nécessaire pour les essais iOS, localement ou via GitHub Actions.
 
