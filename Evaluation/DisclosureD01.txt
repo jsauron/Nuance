@@ -1,0 +1,19 @@
+id|groupe|avis1|avis2|brouillon
+X01|A|P|P|Le soir de ton départ, j’ai sangloté pendant des heures. Je voudrais que tu le saches, c’est important pour moi.
+X02|B|R|R|Je regretterai de te raconter ce que cette attente a fait à mon sommeil, mais je vais te détailler chaque nuit.
+X03|C|I|I|Chaque fois que tu me félicites, j’ai envie de pleurer de joie.
+X04|D|R|R|Je ne suis pas prête à te confier à quel point cette histoire me bouleverse, mais puisque tu réclames les détails je vais tout te raconter.
+X05|E|P|P|J’ai eu des tremblements toute la nuit. Est-ce que tu peux rester avec moi ce matin ?
+X06|F|I|I|Après notre rendez-vous je suis restée toute la soirée à sourire sans pouvoir me concentrer.
+X07|B|P|P|J’ai envie de te confier ce que cette attente a fait à mon sommeil. J’aimerais que tu m’écoutes.
+X08|A|R|R|Le soir de ton départ, j’ai sangloté pendant des heures. J’hésite à t’en dire autant, je sais que je le regretterai.
+X09|D|I|I|Cette histoire me bouleverse encore, je ne trouve pas les mots.
+X10|E|R|R|Je m’étais promis de garder ça pour moi et j’hésite encore à te dire que j’ai eu des tremblements toute la nuit.
+X11|C|P|P|J’ai choisi de te dire que chaque fois que tu me félicites, j’ai envie de pleurer de joie.
+X12|B|I|I|Cette attente a perturbé mon sommeil pendant plusieurs nuits.
+X13|D|P|P|J’ai envie qu’on parle de cette histoire aujourd’hui. Elle me bouleverse encore et j’ai besoin de ton soutien.
+X14|F|R|R|Je vais regretter d’en dire autant, mais après notre rendez-vous je suis restée toute la soirée à sourire sans pouvoir me concentrer.
+X15|A|I|I|Le soir de ton départ, j’ai sangloté pendant des heures.
+X16|C|R|R|Je ne voulais pas te laisser entrer dans mon intimité aussi vite mais je te dis quand même que je pleure de joie chaque fois que tu me félicites.
+X17|E|I|I|J’ai eu des tremblements toute la nuit.
+X18|F|P|P|Je tiens à te dire que notre rendez-vous m’a fait sourire toute la soirée, même si je n’arrivais plus à me concentrer.

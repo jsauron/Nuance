@@ -46,4 +46,6 @@ Pour chaque lot, consulter les [correctifs UX et critères de sortie L01–L08](
 
 [L04b · Classificateur local](AI/L04_CLASSIFIER.md) compare les règles, un modèle Core ML et deux combinaisons sur des cas fictifs. Le test séparé de 64 textes donne 13 alertes utiles sur 32 et une fausse alerte pour la combinaison, contre 4 sur 32 et aucune fausse alerte pour les règles. Un refus ferme est aussi signalé à tort sur le jeu de développement. Le modèle est écarté du clavier. Avant toute intégration, distinguer demande et répétition, refus maintenu et concession, puis constituer une série indépendante à double annotation. Les temps du laboratoire sur Mac ne qualifient pas la frappe sur iPhone.
 
+[L04c · Premier diagnostic D01](AI/L04C_DISCLOSURE.md) sur 18 cas fictifs. Les règles manquent les six cas à relire. La combinaison en détecte quatre et intervient aussi sur deux textes protégés et deux cas indécidables. Elle reste hors du clavier. Prochain essai sur des situations distinctes, en isolant choix, soutien et contradiction.
+
 Réserver KeyboardViewController.swift à une seule branche à la fois. Préparer les nouveaux cas de Nuance Lab sans retoucher les règles sur le jeu indépendant. Mettre à jour les preuves et les blocages à chaque fin de lot.
