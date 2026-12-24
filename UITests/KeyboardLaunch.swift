@@ -40,8 +40,14 @@ final class KeyboardLaunch: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.buttons["Guide d’activation"].waitForExistence(timeout: 8))
-        app.buttons["Guide d’activation"].tap()
-        XCTAssertTrue(done.waitForExistence(timeout: 4))
+        let guide = app.buttons["Guide d’activation"]
+        XCTAssertTrue(guide.isHittable)
+        guide.tap()
+        XCTAssertTrue(app.buttons["Ouvrir les réglages de Nuance"].waitForExistence(timeout: 12))
+        let reopened = app.buttons["Terminé"]
+        if !reopened.isHittable { app.swipeUp() }
+        XCTAssertTrue(reopened.waitForExistence(timeout: 5))
+        XCTAssertTrue(reopened.isHittable)
     }
 
     @MainActor
@@ -175,9 +181,21 @@ final class KeyboardLaunch: XCTestCase {
             for attempt in 1...2 {
                 if ready() { break }
                 if attempt == 2 {
+                    // During a cold launch iOS may dismiss the input surface.
+                    // Restore the empty fixture only if no keyboard is exposed.
+                    if !globe.exists && !review.exists && !app.keyboards.firstMatch.exists &&
+                        !app.buttons["Emoji"].exists && editor.exists && editor.isHittable {
+                        print("LAYOUT_REFOCUS", layout)
+                        editor.tap()
+                        _ = globe.waitForExistence(timeout: 5)
+                        if ready() { break }
+                    }
                     // Only reselect if iOS explicitly shows a different layout.
                     guard globe.exists, let active = globe.value as? String,
-                          !active.isEmpty, !selected(), editor.exists else { break }
+                          !active.isEmpty, !selected(), editor.exists else {
+                        if selected() { _ = review.waitForExistence(timeout: 8) }
+                        break
+                    }
                     print("LAYOUT_RETRY", layout)
                 }
                 if !ready() && !selected() {
@@ -204,8 +222,15 @@ final class KeyboardLaunch: XCTestCase {
                 }
             }
             guard ready() else {
-                XCTFail(selected() ? "iOS selected Nuance but controls or rows did not appear: " + layout :
-                    "iOS did not keep the requested keyboard: " + layout)
+                print("LAYOUT_STATE", layout, "globe", globe.exists, "systemKeys", app.keyboards.firstMatch.exists,
+                      "review", review.exists, "first", first.exists, "other", other.exists)
+                if selected() {
+                    XCTFail("iOS selected Nuance but controls or rows did not appear: " + layout)
+                } else if !globe.exists || globe.value == nil {
+                    XCTFail("Cannot verify the active input mode: " + layout)
+                } else {
+                    XCTFail("Another input mode is active: " + layout)
+                }
                 return
             }
             print("LAYOUT_READY", layout)
