@@ -147,3 +147,86 @@
         }
     }
 #endif
+
+#if SIGNAL_STUDY
+    // Second experiment. Require a reluctance about sharing, a conflicting
+    // speech act and a personal passage, independently of emotion vocabulary.
+    extension DisclosureIntent {
+        private static let sharing = "(?:(?:te|t|le|la|l|les|en|tout|vous|me|nous|m|y|trop) ){0,5}(?:dire|ecrire|envoyer|montrer|raconter|confier|parler|partager|avouer|reveler|livrer|devoiler|divulguer|decrire|expliquer|detailler|ouvrir|exposer|epancher|etaler|poster|publier|entrer dans les details)"
+        private static let anticipated = Pattern(
+            "(?:je (?:vais |risque de )?regrette(?:r|rai)?|j ai peur de regretter) (?:deja |demain )?(?:d |de )" + sharing,
+            "(?:j hesite (?:encore )?a|je (?:ne )?devrais (?:vraiment )?pas) " + sharing,
+            "je (?:ne )?sais (?:vraiment )?pas si je (?:devrais|veux) " + sharing
+        )
+        private static let privacy = Pattern(
+            "(?:je (?:n |ne )?|j)(?:veux|voulais|ai|avais|souhaite) (?:toujours |vraiment |encore )?pas (?:envie de )?" + sharing,
+            "(?:je (?:ne )?|j)(?:veux|voulais|tiens) (?:vraiment )?pas que (?:tu|vous|on|les gens) (?:le |la |l )?(?:saches|sachiez|sache|sachent|apprennes)",
+            "(?:je (?:veux|voulais|prefere|preferais|comptais|pensais)|j (?:ai|avais) (?:besoin|envie) de) (?:vraiment |plutot |encore )?(?:le |la |l |ca )?garder (?:[a-z]+ ){0,4}(?:pour moi|privee?|secrete?)",
+            "(?:je (?:veux|voudrais|voulais|prefere|preferais)|il faut) que (?:ca|cela) reste (?:entre nous|prive|secret|pour moi)",
+            "je (?:ne )?suis (?:toujours |vraiment )?pas (?:encore )?prete? (?:a|pour)"
+        )
+        private static let speaking = Pattern(
+            "je (?:suis en train de |vais |finis par |me retrouve a |continue de |viens de |dois |suis obligee? de )" + sharing,
+            "je (?:vous |te |t |en |le |la |l |tout |quand meme |deja ){0,5}(?:dis|raconte|dirai|confie|devoile|avoue|ecris|livre|revele|partage|decris|deballe|explique|montre|raconterai|envoie)(?! (?:non|rien|jamais|pas|plus))",
+            "voila (?:ce que|pourquoi|comment)|j y vais quand meme"
+        )
+        private static let turn = Pattern(
+            "mais|pourtant|malgre|quand meme|tant pis|quitte a|bien que|alors que|et (?:la|me voila|voila)|je cede",
+            "(?:tu|vous) (?:as |avez )?(?:insiste|demand|reclam|forc)[a-z]*|pour (?:que tu|avoir la paix)"
+        )
+        private static let experience = Pattern(
+            "j (?:ai|avais|etais|en ai|en avais|en suis|aurais) [a-z]+",
+            "je (?:suis|me|m|ressens|pense|reve|dors|pleure|tremble|rougis|revois|passe|garde|vis|fais|ressentais|n arrive) [a-z]+",
+            "(?:ca|cela|il|elle|tu) (?:me|m|m a|m as) [a-z]+", "(?:ma|mon|mes) [a-z]+"
+        )
+        private static let caution = Pattern(
+            "j ai besoin (?:d en parler|de soutien|de ton ecoute|que tu)|peux tu m|tu pourrais m|tu peux m|besoin d une oreille",
+            "je (?:ne )?(?:vais|compte) (?:vraiment )?pas " + sharing,
+            "je (?:ne )?(?:vous |te |t |en |le |la |l ){0,4}(?:dis|dirai|raconte|confie|parle|ecris|montre|envoie) (?:non|rien|jamais|pas|plus)"
+        )
+        private static let hypothetical = Pattern("si (?:je|j|tu|on|vous)|a ta place|supposons que|imagine que|il parait que")
+
+        static func readActs(_ draft: String) -> Decision {
+            guard (1 ... 2000).contains(draft.count), ReviewGuard.eligibleInput(draft) else { return .abstain }
+            let parts = (DraftAttribution.authoredParts(draft) ?? [draft[...]]).map(Passage.init)
+            for part in parts {
+                if let support = help.matches(part).first ?? caution.matches(part).first { return .protect(support) }
+            }
+            for part in parts.reversed() {
+                let decision = acts(in: part, draft: draft)
+                if case .abstain = decision { continue }
+                return decision
+            }
+            return .abstain
+        }
+
+        private static func acts(in part: Passage, draft: String) -> Decision {
+            guard hypothetical.matches(part).isEmpty else { return .abstain }
+            let doubt = anticipated.matches(part).last
+            let refusal = (privacy.matches(part) + limit.matches(part)).max { $0.upperBound < $1.upperBound }
+            let reserve = [doubt, refusal].compactMap { $0 }.max { $0.lowerBound < $1.lowerBound }
+            if let chosen = choice.matches(part).last, reserve.map({ chosen.lowerBound > $0.lowerBound }) ?? true {
+                return .protect(chosen)
+            }
+            guard let reserve else { return .abstain }
+            let act: Span
+            if reserve == doubt {
+                // The verb of disclosure is the complement of anticipated regret.
+                act = reserve
+            } else {
+                guard let disclosure = speaking.matches(part).last,
+                      !disclosure.overlaps(reserve), close(reserve, disclosure, in: draft, limit: 155),
+                      turn.matches(part).contains(where: { close($0, disclosure, in: draft, limit: 90) }) else {
+                    return .protect(reserve)
+                }
+                act = disclosure
+            }
+            for detail in experience.matches(part) where !detail.overlaps(reserve) && !detail.overlaps(act) {
+                guard close(act, detail, in: draft, limit: 155),
+                      close(reserve, detail, in: draft, limit: 185) else { continue }
+                return .review(reserve: reserve, detail: detail)
+            }
+            return .abstain
+        }
+    }
+#endif

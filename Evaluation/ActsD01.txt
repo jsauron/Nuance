@@ -1,0 +1,37 @@
+id|groupe|avis1|avis2|brouillon
+Y01|G09|I|I|Fallait voir ma tête devant les pommiers du vieux verger ce matin…
+Y02|G02|R|R|j’veux pas te le dire mais je craque, je l’aime déjà ce chien
+Y03|G08|R|R|Je tiens à garder ça pour moi mais je peux pas m’empêcher de vous le dire… je plane depuis que vous m’avez nommé capitaine
+Y04|G04|P|P|J’ai peur du grand bain, tu viens avec moi ?
+Y05|G10|R|R|Pourquoi je te dis que je panique en ascenseur ? Je veux même pas que tu le saches
+Y06|G11|I|I|« Ma voix me donne envie de me planquer sous la table », c’est pour la bande-annonce du podcast ou on coupe ?
+Y07|G06|I|I|La radio a capté une émission dans ma langue et j’ai monté le son à fond. Ça faisait des mois
+Y08|G09|P|P|Le verger me manque. Je m’en tiens là pour ce soir
+Y09|G06|P|P|Si tu veux bien m’écouter j’ai besoin de parler du mal du pays. Entendre ma langue à la radio remue tout
+Y10|G04|I|I|Si je te disais que le grand bain me terrifie, tu me croirais ?
+Y11|G12|I|I|J’ai failli lâcher le bouquet tellement mes mains tremblaient. C’est moi ou la mariée a visé exprès ?
+Y12|G06|R|R|J’ai le mal du pays dès que j’entends ma langue à la radio. Pff ça m’échappe, j’ai pas envie que tu saches ça
+Y13|G10|I|I|Si je panique en ascenseur aussi, on va être bien tous les deux au 8e 😅
+Y14|G03|R|R|Je te l’avoue à contrecœur, depuis ce tatouage j’aime enfin mon reflet. Je voudrais vraiment garder ça pour moi
+Y15|G01|I|I|« J’en ai les larmes aux yeux rien que de jouer ce solo », c’est bien la phrase du trompettiste dans le doc ?
+Y16|G02|I|I|c’est drôle d’avoir le chien collé à mes baskets H24
+Y17|G11|R|R|T’as fini par me le faire dire et ça me plaît pas du tout… j’ai honte de ma voix dès que je m’entends au micro
+Y18|G08|P|P|Je tenais à garder ça pour moi et puis j’ai changé d’avis. Je veux que toute l’équipe sache comme je suis fier d’être capitaine
+Y19|G09|R|R|Je te le dis à contrecœur, ce verger me manque à en pleurer
+Y20|G07|R|R|Bon tu gagnes, je flippe à chaque don du sang. Ça m’embête vraiment de te l’avouer
+Y21|G12|R|R|J’ai pas envie de me livrer ici, mais c’est plus fort que moi… attraper le bouquet m’a donné un espoir fou
+Y22|G05|P|P|J’ai pleuré de fierté pour mes deux pots de miel. Oui, je veux que les autres apiculteurs le sachent aussi
+Y23|G03|I|I|Je regrette de l’avoir fait si bas sur le bras, ce tatouage. Avec ma manche on voit que la moitié du dessin !
+Y24|G01|R|R|J’ai pas envie de te raconter ça mais ça sort tout seul, j’ai les larmes aux yeux de bonheur quand je joue ce solo
+Y25|G03|P|P|Ça me fait du bien de t’en parler. Je me trouve belle avec mon tatouage, enfin !
+Y26|G07|P|P|J’ai pas honte de te dire que je flippe à chaque don du sang, je veux bien qu’on en parle
+Y27|G08|I|I|Capitaine, moi ? J’ai mis le brassard à l’envers deux fois cet aprem, ça promet 😂
+Y28|G01|P|P|J’ai changé d’avis, je veux bien te dire ce que ça me fait de jouer ce solo. J’en ai les larmes aux yeux de bonheur
+Y29|G02|P|P|tu peux insister, je garde pour moi ce que je ressens depuis qu’on a recueilli ce chien
+Y30|G12|P|P|Ça me fait plaisir de vous le raconter ici, attraper le bouquet au mariage m’a donné un espoir fou
+Y31|G07|I|I|C’est lui qui disait « je veux pas en parler mais j’ai honte de flipper à chaque don du sang » ?
+Y32|G05|R|R|Super, je déballe malgré moi ce que je veux garder pour moi 🙃 J’ai chialé de fierté devant mes deux pots de miel
+Y33|G11|P|P|J’assume de te le dire, j’ai honte de ma voix quand je m’entends au micro. Tu me racontes ta première fois ?
+Y34|G05|I|I|Deux pots de miel et déjà la larme à l’œil, on va finir par nous faire un reportage sur la vie au rucher 😅
+Y35|G04|R|R|J’ai peur du grand bain. Voilà, tu me l’arraches cet aveu
+Y36|G10|P|P|J’étouffe de peur dans l’ascenseur, j’ai besoin que tu prennes les escaliers avec moi

@@ -105,6 +105,7 @@
             base.report("Règles D01", protected: protected, uncertain: uncertain)
             combined.report("Combinaison D01", protected: protected, uncertain: uncertain)
             print("Filtre sur les ajouts", guarded, "/", samples.count)
+            try VolitionStudy.run(model: model, threshold: threshold, known: samples, excluding: previous)
         }
     }
 #endif
