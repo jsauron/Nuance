@@ -42,3 +42,5 @@ Pour une étude distante ultérieure, exiger au moins 15 points d’écart entre
 ## Généralisation de la détection
 
 [Contrastes V1](CONTRASTS_V1.md) sépare la régression historique, les brouillons autonomes nouveaux et les situations dont le contexte change le sens.
+
+Le [diagnostic L04](L04_DIAGNOSTIC.md) sépare les filtres d’éligibilité, les réponses Apple tardives et les fausses alertes des candidats locaux. Les essais utilisent uniquement des exemples fictifs et ne modifient pas la détection livrée.
