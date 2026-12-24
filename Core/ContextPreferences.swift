@@ -20,8 +20,11 @@ enum ContextPreferences {
                   (0..<86400).contains(Date().timeIntervalSince(date)) else { forget(); return nil }
         }
         guard let pair = UserDefaults.standard.stringArray(forKey: key), pair.count == 2,
-              let relation = Relationship(rawValue: pair[0]), let intent = Intention(rawValue: pair[1]) else { return nil }
-        return ReviewContext(relationship: relation, intention: intent)
+              let intent = Intention(rawValue: pair[1]) else { return nil }
+        // A former “Autre” choice supplies no relationship. Keep the intention.
+        guard let relation = pair[0] == "Autre" ? Relationship.unspecified : Relationship(rawValue: pair[0]) else { return nil }
+        let choices = ReviewContext(relationship: relation, intention: intent)
+        return choices.hasPreferences ? choices : nil
     }
     static func save(_ value: ReviewContext) {
         guard value.hasPreferences else { return }
