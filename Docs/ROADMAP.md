@@ -1,6 +1,20 @@
 # Suivi de Nuance
 
-[Plan par lot](Architecture/PLAN_IOS.md#priorités-ia-par-lot) · [État du développement](PROJECT_STATE.md) · [Protocole de validation](TEST_STRATEGY.md)
+[Correctifs UX par lot](Architecture/PLAN_IOS.md#correctifs-ux-par-lot) · [Priorités IA](Architecture/PLAN_IOS.md#priorités-ia-par-lot) · [État du développement](PROJECT_STATE.md) · [Protocole de validation](TEST_STRATEGY.md)
+
+## Parcours UX/UI à corriger
+
+Les [maquettes validées UX01 à UX15](Product/Maquettes/README.md) sont la référence obligatoire de chaque lot concerné. Travaux restants, à vérifier selon le [protocole de revue](TEST_STRATEGY.md#revue-visuelle). Les correctifs P1 avancent avec les priorités IA des mêmes lots.
+
+| Priorité | Lots | Résultat à vérifier |
+|---|---|---|
+| P0 | L01, L02, L07 · UX03, UX08–10 | Première frappe et bascule fiables, remplacement unique et confirmé, refus si doute, isolation du contexte. |
+| P1 en premier | L03, L04 · UX01–05, UX11 | Logo et pastilles lisibles, mots disponibles pendant l’alerte, grille stable. Corriger le test de masquage dans la même PR. |
+| P1 | L03, L04, L06, L07 · UX05–08 | Signal révocable, conseil progressif, variantes fidèles à l’intention et annulation temporaire sécurisée. |
+| P1 | L03, L05 · UX09–10 | Repères intégrés, intentions combinées et import volontaire vérifiable message par message. |
+| P1 | L02, L03 · UX11, UX13–14 | Aide bilingue, accueil givré, confidentialité visible et guide accessible. |
+| P2 | L02, L03, L05, L07 · UX10, UX12 | Gestes avancés, retours tactiles réglables et captures multiples sous conditions. |
+| Avant diffusion | L08 · UX15 | Comparaisons par état et recette physique documentée dans les trois applications. |
 
 ## P0 · Clavier et relecture
 
@@ -34,7 +48,7 @@ Ces priorités prolongent les travaux sur les confidences choisies, l’impulsiv
 ## P2 · Optimisation conditionnelle et confort
 
 - **L07, puis L08 si retenue · Quantification du modèle.** Étudier une précision numérique réduite uniquement pour un modèle local maîtrisé, si le profilage sur iPhone révèle un coût significatif. Sans gain mesuré à qualité préservée, garder la version de référence. Cette étude ne bloque pas la V1.
-- Ajuster la présentation des propositions, les couleurs, la correction, les prédictions et la lecture des captures.
+- **L02, L03, L05 et L07.** Suivre les travaux de confort du tableau UX/UI. La lisibilité du bandeau et la fidélité des propositions restent en P1.
 
 ## P3 · Mesures et confidentialité
 

@@ -11,6 +11,8 @@
 
 ## File de travail
 
+Pour chaque lot, consulter les [correctifs UX et critères de sortie L01–L08](Architecture/PLAN_IOS.md#correctifs-ux-par-lot) et les [maquettes obligatoires](Product/Maquettes/README.md). Les résultats historiques L02 et L03 restent acquis sur leur périmètre. Le suivi commence par la sécurité du brouillon et la frappe, puis par UX04 C et UX05 D avec le test du bandeau.
+
 [Priorités IA et critères de sortie par lot](Architecture/PLAN_IOS.md#priorités-ia-par-lot) · [Roadmap P0–P3](ROADMAP.md)
 
 | Lot | Périmètre et propriétaire du code | Prérequis | Preuve attendue |

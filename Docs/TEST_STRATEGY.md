@@ -18,9 +18,19 @@
 
 Les besoins se cumulent. Le calcul compare la base et le résultat de fusion Git, suppressions comprises. Vérifier localement le diff déjà commité avec `python3 Scripts/plan-ci.py --base origin/main` sur une branche à jour. Le lancement manuel de Nuance validation active toutes les suites. Les workflows individuels restent accessibles pour isoler un incident.
 
+## Revue visuelle
+
+Pour chaque PR qui modifie un rendu ou une interaction, identifier avant développement le lot et les [vues d’atelier obligatoires](Product/Maquettes/README.md). Avant de sortir du brouillon, fournir dans la PR les éléments suivants.
+
+1. Lien vers chaque variante applicable et capture native du même état, avec données fictives uniquement. Indiquer révision, appareil ou simulateur, iOS, largeur, thème et taille de texte. Pour un geste, joindre une séquence ou décrire les étapes et le résultat observé.
+2. Comparaison des états concernés en clair et sombre, y compris les transitions, l’accessibilité et les refus d’action. Contrôler selon le cas repos, alerte, conseil, sélection, contexte, accueil et guide.
+3. Écarts corrigés, tests associés et vérifications physiques restantes avec leur lot. Corriger tout écart de cible ou obtenir un arbitrage explicite et mettre à jour la référence avant de clore le lot.
+
+Cette revue est manuelle. Une maquette, le GIF du README et des tests de géométrie seuls ne prouvent pas la conformité native. Les PR documentaires seules suivent la matrice ci-dessus.
+
 ## Critère de fusion
 
-Vérifier que la PR est prête, à jour, et que le dernier workflow Nuance validation de cette révision a réussi. Le job validation contrôle les résultats attendus et les suites volontairement ignorées. Un contrôle réussi sur brouillon ne suffit pas. Fusion par PR sur le SHA testé. La protection serveur des branches est un réglage GitHub distinct.
+Vérifier que la PR est prête, à jour, et que le dernier workflow Nuance validation de cette révision a réussi. Le job validation contrôle les résultats attendus et les suites volontairement ignorées. Un contrôle réussi sur brouillon ne suffit pas. Fusion par PR sur le SHA testé. La [règle de main](https://github.com/jsauron/Nuance/settings/rules/30450903) impose une PR à jour et le contrôle validation de GitHub Actions, sans approbation externe obligatoire. Elle interdit la suppression et les poussées forcées.
 
 ## Mesure et incidents
 
