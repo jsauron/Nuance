@@ -1,15 +1,5 @@
 name: App iOS
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'App/**'
-      - 'Core/**'
-      - 'Tests/**'
-      - 'UITests/**'
-      - 'Nuance.xcodeproj/**'
-      - 'project.yml'
-      - '.github/workflows/host.yml'
   workflow_dispatch:
   workflow_call:
 permissions:

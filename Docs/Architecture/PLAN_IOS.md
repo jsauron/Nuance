@@ -17,7 +17,4 @@ Une branche par lot. Vérifier le diff et les contrôles correspondant au code m
 
 ## Exécution
 
-- App iOS se lance sur les PR touchant l’hôte, les tests ou le cœur. Le scénario Réglages est exclu. Les deux tests d’interface de l’app doivent réellement passer.
-- Keyboard simulator se lance séparément sur la branche depuis Actions. Le scénario manipule Réglages sur un simulateur jetable. L’exécuter pour les changements du clavier. Un échec reste bloquant pour la distribution.
-- Le workflow iOS compile sans signature et vérifie les deux extensions. Une archive sans envoi reste possible. Le workflow TestFlight exige les deux suites pour un envoi.
-- Aucun SDK tiers, serveur, clé de modèle ou index distant requis. Les mesures de l’IA Apple sur Mac ne valident pas sa disponibilité dans l’extension. Si elle est indisponible, afficher la source locale et préserver la frappe.
+Voir [les lots et leur état](../PROJECT_STATE.md) et [la matrice de validation](../TEST_STRATEGY.md). Les PR prêtes sélectionnent les suites selon le diff complet. Le clavier et l’app restent testables séparément. Le workflow TestFlight requiert les deux suites et les contrôles hors ligne avant envoi.

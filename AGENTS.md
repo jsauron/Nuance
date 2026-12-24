@@ -10,3 +10,7 @@ Read README.md and Docs/PRODUCT.md before coding. User is Jeanne, first and only
 Before changing detection, context or rewriting, read Docs/Product/VISION.md and its linked principles, reserve and detection criteria. Read Docs/Product/PROTECTIONS.md and Docs/AI/IOS_EVALUATION.md. Read Docs/Product/CONTEXT.md, Docs/Product/CONTEXT_MATRIX.md and Docs/Security/CONTEXT_PRIVACY.md. Run swift Scripts/CheckAtelier02.swift and swift Scripts/CheckAtelier03.swift after specification changes. Treat thresholds and model choices as hypotheses. Keep product decisions distinct from tested behavior. Use fictional examples only.
 
 Après toute évolution des spécifications, lancer aussi `swift Scripts/CheckAtelier04.swift`. Consulter [la cible rédactionnelle](Docs/Product/REWRITING.md) avant toute modification du moteur.
+
+## Développement par lots
+
+Lire Docs/PROJECT_STATE.md et Docs/TEST_STRATEGY.md. Un lot cohérent par branche et PR. Garder la PR en brouillon pendant les itérations. Vérifier rapidement avec Scripts/validate.sh quick puis rules pour le moteur. Ne lancer la matrice iOS complète qu’au passage en revue ou si nécessaire au diagnostic. Pendant les tests longs, avancer sur les travaux indépendants dans un worktree distinct. Avant fusion, confirmer la base, le SHA et le succès de validation pour la PR prête. Ne pas fusionner sur le résultat d’un brouillon. Ne jamais annuler un échec pour gagner du temps.

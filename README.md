@@ -116,3 +116,9 @@ Après les deux contrôles précédents, lancer `swift Scripts/CheckAtelier04.sw
 [Architecture P01–P12](Docs/Performance/PERFORMANCE_ARCHITECTURE.md) · [Nuance Lab et résultats exploratoires](Docs/Performance/NUANCE_LAB.md). Lancer `Scripts/atelier06.sh` pour les contrôles hors ligne, la simulation des pauses et le classificateur expérimental. Les budgets restent à vérifier sur iPhone. Ces outils ne modifient ni la frappe ni la relecture dans le clavier livré.
 
 [Plan de développement iOS et conditions de validation par PR](Docs/Architecture/PLAN_IOS.md)
+
+## Développer par lots
+
+[État et dépendances](Docs/PROJECT_STATE.md) · [Tests et critères de fusion](Docs/TEST_STRATEGY.md)
+
+Lancer `Scripts/validate.sh quick` pendant le développement, `Scripts/validate.sh rules` pour un échantillon de 30 cas et `Scripts/validate.sh full` pour la campagne hors ligne complète. Garder la PR en brouillon jusqu’à la fin du lot pour regrouper les tests iOS.

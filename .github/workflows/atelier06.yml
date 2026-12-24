@@ -1,17 +1,71 @@
-name: Nuance offline checks
+name: Nuance validation
 on:
   pull_request:
     branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: validation-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
-  offline:
-    runs-on: macos-26
-    timeout-minutes: 8
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      host: ${{ steps.select.outputs.host }}
+      keyboard: ${{ steps.select.outputs.keyboard }}
+      build: ${{ steps.select.outputs.build }}
     steps:
       - uses: actions/checkout@v6
         with:
+          fetch-depth: 2
           persist-credentials: false
-      - name: Validate specifications, offline rules and synthetic experiments
-        run: Scripts/atelier06.sh
+      - id: select
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          python3 Scripts/plan-ci.py --test
+          python3 Scripts/plan-ci.py --base "$BASE" | tee -a "$GITHUB_OUTPUT"
+  offline:
+    uses: ./.github/workflows/offline.yml
+  host:
+    needs: plan
+    if: ${{ !github.event.pull_request.draft && needs.plan.outputs.host == 'true' }}
+    uses: ./.github/workflows/host.yml
+  keyboard:
+    needs: plan
+    if: ${{ !github.event.pull_request.draft && needs.plan.outputs.keyboard == 'true' }}
+    uses: ./.github/workflows/keyboard.yml
+  build:
+    needs: plan
+    if: ${{ !github.event.pull_request.draft && needs.plan.outputs.build == 'true' }}
+    uses: ./.github/workflows/ios.yml
+  validation:
+    if: always()
+    needs: [plan, offline, build, host, keyboard]
+    runs-on: ubuntu-latest
+    env:
+      RESULTS: ${{ toJSON(needs) }}
+      DRAFT: ${{ github.event.pull_request.draft || false }}
+    steps:
+      - name: Check every selected suite
+        run: |
+          python3 - <<'PY'
+          import json, os
+          results = json.loads(os.environ['RESULTS'])
+          draft = os.environ['DRAFT'] == 'true'
+          for job in ('plan', 'offline', 'build', 'host', 'keyboard'):
+              expected = 'success'
+              if job not in ('plan', 'offline'):
+                  selected = results['plan']['outputs'][job]
+                  if selected not in ('true', 'false'):
+                      raise SystemExit(f'Invalid routing for {job}')
+                  if draft or selected == 'false':
+                      expected = 'skipped'
+              actual = results[job]['result']
+              print(job, actual, expected)
+              if actual != expected:
+                  raise SystemExit(f'Unexpected result for {job}')
+          PY

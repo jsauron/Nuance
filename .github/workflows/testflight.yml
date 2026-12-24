@@ -10,6 +10,9 @@ permissions:
   contents: read
 concurrency: nuance-testflight
 jobs:
+  offline:
+    if: github.ref == 'refs/heads/main' && inputs.upload
+    uses: ./.github/workflows/offline.yml
   host:
     if: github.ref == 'refs/heads/main' && inputs.upload
     uses: ./.github/workflows/host.yml
@@ -17,10 +20,10 @@ jobs:
     if: github.ref == 'refs/heads/main' && inputs.upload
     uses: ./.github/workflows/keyboard.yml
   archive:
-    needs: [host, keyboard]
+    needs: [offline, host, keyboard]
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' &&
-      (!inputs.upload || (needs.host.result == 'success' && needs.keyboard.result == 'success'))
+      (!inputs.upload || (needs.offline.result == 'success' && needs.host.result == 'success' && needs.keyboard.result == 'success'))
     runs-on: macos-26
     timeout-minutes: 20
     steps:

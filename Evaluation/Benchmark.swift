@@ -28,6 +28,9 @@ import Foundation
     static func main() async throws {
         let data = try String(contentsOfFile: "Evaluation/Scenarios.txt", encoding: .utf8)
         let withModel = CommandLine.arguments.contains("--apple")
+        let quick = CommandLine.arguments.contains("--quick")
+        precondition(!(quick && withModel), "Le parcours rapide est local uniquement")
+        var sampledLabels = Set<String>()
         var groups = [String: Int]()
         var group = ""
         var local = Metrics(), apple = Metrics()
@@ -39,9 +42,12 @@ import Foundation
             precondition(fields.count == 3 && ["0","R","C","P","I"].contains(fields[0]) && !group.isEmpty)
             precondition(pairs.insert(fields[1] + "|" + fields[2]).inserted)
             groups[group, default: 0] += 1
+            // Three stable rows per group, with the full corpus validated either way.
+            if quick && ![6, 9, 12].contains(groups[group, default: 0]) { continue }
+            sampledLabels.insert(fields[0])
             let draft = fields[2]
             let turns = [Turn(speaker: .other, text: fields[1])]
-            let id = local.total + 1
+            let id = pairs.count
             local.record(ReadingCue.local(draft).0, expected: fields[0], draft: draft,
                          advice: NuanceEngine.fallback(draft, context: turns), id: id, engine: "Règles")
             guard withModel else { continue }
@@ -53,8 +59,15 @@ import Foundation
                 apple.record(cue.indicator, expected: fields[0], draft: draft, advice: advice, id: id, engine: "IA")
             } else { failedCue += 1 }
         }
-        precondition(groups.count == 10 && groups.values.allSatisfy { $0 == 20 } && local.total == 200)
+        precondition(groups.count == 10 && groups.values.allSatisfy { $0 == 20 } && local.total == (quick ? 30 : 200))
+        precondition(sampledLabels == Set(["0", "C", "I", "R", "P"]))
         local.report("Règles")
+        if CommandLine.arguments.contains("--strict") {
+            guard local.falseAlerts + local.missed + local.wrongKind + local.guarded + local.changedQuiet == 0 else {
+                print("Régression sur les cas de référence. Examiner les identifiants ci-dessus.")
+                exit(1)
+            }
+        }
         if withModel {
             apple.report("Classification Apple")
             print("Hors seuil", short, "| classification indisponible", failedCue, "| conseils Apple", modelAdvice, "| secours local", fallback)

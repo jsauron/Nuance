@@ -1,5 +1,7 @@
 name: iOS
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -11,8 +13,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Swift offline checks
+        if: github.event_name == 'workflow_dispatch'
         run: Scripts/check.sh
       - name: Evaluate 200 fictional conversations locally
+        if: github.event_name == 'workflow_dispatch'
         run: Scripts/benchmark.sh
       - name: Compile app and embedded keyboard for iPhone
         run: |
@@ -25,6 +29,7 @@ jobs:
           done
           ditto -c -k --keepParent build/Build/Products/Debug-iphoneos/Nuance.app Nuance-unsigned.zip
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: Nuance-unsigned
           path: Nuance-unsigned.zip
