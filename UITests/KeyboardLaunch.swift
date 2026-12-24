@@ -2,13 +2,56 @@ import XCTest
 
 final class KeyboardLaunch: XCTestCase {
     @MainActor
+    func testHomeExamplesAndGuide() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["NUANCE_EPHEMERAL_SIM"] == "1")
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let action = app.buttons["ExampleAction"]
+        let message = app.staticTexts["ExampleMessage"]
+        XCTAssertTrue(action.waitForExistence(timeout: 10))
+        for prefix in ["Désolée", "Je suis épuisée", "J’ai écouté"] {
+            let initial = message.label
+            XCTAssertTrue(initial.hasPrefix(prefix))
+            let proposal = action.label
+            action.tap()
+            XCTAssertEqual(message.label, proposal)
+            action.tap()
+            XCTAssertEqual(message.label, initial)
+            action.tap()
+            if prefix == "Désolée" {
+                message.swipeLeft()
+            } else {
+                app.buttons["Exemple suivant"].tap()
+            }
+        }
+        XCTAssertTrue(message.label.hasPrefix("Désolée"))
+        let start = app.buttons["Activer le clavier"]
+        XCTAssertTrue(start.exists)
+        start.tap()
+        app.buttons["Fermer"].tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 4))
+        start.tap()
+        let done = app.buttons["Terminé"]
+        XCTAssertTrue(done.waitForExistence(timeout: 4))
+        if !done.isHittable { app.swipeUp() }
+        done.tap()
+        XCTAssertTrue(app.buttons["Essayer Nuance"].waitForExistence(timeout: 4))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["Guide d’activation"].waitForExistence(timeout: 8))
+        app.buttons["Guide d’activation"].tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 4))
+    }
+
+    @MainActor
     func testHostApplyAndUndo() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["NUANCE_EPHEMERAL_SIM"] == "1", "Disposable simulator only")
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-NuanceHostFixture"]
+        app.launchArguments = ["-NuanceHostFixture", "-nuanceGuideCompleted", "YES"]
         app.launch()
-        let trial = app.buttons["Essayer le clavier"]
+        let trial = app.buttons["Essayer Nuance"]
         XCTAssertTrue(trial.waitForExistence(timeout: 10))
         trial.tap()
         let editor = app.textViews.firstMatch
@@ -34,7 +77,7 @@ final class KeyboardLaunch: XCTestCase {
                           "Only on the disposable CI simulator")
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-NuanceReplacementFixture"]
+        app.launchArguments = ["-NuanceReplacementFixture", "-nuanceGuideCompleted", "YES"]
         app.launch()
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.launch()
@@ -69,7 +112,7 @@ final class KeyboardLaunch: XCTestCase {
             for toggle in [azerty, qwerty] {
                 XCTAssertTrue(toggle.waitForExistence(timeout: 3))
                 let enabled = NSPredicate(format: "value == '1'")
-                for attempt in 0..<2 {
+                for attempt in 0..<3 {
                     if enabled.evaluate(with: toggle) { break }
                     XCTAssertTrue(toggle.isHittable)
                     if attempt == 0 {
@@ -78,7 +121,17 @@ final class KeyboardLaunch: XCTestCase {
                         // Settings can drop the first touch during its push transition.
                         // Retry only when the switch is still explicitly off.
                         guard toggle.value as? String == "0" else { break }
-                        toggle.tap()
+                        if attempt == 1 {
+                            toggle.tap()
+                        } else {
+                            // Settings can expose the entire row as a switch. Drag
+                            // the thumb on its trailing edge in the English simulator.
+                            let width = max(toggle.frame.width, 1)
+                            let thumb = toggle.coordinate(withNormalizedOffset:
+                                CGVector(dx: max(0.2, 1 - 44 / width), dy: 0.5))
+                            thumb.press(forDuration: 0.2, thenDragTo:
+                                thumb.withOffset(CGVector(dx: 30, dy: 0)))
+                        }
                     }
                     let ready = XCTNSPredicateExpectation(predicate: enabled, object: toggle)
                     if XCTWaiter.wait(for: [ready], timeout: 8) == .completed { break }
@@ -95,7 +148,7 @@ final class KeyboardLaunch: XCTestCase {
         print("UI_STATE", settings.debugDescription.split(separator: "\n").filter { $0.contains("Nuance") })
         app.terminate()
         app.launch()
-        let trial = app.buttons["Essayer le clavier"]
+        let trial = app.buttons["Essayer Nuance"]
         XCTAssertTrue(trial.waitForExistence(timeout: 5))
         trial.tap()
         let editor = app.textViews.firstMatch
@@ -134,7 +187,11 @@ final class KeyboardLaunch: XCTestCase {
         if !review.waitForExistence(timeout: 5) { XCTFail(String(app.debugDescription.suffix(3500))); return }
         let first = app.buttons.matching(NSPredicate(format: "label ==[c] 'a'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 3))
+        XCTAssertTrue(first.isHittable)
         first.tap()
+        // The keyboard and the host publish separate accessibility snapshots.
+        let inserted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value ==[c] %@", "a"), object: editor)
+        XCTAssertEqual(XCTWaiter.wait(for: [inserted], timeout: 3), .completed)
         XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
         // A third-party keyboard exposes its controls without an XCUI keyboard container.
         let baseline = review.frame.minY

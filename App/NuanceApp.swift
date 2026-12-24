@@ -147,6 +147,8 @@ struct SandboxView: View {
                     } else if let hint, advice == nil {
                         Text(hint).foregroundStyle(nuanceBlue).font(.subheadline)
                     }
+                    Text("Pour choisir Nuance, maintiens le globe du clavier enfoncé.")
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 if let advice {
                     Section {
