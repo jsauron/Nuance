@@ -206,14 +206,19 @@ final class KeyboardLaunch: XCTestCase {
                     }
                     if !selected() && !ready() {
                         switcher.press(forDuration: 1)
-                        let option = app.cells.matching(NSPredicate(format:
+                        let option = app.descendants(matching: .any).matching(NSPredicate(format:
                             "label CONTAINS[c] 'Nuance' AND label CONTAINS[c] %@", layout)).firstMatch
-                        guard option.waitForExistence(timeout: 5), option.isHittable else {
+                        if option.waitForExistence(timeout: 5), option.isHittable {
+                            option.tap()
+                            print("LAYOUT_REQUESTED", layout, attempt)
+                        } else if !ready() && !selected() {
+                            // A cold simulator can finish the press after the menu closes.
+                            // Retry only after confirming a different active keyboard.
+                            print("LAYOUT_MENU_MISSING", layout, attempt)
+                            if attempt == 1 { continue }
                             XCTFail("Missing Nuance menu item for " + layout)
                             return
                         }
-                        option.tap()
-                        print("LAYOUT_REQUESTED", layout, attempt)
                     }
                 }
                 let deadline = ProcessInfo.processInfo.systemUptime + 25
