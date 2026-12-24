@@ -1,5 +1,7 @@
 # Nuance · Point de reprise
 
+[Definition of Done et preuves à joindre](DEFINITION_OF_DONE.md)
+
 [Plan par lot](Architecture/PLAN_IOS.md) · [Stratégie de tests](TEST_STRATEGY.md) · [Décisions produit](Product/VISION.md) · [Objectifs de performance](Performance/PERFORMANCE_ARCHITECTURE.md)
 
 ## État du développement

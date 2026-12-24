@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Audit de confidentialité"
+  short_description: "Suivre les données du clavier jusqu’à leur effacement"
+  default_prompt: "Utilise $nuance-privacy-review pour auditer l’effacement du contexte au changement de clavier."
