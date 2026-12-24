@@ -1,4 +1,7 @@
 # Nuance — instructions Codex
+
+Consulter le [catalogue des compétences](Docs/EXPERTS.md) pour choisir une expertise ciblée. Les rôles ne donnent aucune autorisation supplémentaire.
+
 Read README.md and Docs/PRODUCT.md before coding. User is Jeanne, first and only target for V1. Start by generating an Xcode project, validating build, then testing keyboard extension on a real device. Do not claim device compatibility without evidence.
 - Scope V1 only: emotional overexposure, impulsive wording, overexplaining, validation seeking, clear boundaries, honest authentic rewrites + user-supplied recent conversational context. No persona modes, subscriptions, analytics, accounts, or model memory.
 - Work in Swift, UIKit keyboard extension + SwiftUI host, iOS 26+ for model experiment. Keyboard remains functional without network/full access. Keep model backend replaceable. Start with Apple Foundation Models on-device, verify extension availability, fall back to local rules explicitly labeled. Never fabricate a psychological score.
@@ -10,8 +13,6 @@ Read README.md and Docs/PRODUCT.md before coding. User is Jeanne, first and only
 Before changing detection, context or rewriting, read Docs/Product/VISION.md and its linked principles, reserve and detection criteria. Read Docs/Product/PROTECTIONS.md and Docs/AI/IOS_EVALUATION.md. Read Docs/Product/CONTEXT.md, Docs/Product/CONTEXT_MATRIX.md and Docs/Security/CONTEXT_PRIVACY.md. Run swift Scripts/CheckAtelier02.swift and swift Scripts/CheckAtelier03.swift after specification changes. Treat thresholds and model choices as hypotheses. Keep product decisions distinct from tested behavior. Use fictional examples only.
 
 Après toute évolution des spécifications, lancer aussi `swift Scripts/CheckAtelier04.swift`. Consulter [la cible rédactionnelle](Docs/Product/REWRITING.md) avant toute modification du moteur.
-
-Consulter le [catalogue des compétences](Docs/EXPERTS.md) pour choisir une expertise ciblée. Les rôles ne donnent aucune autorisation supplémentaire.
 
 ## Développement par lots
 
