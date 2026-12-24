@@ -6,7 +6,9 @@
 
 ## État de départ
 
-[Clavier](../../Keyboard/KeyboardViewController.swift) orchestre encore la saisie, le délai de relecture, les réponses locales et Apple et la vérification de sélection. [Review](../../Core/Review.swift) contient DraftSnapshot. [Analyse](../../Core/Analysis.swift) porte le moteur actuel. La présence du code ne démontre ni la disponibilité du modèle dans les extensions ni la réussite du remplacement dans Messages et WhatsApp.
+[Clavier](../../Keyboard/KeyboardViewController.swift) orchestre encore la saisie, le délai de relecture, les réponses locales et Apple et la vérification de sélection. [DraftSnapshot](../../Core/DraftSnapshot.swift) protège la sélection. [Analyse](../../Core/Analysis.swift) orchestre le modèle Apple et les [règles locales](../../Core/Review.swift).
+
+Les fichiers partagent la même cible Swift. [ReviewContext](../../Core/ReviewContext.swift) et [Advice](../../Core/Advice.swift) décrivent les entrées et la sortie. [ContextReview](../../Core/ContextReview.swift) adapte le conseil au contexte. Le contrôle rapide compile les contrats seuls, sans moteur ni interface. [SemanticCue](../../Core/SemanticCue.swift) interprète le signal et [ReviewGuard](../../Core/ReviewGuard.swift) vérifie les propositions. Les seules préférences de contexte passent par [ContextPreferences](../../Core/ContextPreferences.swift). [CaptureText](../../Core/CaptureText.swift) isole Vision sur iOS. Ces séparations de fichiers ne créent aucune nouvelle frontière de sécurité. La présence du code ne démontre ni la disponibilité du modèle dans les extensions ni la réussite du remplacement dans Messages et WhatsApp.
 
 ## Contrats entre les douze composants
 

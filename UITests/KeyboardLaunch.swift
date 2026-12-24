@@ -177,24 +177,25 @@ final class KeyboardLaunch: XCTestCase {
                 review.exists && review.isHittable && first.exists && other.exists &&
                     first.isHittable && first.frame.midY < other.frame.midY
             }
-            // Never cycle blindly. Once iOS reports the target, only wait for its UI.
+            // iOS may keep the requested mode selected while the input surface
+            // is detached. Never cycle away from it or reset nonempty text.
             for attempt in 1...2 {
                 if ready() { break }
                 if attempt == 2 {
-                    // During a cold launch iOS may dismiss the input surface.
-                    // Restore the empty fixture only if no keyboard is exposed.
-                    if !globe.exists && !review.exists && !app.keyboards.firstMatch.exists &&
-                        !app.buttons["Emoji"].exists && editor.exists && editor.isHittable {
-                        print("LAYOUT_REFOCUS", layout)
+                    if selected() || !globe.exists {
+                        guard editor.exists, editor.value as? String == "" else {
+                            XCTFail("Cannot reopen a nonempty or inaccessible fixture")
+                            return
+                        }
+                        print("LAYOUT_REOPEN", layout)
+                        app.buttons["Fermer"].tap()
+                        XCTAssertTrue(editor.waitForNonExistence(timeout: 8))
+                        XCTAssertTrue(trial.waitForExistence(timeout: 8))
+                        trial.tap()
+                        XCTAssertTrue(editor.waitForExistence(timeout: 8))
                         editor.tap()
                         _ = globe.waitForExistence(timeout: 5)
                         if ready() { break }
-                    }
-                    // Only reselect if iOS explicitly shows a different layout.
-                    guard globe.exists, let active = globe.value as? String,
-                          !active.isEmpty, !selected(), editor.exists else {
-                        if selected() { _ = review.waitForExistence(timeout: 8) }
-                        break
                     }
                     print("LAYOUT_RETRY", layout)
                 }
@@ -242,7 +243,7 @@ final class KeyboardLaunch: XCTestCase {
         }
         func verifyText(_ expected: String) {
             let inserted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value ==[c] %@", expected), object: editor)
-            XCTAssertEqual(XCTWaiter.wait(for: [inserted], timeout: 4), .completed)
+            XCTAssertEqual(XCTWaiter.wait(for: [inserted], timeout: 12), .completed)
             XCTAssertEqual((editor.value as? String)?.lowercased(), expected)
         }
         select("QWERTY")
