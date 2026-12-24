@@ -66,9 +66,11 @@ Repères du clavier en cours de validation : bleu pour Nuance, violet pour Intim
 
 ### Gestes et aides à la frappe (à valider sur appareil)
 
+La reprise de frappe interrompt la répétition d’Effacer. Une touche suivante valide l’accent en cours et un ancien geste ne doit plus annuler le nouveau. Les [essais de frappe](Docs/TESTS.md) distinguent les actions simulées du délai sur iPhone.
+
 - Le clavier permet de modifier le bloc de contexte sans écrire dans le brouillon.
 - Maintenir une lettre compatible puis glisser vers une variante. Maintenir espace puis glisser horizontalement pour déplacer le curseur.
-- Le correcteur UIKit propose jusqu’à trois mots (détection français/anglais indépendante de la disposition, choix manuel dans ⚙). Un toucher peut ajouter la fin d’un mot. Pour modifier ce qui est déjà écrit, sélectionner explicitement le mot puis toucher la correction. Aucun remplacement automatique des frappes. Les alertes ont priorité.
+- Le correcteur UIKit propose jusqu’à trois mots (détection français/anglais indépendante de la disposition, choix manuel dans ⚙). Sans sélection, seules les propositions qui complètent le préfixe par ajout sont affichées. Pour modifier ce qui est déjà écrit, sélectionner explicitement le mot puis toucher la correction. Aucun remplacement automatique des frappes. Les alertes ont priorité.
 - Un retour haptique léger est demandé à l’apparition de Pause, au maximum une fois toutes les huit secondes. Son fonctionnement dans une extension reste à confirmer.
 - Une version courte est proposée sur demande quand une formulation plus concise est identifiée. Vérifier le sens avant tout remplacement.
 

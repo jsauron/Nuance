@@ -14,3 +14,5 @@ Après toute évolution des spécifications, lancer aussi `swift Scripts/CheckAt
 ## Développement par lots
 
 Lire Docs/PROJECT_STATE.md et Docs/TEST_STRATEGY.md. Un lot cohérent par branche et PR. Garder la PR en brouillon pendant les itérations. Vérifier rapidement avec Scripts/validate.sh quick puis rules pour le moteur. Ne lancer la matrice iOS complète qu’au passage en revue ou si nécessaire au diagnostic. Pendant les tests longs, avancer sur les travaux indépendants dans un worktree distinct. Avant fusion, confirmer la base, le SHA et le succès de validation pour la PR prête. Ne pas fusionner sur le résultat d’un brouillon. Ne jamais annuler un échec pour gagner du temps.
+
+Avant chaque lot, examiner les risques produit, IA, confidentialité et coût de CI. Comparer les options sur les mêmes critères, puis choisir la plus petite modification qui traite le problème observé. Définir le contrôle de non-régression et l’indicateur de réussite avant d’optimiser. Distinguer les mesures synthétiques des résultats sur appareil.

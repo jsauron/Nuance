@@ -24,6 +24,23 @@ enum Typing {
         }
         return Locale.preferredLanguages.first?.hasPrefix("en") == true ? "en_US" : "fr_FR"
     }
+    static func wordPrefix(_ before: String) -> String? {
+        // A long field need not be scanned to find a short trailing word.
+        let tail = before.suffix(33)
+        let word = tail.reversed().prefix(while: { $0.isLetter })
+        guard (2...32).contains(word.count), word.count < 32 || tail.count > word.count else { return nil }
+        return String(word.reversed())
+    }
+
+    // Insert only a suffix. An accent change inside the prefix is a correction
+    // and requires explicit selection, even if the checker offers it here.
+    static func completionSuffix(for word: String, candidate: String) -> String? {
+        guard !word.isEmpty, candidate.count > word.count,
+              candidate.allSatisfy({ $0.isLetter }),
+              candidate.prefix(word.count).lowercased() == word.lowercased() else { return nil }
+        return String(candidate.dropFirst(word.count))
+    }
+
     static func startsSentence(_ before: String?) -> Bool {
         guard let before else { return false }
         if before.isEmpty || before.last?.isNewline == true { return true }

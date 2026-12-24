@@ -67,6 +67,17 @@ import Foundation
         check(!NuanceEngine.readyLocally(doubleCheck, details: ReviewContext(situation: "Un échange en cours")), "tenir compte du texte fourni")
         check(!ReviewGuard.validCounsel("Gardez vos messages courts et concis."), "écarter un conseil interchangeable")
         check(!ReviewGuard.changesMeaningfulWords("Je pense que tout va bien.", draft: "Je pensais que tout va bien."), "temps verbal seul")
+        check(Typing.wordPrefix("J’ai commencé") == "commencé", "mot accentué")
+        check(Typing.wordPrefix(String(repeating: "mot ", count: 2000) + "voi") == "voi", "suffixe borné")
+        check(Typing.wordPrefix("déjà ") == nil && Typing.wordPrefix("🙂a") == nil, "aucun préfixe")
+        let maxWord = String(repeating: "x", count: 32)
+        check(Typing.wordPrefix(maxWord) == nil && Typing.wordPrefix(" " + maxWord) == maxWord, "borne inconnue")
+        check(Typing.wordPrefix("x" + maxWord) == nil, "mot trop long")
+        check(Typing.completionSuffix(for: "Bon", candidate: "bonjour") == "jour", "majuscule conservée")
+        check(Typing.completionSuffix(for: "e\u{301}c", candidate: "écrire") == "rire", "préfixe Unicode")
+        for candidate in ["été", "et", "étranger", "et\n", "et!", "test"] {
+            check(Typing.completionSuffix(for: "et", candidate: candidate) == nil, "aucun changement du préfixe")
+        }
         for rows in [Typing.azerty, Typing.qwerty] {
             let letters = rows.joined().filter { $0.isLetter }
             check(rows.count == 3 && letters.count == 26 && Set(letters) == Set("abcdefghijklmnopqrstuvwxyz"), "alphabet complet")
