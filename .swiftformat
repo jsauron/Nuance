@@ -1,0 +1,4 @@
+--swiftversion 6.0
+--rules consecutiveBlankLines,indent,linebreakAtEndOfFile,linebreaks,spaceAroundBraces,spaceAroundOperators,spaceInsideParens,trailingSpace
+--indent 4
+--linebreaks lf

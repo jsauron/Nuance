@@ -21,7 +21,19 @@ def suites(paths):
     return result
 
 
+def measure_core(paths):
+    return any(path.startswith("Core/") or path in (
+        "Scripts/quality/Performance.swift", "Scripts/quality/performance.sh"
+    ) for path in paths)
+
+
 class RoutingTests(unittest.TestCase):
+    def test_performance(self):
+        self.assertFalse(measure_core(["Docs/PROJECT_STATE.md", "Evaluation/Benchmark.swift"]))
+        self.assertTrue(measure_core(["Core/Review.swift"]))
+        self.assertTrue(measure_core(["Scripts/quality/Performance.swift"]))
+        self.assertTrue(measure_core(["Scripts/quality/performance.sh"]))
+
     def test_docs(self):
         self.assertFalse(suites(["README.md", "Docs/Product/VISION.md"]))
 
@@ -48,10 +60,13 @@ if __name__ == "__main__":
         unittest.main(argv=["plan-ci"])
     else:
         chosen = {"host", "keyboard", "build"}
+        performance = True
         if args.base:
             files = subprocess.check_output(
                 ["git", "diff", "--name-only", "--no-renames", "-z", args.base, "HEAD", "--"]
             ).decode().split(chr(0))
             chosen = suites(filter(None, files))
+            performance = measure_core(files)
+        print(f"performance={str(performance).lower()}")
         for suite in ("host", "keyboard", "build"):
             print(f"{suite}={str(suite in chosen).lower()}")

@@ -7,6 +7,49 @@
 - **T2** · Une PR en brouillon garde les contrôles hors ligne complets. Après regroupement des changements, la passer en revue déclenche les suites iOS utiles en parallèle. Toute nouvelle révision prête les relance et annule les contrôles obsolètes de cette PR. Revenir en brouillon pour une nouvelle série de changements.
 - **T3** · Avant un envoi TestFlight manuel depuis main, les suites hors ligne, app et clavier doivent réussir sur la même révision. L’archive vérifie les deux extensions. Une archive sans envoi ne vaut pas validation T3. Terminer la [recette physique](TESTS.md) avant diffusion élargie.
 
+## Contrôles qualité
+
+Le contrôle obligatoire `validation` compare les résultats attendus à ceux des jobs réels. Il inclut désormais `quality` sur chaque PR, y compris en brouillon. Aucun jeton de signature, texte privé ou accès à un modèle distant n’est nécessaire. Le workflow TestFlight reste séparé.
+
+Sur macOS 26 arm64, utiliser un répertoire temporaire pour les outils de la CI. Le téléchargement public des binaires Homebrew est vérifié par SHA-256 avant exécution. Les quatre versions et empreintes sont dans [tools.sh](../Scripts/quality/tools.sh). Pour changer de version, vérifier la provenance, comparer les deux références avec les mêmes outils et relire les écarts avant fusion. Ces outils ne sont pas embarqués dans iOS.
+
+```sh
+tools=$(mktemp -d)
+Scripts/quality/tools.sh "$tools"
+export PATH="$tools:$PATH"
+base=$(git rev-parse origin/main)
+Scripts/validate.sh quick
+Scripts/quality/check.sh "$base"
+```
+
+- **Périmètre.** Ajouter explicitement les nouveaux fichiers du lot à l’index avant le contrôle local. Les fichiers non suivis restent hors de son périmètre. La base doit être un ancêtre de la révision. Le contrôle utilise le résultat de fusion sur GitHub. Un lancement manuel utilise le premier parent.
+- **Confidentialité.** Les chemins de certificats, clés et fichiers d’environnement sont refusés dans l’index et les commits introduits. Gitleaks analyse ces commits et le diff de travail, avec masquage des valeurs. Son échec bloque la validation. En cas de détection, arrêter avant publication, traiter localement, révoquer toute clé exposée et ne jamais la copier dans une PR.
+- **Dette.** SwiftLint examine complexité cyclomatique, taille, conversions forcées et autres règles explicites, en mode sans SourceKit. SwiftFormat contrôle la mise en forme sans écrire. Les deux versions sont analysées avec la même configuration. Par fichier et par règle, le nombre de diagnostics ne peut pas croître. Pour la taille et la complexité, chaque valeur en alerte, triée par ordre décroissant, doit aussi rester sous sa valeur de référence ou lui être égale. Une baisse dans un autre fichier ne compense pas une hausse. Le rapport agrégé peut masquer un déplacement dans un même fichier. La revue du diff reste indispensable. Un fichier renommé est traité comme neuf.
+- **Automatisation.** actionlint vérifie la syntaxe des workflows. Les tests de routage, de file, de fiche de revue et de dette utilisent des données fictives. Une erreur de mesure ou un outil manquant bloque le job.
+- **Temps.** Quand le Core ou son banc change, lancer `Scripts/quality/performance.sh "$base"` à la clôture. La CI l’exécute sur les PR prêtes concernées. Le même banc optimisé alterne les deux versions sur le même Mac avec 100 mesures par longueur et par version. Le résumé rapporte médiane, p95 et nombre d’alertes. Examiner toute régression, répéter avant attribution. Le bruit des machines partagées exclut un seuil arbitraire. Le délai du clavier, la génération et les gestes demandent leurs propres essais.
+
+## Coordination des PR
+
+Un seul coordinateur fait passer les PR en revue et les fusionne. Les autres branches peuvent continuer en brouillon dans leurs worktrees. Les commandes suivantes sont à exécuter depuis la branche relue, avec `gh` connecté au dépôt personnel et `numero` défini. Vérifier la base distante avant toute transition. Ouvrir les PR CLI avec une copie remplie du [modèle](../.github/pull_request_template.md) passée à `gh pr create --draft --body-file`. Les preuves doivent être fictives ou agrégées.
+
+1. Après la revue indépendante et le traitement des remarques, renseigner la fiche de PR, dont le SHA complet de tête. Un motif est requis pour les rubriques sans objet. La CI vérifie la forme du dossier sur la PR prête. Seule la relecture permet de confirmer le fond. Une modification de la description seule ne redéclenche pas les suites. Après correction d’un dossier refusé, repasser en brouillon puis en revue.
+2. Contrôler le passage en revue. Un code 1 demande une attente ou une synchronisation. Le code 2 signale une vérification indisponible. Ne pas poursuivre dans ces deux cas.
+
+```sh
+sha=$(python3 -B Scripts/quality/queue.py ready "$numero") &&
+  test "$sha" = "$(git rev-parse HEAD)" &&
+  gh pr ready "$numero" -R jsauron/Nuance
+```
+
+3. Attendre la validation complète. Une autre PR prête et en cours de validation sur la même base garde la priorité. Parmi plusieurs révisions vertes et éligibles, traiter la plus ancienne validation, puis le plus petit numéro en cas d’égalité. Les brouillons, conflits, branches dépassées et échecs ne réservent pas la file. Le contrôle lit l’état GitHub, le dernier workflow de la branche et le journal du job final. Il exige le marqueur `DRAFT: false` et relit la fiche. Les commandes ne verrouillent pas le dépôt. La règle serveur de main reste nécessaire face aux opérations concurrentes.
+4. Quand la fusion est autorisée, lier la commande au SHA vérifié, puis confirmer sur GitHub l’état fusionné et comparer les fichiers livrés avec main actualisée. En cas de divergence, arrêter et réexaminer la révision.
+
+```sh
+sha=$(python3 -B Scripts/quality/queue.py merge "$numero") &&
+  test "$sha" = "$(git rev-parse HEAD)" &&
+  gh pr merge "$numero" -R jsauron/Nuance --squash --match-head-commit "$sha"
+```
+
 ## Matrice des PR prêtes
 
 | Diff complet | Hors ligne | App et tests unitaires | Compilation iPhone | Clavier avec Réglages |
