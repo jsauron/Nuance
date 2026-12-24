@@ -85,6 +85,17 @@ import NaturalLanguage
     static func main() async throws {
         let data = try String(contentsOfFile: "Evaluation/Scenarios.txt", encoding: .utf8)
         let args = Array(CommandLine.arguments.dropFirst())
+        if args.contains("--study") {
+            #if SIGNAL_STUDY
+            guard args == ["--study"] else { exit(2) }
+            try contrasts(historical: data, evaluate: false)
+            try SignalStudy.run(historical: data)
+            return
+            #else
+            print("Utiliser Evaluation/run-study.sh")
+            exit(2)
+            #endif
+        }
         if args.contains("--vectors") {
             guard args == ["--vectors"] else { exit(2) }
             try contrasts(historical: data, evaluate: false)
@@ -285,6 +296,8 @@ extension Benchmark {
             if decisions == expected { complete += 1 }
             print(id, "relire / variante / conserver / protéger", decisions.map { $0 ? "1" : "0" }.joined())
         }
+        _ = try signalGroups(excluding: seen)
+        print("L04 · 128 groupes distincts · apprentissage 384 · calibration 64 · test 64")
         print("Développement L04 · 16 groupes, 64 brouillons distincts des références historiques et des contrastes")
         guard evaluate else { return }
         local.printSummary("Développement local")
@@ -350,5 +363,69 @@ extension Benchmark {
         vector.printSummary("Vecteurs seuls")
         print("Variantes détectées", noisyHits, "/ 16 · fausses alertes protégées", protectedAlerts,
               "/ 16 · p95 à chaud en ms", Double(times.sorted()[60]) / 1_000_000)
+    }
+}
+
+extension Benchmark {
+    enum Split: CaseIterable { case train, calibration, test }
+    struct SignalCase {
+        let family: String
+        let draft: String
+        let expected: Bool
+        let protected: Bool
+        let split: Split
+    }
+
+    // Partition complete groups, including both variations and both negatives.
+    // Rotate the held-out letters across families before extracting features.
+    static func signalGroups(excluding frozen: Set<String>) throws -> [SignalCase] {
+        let data = try String(contentsOfFile: "Evaluation/L04Groups.txt", encoding: .utf8)
+        let rows = data.split(whereSeparator: \.isNewline)
+        precondition(rows.first == "groupe|relire|variante|conserver|proteger" && rows.count == 129)
+        var cases = [SignalCase]()
+        var seen = frozen
+        let suffixes = Array("abcdefgh")
+        for (index, row) in rows.dropFirst().enumerated() {
+            let fields = row.components(separatedBy: "|")
+            let family = String(format: "D%02d", index / 8 + 1)
+            let id = family + String(suffixes[index % 8])
+            precondition(fields.count == 5 && fields[0] == id, "Groupe inattendu " + id)
+            let fold = (index % 8 + 3 * (index / 8)) % 8
+            let split: Split = fold == 0 ? .test : fold == 1 ? .calibration : .train
+            for i in 1...4 {
+                let draft = fields[i]
+                let key = normalized(draft)
+                precondition(!key.isEmpty && draft.count <= 2000 && seen.insert(key).inserted,
+                             "Texte manquant, trop long ou déjà utilisé dans " + id)
+                cases.append(SignalCase(family: family, draft: draft, expected: i <= 2, protected: i == 4, split: split))
+            }
+        }
+        for split in Split.allCases {
+            let subset = cases.filter { $0.split == split }
+            precondition(subset.count == (split == .train ? 384 : 64))
+            precondition(subset.filter(\.expected).count == subset.count / 2)
+            precondition(Set(subset.map(\.family)).count == 16)
+        }
+        let probes = try protectionPairs()
+        for item in probes {
+            let key = normalized(item.draft)
+            precondition(!key.isEmpty && item.draft.count <= 2000 && seen.insert(key).inserted,
+                         "Doublon ou texte invalide dans les protections " + item.family)
+        }
+        return cases
+    }
+
+    static func protectionPairs() throws -> [SignalCase] {
+        let data = try String(contentsOfFile: "Evaluation/L04Protection.txt", encoding: .utf8)
+        let rows = data.split(whereSeparator: \.isNewline)
+        precondition(rows.first == "id|relire|proteger" && rows.count == 17)
+        return rows.dropFirst().enumerated().flatMap { offset, row -> [SignalCase] in
+            let fields = row.components(separatedBy: "|")
+            let id = String(format: "D%02d", offset + 1)
+            precondition(fields.count == 3 && fields[0] == id)
+            return (1...2).map { i in
+                SignalCase(family: id, draft: fields[i], expected: i == 1, protected: i == 2, split: .test)
+            }
+        }
     }
 }

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 418" width="780" height="418" role="img" aria-labelledby="title desc">
+<title id="title">Fiabilité du classificateur avant et après calibration</title>
+<desc id="desc">Chaque disque représente une tranche, avec une surface proportionnelle au nombre de textes. La diagonale correspond à une fréquence observée égale à la probabilité estimée. Les données détaillées sont dans le tableau.</desc>
+<rect width="780" height="418" rx="16" fill="#fafbfc"/>
+<g fill="#202C46" font-family="-apple-system,system-ui,sans-serif" font-size="13" text-anchor="middle">
+<text x="0" y="0" transform="translate(20 206) rotate(-90)" font-weight="600">Fréquence observée</text>
+<text x="399" y="398" font-weight="600">Probabilité moyenne estimée</text>
+<text x="226" y="35" fill="#ab4928" font-size="17" font-weight="600">Avant calibration</text>
+<line x1="86" y1="61" x2="86" y2="341" stroke="#d2dce6" stroke-width="1"/>
+<line x1="86" y1="341" x2="366" y2="341" stroke="#d2dce6" stroke-width="1"/>
+<text x="86" y="369">0 %</text>
+<text x="73" y="345" text-anchor="end">0 %</text>
+<line x1="142" y1="61" x2="142" y2="341" stroke="#d2dce6" stroke-width="1"/>
+<line x1="86" y1="285" x2="366" y2="285" stroke="#d2dce6" stroke-width="1"/>
+<text x="142" y="369">20 %</text>
+<text x="73" y="289" text-anchor="end">20 %</text>
+<line x1="198" y1="61" x2="198" y2="341" stroke="#d2dce6" stroke-width="1"/>
+<line x1="86" y1="229" x2="366" y2="229" stroke="#d2dce6" stroke-width="1"/>
+<text x="198" y="369">40 %</text>
+<text x="73" y="233" text-anchor="end">40 %</text>
+<line x1="254" y1="61" x2="254" y2="341" stroke="#d2dce6" stroke-width="1"/>
+<line x1="86" y1="173" x2="366" y2="173" stroke="#d2dce6" stroke-width="1"/>
+<text x="254" y="369">60 %</text>
+<text x="73" y="177" text-anchor="end">60 %</text>
+<line x1="310" y1="61" x2="310" y2="341" stroke="#d2dce6" stroke-width="1"/>
+<line x1="86" y1="117" x2="366" y2="117" stroke="#d2dce6" stroke-width="1"/>
+<text x="310" y="369">80 %</text>
+<text x="73" y="121" text-anchor="end">80 %</text>
+<line x1="366" y1="61" x2="366" y2="341" stroke="#d2dce6" stroke-width="1"/>
+<line x1="86" y1="61" x2="366" y2="61" stroke="#d2dce6" stroke-width="1"/>
+<text x="366" y="369">100 %</text>
+<text x="73" y="65" text-anchor="end">100 %</text>
+<line x1="86" y1="341" x2="366" y2="61" stroke="#59697d" stroke-width="2" stroke-dasharray="6 4"/>
+<circle cx="98.88" cy="283.07" r="12.39" fill="#ab4928" fill-opacity=".84" aria-label="29 textes · prédit 4.6 % · observé 20.7 %"/>
+<circle cx="164.31" cy="154.33" r="5.63" fill="#ab4928" fill-opacity=".84" aria-label="6 textes · prédit 28.0 % · observé 66.7 %"/>
+<circle cx="226.53" cy="154.33" r="3.98" fill="#ab4928" fill-opacity=".84" aria-label="3 textes · prédit 50.2 % · observé 66.7 %"/>
+<circle cx="284.78" cy="173.00" r="5.14" fill="#ab4928" fill-opacity=".84" aria-label="5 textes · prédit 71.0 % · observé 60.0 %"/>
+<circle cx="356.50" cy="114.33" r="10.54" fill="#ab4928" fill-opacity=".84" aria-label="21 textes · prédit 96.6 % · observé 81.0 %"/>
+<text x="592" y="35" fill="#155db5" font-size="17" font-weight="600">Après calibration</text>
+<line x1="452" y1="61" x2="452" y2="341" stroke="#d2dce6" stroke-width="1"/>
+<line x1="452" y1="341" x2="732" y2="341" stroke="#d2dce6" stroke-width="1"/>
+<text x="452" y="369">0 %</text>
+<text x="439" y="345" text-anchor="end">0 %</text>
+<line x1="508" y1="61" x2="508" y2="341" stroke="#d2dce6" stroke-width="1"/>
+<line x1="452" y1="285" x2="732" y2="285" stroke="#d2dce6" stroke-width="1"/>
+<text x="508" y="369">20 %</text>
+<text x="439" y="289" text-anchor="end">20 %</text>
+<line x1="564" y1="61" x2="564" y2="341" stroke="#d2dce6" stroke-width="1"/>
+<line x1="452" y1="229" x2="732" y2="229" stroke="#d2dce6" stroke-width="1"/>
+<text x="564" y="369">40 %</text>
+<text x="439" y="233" text-anchor="end">40 %</text>
+<line x1="620" y1="61" x2="620" y2="341" stroke="#d2dce6" stroke-width="1"/>
+<line x1="452" y1="173" x2="732" y2="173" stroke="#d2dce6" stroke-width="1"/>
+<text x="620" y="369">60 %</text>
+<text x="439" y="177" text-anchor="end">60 %</text>
+<line x1="676" y1="61" x2="676" y2="341" stroke="#d2dce6" stroke-width="1"/>
+<line x1="452" y1="117" x2="732" y2="117" stroke="#d2dce6" stroke-width="1"/>
+<text x="676" y="369">80 %</text>
+<text x="439" y="121" text-anchor="end">80 %</text>
+<line x1="732" y1="61" x2="732" y2="341" stroke="#d2dce6" stroke-width="1"/>
+<line x1="452" y1="61" x2="732" y2="61" stroke="#d2dce6" stroke-width="1"/>
+<text x="732" y="369">100 %</text>
+<text x="439" y="65" text-anchor="end">100 %</text>
+<line x1="452" y1="341" x2="732" y2="61" stroke="#59697d" stroke-width="2" stroke-dasharray="6 4"/>
+<circle cx="478.07" cy="341.00" r="8.61" fill="#155db5" fill-opacity=".84" aria-label="14 textes · prédit 9.3 % · observé 0.0 %"/>
+<circle cx="539.46" cy="225.71" r="9.48" fill="#155db5" fill-opacity=".84" aria-label="17 textes · prédit 31.2 % · observé 41.2 %"/>
+<circle cx="592.35" cy="162.82" r="7.63" fill="#155db5" fill-opacity=".84" aria-label="11 textes · prédit 50.1 % · observé 63.6 %"/>
+<circle cx="652.30" cy="125.62" r="8.29" fill="#155db5" fill-opacity=".84" aria-label="13 textes · prédit 71.5 % · observé 76.9 %"/>
+<circle cx="703.46" cy="92.11" r="6.90" fill="#155db5" fill-opacity=".84" aria-label="9 textes · prédit 89.8 % · observé 88.9 %"/>
+</g>
+</svg>
