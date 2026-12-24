@@ -28,5 +28,5 @@ jobs:
           xcrun xcresulttool get test-results tests --path Sim.xcresult | sed -n "1,160p"
           xcrun xcresulttool get log --path Sim.xcresult --type console | grep -E 'UI_STATE|TRIAL_STATE|Keyboard|Nuance|StaticText|Globe|NextKeyboard' | tail -100 || true
           xcrun simctl io booted screenshot "$RUNNER_TEMP/last.png" || true
-          xcrun simctl spawn booted log show --last 5m --style compact --predicate 'process == "NuanceKeyboard" OR (eventMessage CONTAINS "fr.jeannesauron.nuance.keyboard" AND messageType == error)' | tail -25
-          find ~/Library/Logs/DiagnosticReports -name 'NuanceKeyboard*.ips' -exec head -c 2500 {} \;
+          xcrun simctl spawn booted log show --last 5m --style compact --predicate 'process == "NuanceKeyboard" OR process == "NuanceQwerty" OR (eventMessage CONTAINS "fr.jeannesauron.nuance.keyboard" AND messageType == error)' | tail -25
+          find ~/Library/Logs/DiagnosticReports \( -name 'NuanceKeyboard*.ips' -o -name 'NuanceQwerty*.ips' \) -exec head -c 2500 {} \;
