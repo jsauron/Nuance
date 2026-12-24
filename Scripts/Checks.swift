@@ -68,10 +68,11 @@ import Foundation
         check(!ReviewGuard.validCounsel("Gardez vos messages courts et concis."), "écarter un conseil interchangeable")
         check(!ReviewGuard.changesMeaningfulWords("Je pense que tout va bien.", draft: "Je pensais que tout va bien."), "temps verbal seul")
         for rows in [Typing.azerty, Typing.qwerty] {
-            check(rows.count == 3 && rows.joined().count == 26 && Set(rows.joined()).count == 26, "alphabet complet")
+            let letters = rows.joined().filter { $0.isLetter }
+            check(rows.count == 3 && letters.count == 26 && Set(letters) == Set("abcdefghijklmnopqrstuvwxyz"), "alphabet complet")
         }
         check(Typing.qwerty == ["qwertyuiop", "asdfghjkl", "zxcvbnm"], "placement QWERTY")
-        check(Typing.azerty == ["azertyuiop", "qsdfghjklm", "wxcvbn"], "placement AZERTY")
+        check(Typing.azerty == ["azertyuiop", "qsdfghjklm", "wxcvbn’"], "placement AZERTY")
         check(SemanticCue.verified("reassurance", evidence: "rendez-vous", draft: "Je confirme notre rendez-vous, je serai là vers 18 h.") == nil, "confirmation pratique")
         check(SemanticCue.verified("privacy", evidence: "très triste", draft: "Je suis très triste et j’aimerais que tu m’écoutes.") == nil, "soutien protégé")
         let disclosure = "J’ai aimé te voir, j’ai ouvert notre discussion plusieurs fois."

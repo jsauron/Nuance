@@ -89,8 +89,12 @@ final class KeyboardStartupTests: XCTestCase {
                         let rows = grid.arrangedSubviews.prefix(3).compactMap { $0 as? UIStackView }
                         let pitch = rows[0].arrangedSubviews[1].frame.midX - rows[0].arrangedSubviews[0].frame.midX
                         XCTAssertEqual(rows[2].arrangedSubviews[2].frame.midX - rows[2].arrangedSubviews[1].frame.midX, pitch, accuracy: 1)
-                        XCTAssertEqual(rows[0].arrangedSubviews[2].frame.midX, rows[2].arrangedSubviews[1].frame.midX, accuracy: 1)
-                        XCTAssertEqual(rows.map { row in row.arrangedSubviews.compactMap { ($0 as? GlassKey)?.accessibilityLabel }.filter { $0.count == 1 }.joined() }, ["azertyuiop", "qsdfghjklm", "wxcvbn"])
+                        let top = rows[0].arrangedSubviews
+                        let bottom = rows[2].arrangedSubviews
+                        XCTAssertEqual((top[1].frame.midX + top[2].frame.midX) / 2, bottom[1].frame.midX, accuracy: 1)
+                        XCTAssertEqual(bottom[7].frame.midX - bottom[6].frame.midX, pitch, accuracy: 1)
+                        XCTAssertEqual((bottom[7] as? GlassKey)?.title(for: .normal), "’")
+                        XCTAssertEqual(rows.map { row in row.arrangedSubviews.compactMap { ($0 as? GlassKey)?.accessibilityLabel }.filter { $0.count == 1 }.joined() }, ["azertyuiop", "qsdfghjklm", "wxcvbn’"])
                     }
                     if page == 5 { XCTAssertTrue(visible.contains { $0.accessibilityLabel == "😊" }) }
                     if (1...3).contains(page) {
