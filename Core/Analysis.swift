@@ -123,7 +123,7 @@ enum NuanceEngine {
     static func analyze(_ draft: String, context: [Turn], details: ReviewContext = .init()) async -> Advice {
         let local = fallback(draft, context: context, details: details)
         guard draft.count <= 2000, !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              !Task.isCancelled else { return local }
+              !Task.isCancelled, DraftAttribution.authoredParts(draft) == nil else { return local }
         if readyLocally(local, details: details), context.isEmpty {
             return local
         }

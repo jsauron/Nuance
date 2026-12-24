@@ -84,6 +84,7 @@ return SemanticCue.verified(category, evidence: evidence, draft: draft)
 
 | Choix technique | Effet dans le clavier |
 | --- | --- |
+| **Attribution des propos** | Les règles examinent tes mots autour des citations. Pour les citations et certaines négations reconnues, Nuance évite de reformuler le brouillon entier. |
 | **Routage hybride** | Les règles fournissent le premier indice. Seuls certains brouillons sans signal déclenchent la classification générative. |
 | **Gestion du contexte** | Le moteur sépare les consignes des données encodées en JSON. L’intention, la relation et les extraits restent réservés à la relecture volontaire. |
 | **Inférence asynchrone** | Swift Concurrency permet d’annuler les tâches à la reprise de la frappe. Une comparaison du brouillon écarte les réponses périmées. |
@@ -92,6 +93,8 @@ return SemanticCue.verified(category, evidence: evidence, draft: draft)
 ## Nuance Lab · Mesurer aussi les interventions inutiles
 
 Le protocole distingue **200 cas de non-régression**, **32 formulations contrastées** et **64 brouillons de développement**. Il suit les omissions, les fausses alertes et la latence. Les essais sur les trigrammes et les représentations vectorielles restent au laboratoire.
+
+Un [essai de classification locale](Docs/AI/L04_CLASSIFIER.md) compare quatre approches sur les mêmes brouillons fictifs. Sur les 32 cas à relire du test, la combinaison des règles et du modèle en repère 13, contre 4 avec les règles seules. Elle déclenche aussi une fausse alerte sur une réponse sollicitée. Le modèle reste dans Nuance Lab.
 
 **Prototype iOS 26+ · TestFlight interne.** SwiftUI, UIKit, Vision, XCTest et GitHub Actions. L’intégration de Foundation Models est expérimentale. Sa disponibilité dans le clavier reste à confirmer sur iPhone.
 
