@@ -22,4 +22,8 @@
 | L07 | Orchestration et performance | L04–L06 | Annulation, source réelle, budgets P01–P12 |
 | L08 | Intégration | L02–L07 | Recette physique et contrôles de livraison |
 
-L02 couvre les gestes qui se chevauchent, la complétion et les tests synthétiques. Le p95 sur iPhone reste à mesurer. Travail indépendant en cours, préparation des contrastes D01–D16. Réserver KeyboardViewController.swift à une seule branche à la fois. Préparer les nouveaux cas de Nuance Lab sans retoucher les règles sur le jeu indépendant. Mettre à jour les preuves et les blocages à chaque fin de lot.
+[L02 · Frappe](https://github.com/jsauron/Nuance/pull/19) couvre les gestes qui se chevauchent, la complétion et les tests synthétiques. [Campagne iOS](https://github.com/jsauron/Nuance/actions/runs/51636169183) réussie avec réouverture du champ vide pour QWERTY. AZERTY direct. Avant TestFlight, vérifier le démarrage direct des deux claviers et mesurer le p95 sur iPhone. Les quatre frappes synthétiques en mémoire ont pris 0,56 ms en médiane et 1,54 ms au p95 sur ce simulateur. Ces mesures excluent le système de saisie hôte.
+
+[Nuance Lab · Contrastes](AI/CONTRASTS_V1.md) documente les limites du premier signal local. Priorité de recherche pour L04, construire un jeu de développement séparé pour la reconnaissance de formulations indirectes, sans ajuster le moteur sur ces résultats.
+
+Réserver KeyboardViewController.swift à une seule branche à la fois. Préparer les nouveaux cas de Nuance Lab sans retoucher les règles sur le jeu indépendant. Mettre à jour les preuves et les blocages à chaque fin de lot.
