@@ -2,6 +2,22 @@
 
 [Retour à la présentation](../README.md)
 
+## Captures du simulateur
+
+<p align="center">
+  <a href="Images/accueil.png"><img src="Images/accueil.png" width="32%" alt="Accueil de Nuance avec la carte Pro et le bouton Activer le clavier"></a>
+  <a href="Images/signal.png"><img src="Images/signal.png" width="32%" alt="Essai privé avec le clavier AZERTY de Nuance et un brouillon fictif"></a>
+  <a href="Images/conseil.png"><img src="Images/conseil.png" width="32%" alt="Carte de relecture ouverte dans le clavier Nuance"></a>
+</p>
+
+*Captures du simulateur iOS 26 avec des exemples fictifs. Clique sur une image pour l’agrandir.*
+
+**Sur l’accueil**, tu peux tester trois exemples préécrits. Dans la carte « Pro », touche « Tu as eu le temps de regarder mon dossier ? » pour essayer la relance plus directe, puis « Annuler » pour retrouver le texte initial.
+
+**Dans l’essai privé**, le clavier relit « Tu m’en veux ? Promis ? ». Le bandeau orange « À relire » invite à préciser ce que tu attends de la réponse.
+
+**Dans la carte de relecture**, le clavier propose « Est-ce que tu m’en veux pour quelque chose ? » si tu souhaites comprendre la raison. La mention « Règles locales · sans IA » indique la source de ce conseil. Tu peux sélectionner le passage à remplacer ou toucher « Garder mes mots ».
+
 ## État du prototype
 
 [UX15 · Parcours validés et plan d’intégration iOS](Product/UX15.md) décrit la cible. Le code source comprend le guide, les trois cartes et le bandeau adaptatif. Ces changements ne sont pas encore distribués dans le build 17.
