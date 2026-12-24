@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Concurrence Swift"
+  short_description: "Écarter les réponses tardives et les conflits d’état"
+  default_prompt: "Utilise $swift-concurrency-expert pour tester une réponse obsolète après fermeture puis réouverture."

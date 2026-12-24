@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Clavier UIKit"
+  short_description: "Sécuriser la frappe et le remplacement explicite"
+  default_prompt: "Utilise $ios-keyboard-expert pour analyser une sélection modifiée pendant une suggestion."

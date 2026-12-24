@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Recherche scientifique"
+  short_description: "Comparer les preuves publiées pour une décision"
+  default_prompt: "Utilise $research-scientist pour évaluer les preuves sur les classificateurs locaux de textes courts."

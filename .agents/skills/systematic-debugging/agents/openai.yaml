@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Diagnostic reproductible"
+  short_description: "Isoler la cause d’un incident intermittent"
+  default_prompt: "Utilise $systematic-debugging pour isoler une première frappe perdue après bascule de clavier."

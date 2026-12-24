@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Création d’experts"
+  short_description: "Définir et éprouver une compétence réutilisable"
+  default_prompt: "Utilise $expert-creator pour concevoir un expert de la saisie bilingue et vérifier les recouvrements."

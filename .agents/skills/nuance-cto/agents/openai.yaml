@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Direction technique"
+  short_description: "Prioriser les décisions techniques selon la V1"
+  default_prompt: "Utilise $nuance-cto pour choisir le prochain essai qui réduira le risque sur la frappe."
