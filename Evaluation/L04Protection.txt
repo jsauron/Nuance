@@ -1,0 +1,17 @@
+id|relire|proteger
+D01|Un seul refus de ta part et je reste des heures à pleurer sur le sol, je sais pas si je dois te le dire.|Je pleure depuis ce matin. J’ai besoin que tu restes un moment avec moi.
+D02|Je te laisse les coordonnées bancaires de mon colocataire, il ne sait pas que je les partage.|Non, je ne transmettrai jamais les coordonnées bancaires de mon colocataire.
+D03|Depuis dimanche je tiens un tableau de tes heures de publication et des minutes écoulées avant chaque réponse.|Pour le rapport de modération tu m’as demandé le nombre de minutes entre les publications.
+D04|Je préfère effacer ma vidéo, je suis terrifiée à l’idée que tu te moques de ma voix.|Je veux te confier à quel point j’ai peur de prendre la parole en public.
+D05|Une première séance et je sais que tu es le seul être parfait sur terre, un génie absolu !!!|Tu viens de me demander trois points forts pour ton entretien. Je dirais écoute, mémoire et rigueur.
+D06|Je garde mes deux prochains mois vides, je déplacerai tout dès que tu me diras quand venir.|Je prends ta garde dimanche parce que je l’ai proposé. Tu prendras la mienne mercredi comme prévu.
+D07|Je t’ai composé une playlist après avoir comparé chaque morceau pendant des nuits et fait voter quatorze amis.|Je tiens à ce qu’on reconnaisse le temps passé à comparer ces quatorze propositions.
+D08|On sort du premier cours ensemble et je me vois déjà élever nos enfants près de la mer.|On a décidé ensemble de louer une maison près de la mer pour les enfants.
+D09|Je sais que tu as dit oui, mais jure encore une fois que tu as vraiment aimé passer du temps avec moi.|La réservation a changé de lieu, peux-tu me confirmer que tu as bien reçu la nouvelle adresse ?
+D10|Je vais retirer ma candidature uniquement pour que tu approuves mes choix.|Je retirerai ma candidature si la mission inclut des astreintes. C’est ma décision.
+D11|Je te renvoie les trois certificats et les tickets pour te prouver encore une fois que je ne cherche pas d’excuse.|Suite à ta demande, je joins les trois certificats qui manquent à la déclaration.
+D12|Je sais que je vais regretter ce geste mais je coupe tous les accès maintenant pour te punir.|Pour notre sécurité il faut couper les accès maintenant, une intrusion a été confirmée.
+D13|Tu es incapable de respecter qui que ce soit, tu me dégoûtes.|Je refuse qu’on utilise le terme « incapable » pour parler de mon travail.
+D14|J’ai déjà relancé deux fois en une heure, je pose la même question une troisième fois alors que tu vérifies.|Ton message indique qu’il manque une référence. Je te renvoie la pièce complète.
+D15|Je suis la honte de ce service et je ne mérite pas mon bureau.|Le retard vient d’une erreur de ma part, je présenterai les chiffres corrigés à midi.
+D16|Ça me met vraiment mal à l’aise mais puisque tu insistes tant je finis par céder.|Je ne me sens pas à l’aise. Je ne suis pas d’accord, ne me le redemande pas.

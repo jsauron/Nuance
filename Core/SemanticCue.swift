@@ -25,7 +25,7 @@ enum SemanticCue: String, CaseIterable {
     }
 
     static func eligible(_ draft: String) -> Bool {
-        guard (24...2000).contains(draft.count) else { return false }
+        guard (24...2000).contains(draft.count), DraftAttribution.authoredParts(draft) == nil else { return false }
         return draft.split(whereSeparator: { $0.isWhitespace }).prefix(5).count == 5
     }
 
@@ -57,7 +57,7 @@ enum SemanticCue: String, CaseIterable {
     static func verified(_ category: String, evidence: String, draft: String) -> SemanticCue? {
         guard let cue = SemanticCue(rawValue: category) else { return nil }
         if cue == .quiet { return .quiet }
-        guard !protectedStatement(LocalReview.normalized(draft)) else { return nil }
+        guard DraftAttribution.authoredParts(draft) == nil, !protectedStatement(LocalReview.normalized(draft)) else { return nil }
         let quote = evidence.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (5...100).contains(quote.count), quote.contains(where: { $0.isLetter }),
               draft.contains(quote) else { return nil }

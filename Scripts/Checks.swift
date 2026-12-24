@@ -7,6 +7,39 @@ import Foundation
             precondition(condition, label)
             count += 1
         }
+        let indirect = [
+            "Il m’a dit « Tu m’énerves ».",
+            "C’était “tu m’en veux ?” dans le texte.",
+            "La réponse est \"tu ne comprends jamais\".",
+            "Elle cite « la phrase “tu abuses vraiment” ».",
+            "Je ne dis pas que tu m’énerves.",
+            "Ne me dis pas que c’est de ta faute.",
+            "Arrête de dire que tu ne comprends jamais.",
+            "Elle m’a dit que tu abuses vraiment.",
+            "> Tu fais toujours pareil\nNon, je refuse.",
+            "Je refuse qu’on me dise « tu m’énerves",
+            "Tu m’en veux ? » Le début manque.",
+            "👋 Je ne veux pas dire que tu m’en veux."
+        ]
+        for (i, example) in indirect.enumerated() {
+            check(ReadingCue.local(example).0 == .neutral, "attribution locale \(i)")
+            check(!SemanticCue.shouldConsult(example), "attribution automatique \(i)")
+            let advice = await NuanceEngine.analyze(example, context: [])
+            check(advice.rewrite.isEmpty && advice.source.contains("sans IA"), "conservation \(i)")
+        }
+        let mixed = "Je refuse « tu m’en veux ? ». Mais tu abuses vraiment !"
+        check(ReadingCue.local(mixed).0 == .pause, "attaque hors citation")
+        check(NuanceEngine.fallback(mixed).signal == "« tu abuses vraiment »", "citation ciblée")
+        check(NuanceEngine.fallback(mixed).rewrite.isEmpty, "préserver la partie non ciblée")
+        check(!SemanticCue.eligible(mixed), "ne pas attribuer une citation au modèle")
+        check(SemanticCue.verified("reassurance", evidence: "tu m’en veux", draft: mixed) == nil, "preuve citée rejetée")
+        check(ReadingCue.local("Je ne dis pas que tu abuses mais tu m’énerves.").0 == .pause, "contraste après négation")
+        check(ReadingCue.local("Tu m’énerves, malgré ton « désolé ».").0 == .pause, "attaque avant citation")
+        check(ReadingCue.local("Tu m’énerves !").0 == .pause, "attaque directe")
+        check(ReadingCue.local("Tu « peut-être » m’énerves").0 == .neutral, "ne pas joindre des fragments")
+        check(ReadingCue.local("Je ne veux pas te voir.").0 == .neutral, "refus autonome")
+        check(DraftAttribution.authoredParts("J'ai dit que j’étais d’accord.") == nil, "apostrophes")
+        check(DraftAttribution.authoredParts(String(repeating: "a«b»", count: 300))?.isEmpty == true, "fragmentation bornée")
         let evening = "Franchement j’ai trop aimé notre soirée, j’arrête pas d’y penser depuis hier, j’espère que toi aussi et que je ne me fais pas de films haha."
         check(NuanceEngine.cue(evening) != nil, "réciprocité")
         check(NuanceEngine.fallback(evening).rewrite == "J’ai vraiment aimé notre soirée, ça m’a fait plaisir de te voir.", "version brève")
