@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Évaluation IA"
+  short_description: "Mesurer les erreurs et la fidélité des reformulations"
+  default_prompt: "Utilise $nuance-ai-evaluation pour comparer deux détecteurs sur des formulations fictives."

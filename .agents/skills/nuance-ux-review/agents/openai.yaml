@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Revue UX native"
+  short_description: "Comparer le clavier iOS aux maquettes d’atelier"
+  default_prompt: "Utilise $nuance-ux-review pour préparer la revue native du bandeau en clair et sombre."
