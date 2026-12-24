@@ -114,3 +114,5 @@ Après les deux contrôles précédents, lancer `swift Scripts/CheckAtelier04.sw
 ## Atelier 06 · Performance et réactivité
 
 [Architecture P01–P12](Docs/Performance/PERFORMANCE_ARCHITECTURE.md) · [Nuance Lab et résultats exploratoires](Docs/Performance/NUANCE_LAB.md). Lancer `Scripts/atelier06.sh` pour les contrôles hors ligne, la simulation des pauses et le classificateur expérimental. Les budgets restent à vérifier sur iPhone. Ces outils ne modifient ni la frappe ni la relecture dans le clavier livré.
+
+[Plan de développement iOS et conditions de validation par PR](Docs/Architecture/PLAN_IOS.md)
