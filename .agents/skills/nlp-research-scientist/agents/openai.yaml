@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Linguistique française"
+  short_description: "Distinguer locuteur, négation et intention exprimée"
+  default_prompt: "Utilise $nlp-research-scientist pour construire un contraste entre refus direct et discours rapporté."

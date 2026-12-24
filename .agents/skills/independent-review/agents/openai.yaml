@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Revue critique"
+  short_description: "Chercher une régression dans un changement précis"
+  default_prompt: "Utilise $independent-review pour examiner le diff du lot et chercher un contre-exemple reproductible."

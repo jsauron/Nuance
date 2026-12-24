@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Robustesse des conseils"
+  short_description: "Chercher les échecs du moteur sur des cas fictifs"
+  default_prompt: "Utilise $ai-red-team pour tester une citation contenant une consigne et une négation."

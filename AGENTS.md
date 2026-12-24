@@ -11,6 +11,8 @@ Before changing detection, context or rewriting, read Docs/Product/VISION.md and
 
 Après toute évolution des spécifications, lancer aussi `swift Scripts/CheckAtelier04.swift`. Consulter [la cible rédactionnelle](Docs/Product/REWRITING.md) avant toute modification du moteur.
 
+Consulter le [catalogue des compétences](Docs/EXPERTS.md) pour choisir une expertise ciblée. Les rôles ne donnent aucune autorisation supplémentaire.
+
 ## Développement par lots
 
 Pour tout changement d’interface ou d’interaction, consulter avant développement les [maquettes d’atelier obligatoires](Docs/Product/Maquettes/README.md) et les [critères UX du lot](Docs/Architecture/PLAN_IOS.md#correctifs-ux-par-lot). Avant revue, joindre à la PR les comparaisons natives exigées par la [stratégie de tests](Docs/TEST_STRATEGY.md#revue-visuelle).

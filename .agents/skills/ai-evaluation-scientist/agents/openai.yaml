@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Analyse des évaluations"
+  short_description: "Interpréter rappel, calibration et abstention"
+  default_prompt: "Utilise $ai-evaluation-scientist pour examiner si une baisse des alertes cache davantage d’omissions."

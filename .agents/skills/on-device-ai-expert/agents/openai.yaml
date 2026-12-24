@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · IA embarquée"
+  short_description: "Qualifier le modèle local et son repli dans iOS"
+  default_prompt: "Utilise $on-device-ai-expert pour vérifier le comportement de l’extension si le modèle Apple est indisponible."

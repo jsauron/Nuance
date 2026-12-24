@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Panel d’experts"
+  short_description: "Arbitrer un désaccord entre plusieurs spécialités"
+  default_prompt: "Utilise $expert-panel pour comparer les avis sur une alerte en présence de vulnérabilité légitime."
