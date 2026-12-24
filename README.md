@@ -1,16 +1,14 @@
-![Nuance — Trouve les mots qui te ressemblent.](Docs/Images/hero.png)
+![Nuance — L’intelligence émotionnelle au bout des doigts](Docs/Images/hero.png)
 
 ![iOS 26+](https://img.shields.io/badge/iOS-26%2B-101827) ![Swift](https://img.shields.io/badge/Swift-SwiftUI_%2B_UIKit-c44219) ![IA locale](https://img.shields.io/badge/IA-sur_l%27appareil-004ab0) ![TestFlight interne](https://img.shields.io/badge/TestFlight-interne-086452)
 
-# Nuance · Le clavier iPhone qui t’aide à choisir ce que tu partages
+# Nuance · Ce que tes mots révèlent de toi
 
-« J’ai écouté ce morceau dix fois depuis hier. À chaque fois, je pense à toi. »
+Un message peut révéler ton enthousiasme, tes attentes ou l’importance que tu accordes à quelqu’un. Que veux-tu dire aujourd’hui, et que préfères-tu laisser découvrir avec le temps ?
 
-Ces dix écoutes, c’est peut-être exactement ce que tu veux raconter. Ou un détail que tu préfères garder pour toi.
+Nuance est un **clavier natif pour iPhone** qui associe règles linguistiques et IA embarquée. Il repère certaines formulations à relire et t’aide à exprimer une envie, à poser une limite ou à préserver un détail personnel. Tu peux garder tes mots, reformuler ou attendre. Une confidence choisie peut mériter une phrase de plus.
 
-**Préserver son intimité. Cultiver sa réserve. Affirmer sa personnalité. Conserver son aura.**
-
-Nuance t’aide à choisir ce que tu dévoiles, à qui et à quel moment. Selon ton intention, tu peux reformuler, attendre ou garder tes mots. Une confidence choisie peut mériter une phrase de plus.
+**Cultiver sa réserve. Préserver son intimité. Affirmer sa personnalité. Conserver son aura.**
 
 <p align="center">
   <img src="Docs/Images/nuance-amitie.gif" width="340" alt="Maquette animée. Une amie propose une soirée. Nuance aide à décliner sans se justifier et laisse la possibilité d’annuler le remplacement.">
