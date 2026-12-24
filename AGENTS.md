@@ -1,6 +1,28 @@
 # Nuance — instructions Codex
 
-Consulter le [catalogue des compétences](Docs/EXPERTS.md) pour choisir une expertise ciblée. Les rôles ne donnent aucune autorisation supplémentaire.
+## Choisir la compétence Nuance
+
+Pour toute demande qui relève des domaines ci-dessous, même une question courte ou en lecture seule, ouvrir d’abord le fichier `.agents/skills/<nom>/SKILL.md` correspondant et appliquer sa méthode. Choisir selon la décision attendue, sans attendre que Jeanne nomme la compétence. Si plusieurs domaines sont nécessaires, lire seulement les fiches utiles. Pour une demande sans rapport, ne charger aucune fiche Nuance.
+
+| Demande | Compétence principale |
+| --- | --- |
+| Arbitrage de priorité ou stratégie technique | `nuance-cto` |
+| Créer un expert ou une compétence | `expert-creator` |
+| Confronter plusieurs avis | `expert-panel` |
+| Rechercher une régression dans une proposition ou un diff | `independent-review` |
+| Isoler la cause d’une panne | `systematic-debugging` |
+| Architecture Swift, XcodeGen et partage entre cibles | `apple-principal-engineer` |
+| Gestes UIKit, proxy, sélection ou remplacement | `ios-keyboard-expert` |
+| Annulation, acteurs et tâches Swift | `swift-concurrency-expert` |
+| Mesures de réactivité, mémoire ou énergie | `ios-performance-expert` |
+| Inférence locale, disponibilité de Foundation Models ou Core ML | `on-device-ai-expert` |
+| Analyse linguistique du français | `nlp-research-scientist` |
+| Bibliographie et comparaison de publications | `research-scientist` |
+| Conception de jeux fictifs et annotation | `eval-designer` |
+| Interprétation statistique des résultats IA | `ai-evaluation-scientist` |
+| Tests adversariaux de conseils et de reformulations | `ai-red-team` |
+
+Pour le développement par lot, les campagnes de mesure, la confidentialité, la comparaison aux maquettes, les contrôles de PR et TestFlight, appliquer la même règle aux six fiches du tableau « Cadre commun et compétences Codex » ci-dessous. Le [catalogue des experts](Docs/EXPERTS.md) donne des exemples. Aucune compétence ne confère d’autorisation supplémentaire.
 
 Read README.md and Docs/PRODUCT.md before coding. User is Jeanne, first and only target for V1. Start by generating an Xcode project, validating build, then testing keyboard extension on a real device. Do not claim device compatibility without evidence.
 - Scope V1 only: emotional overexposure, impulsive wording, overexplaining, validation seeking, clear boundaries, honest authentic rewrites + user-supplied recent conversational context. No persona modes, subscriptions, analytics, accounts, or model memory.
