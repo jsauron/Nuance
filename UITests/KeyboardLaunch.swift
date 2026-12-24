@@ -154,45 +154,67 @@ final class KeyboardLaunch: XCTestCase {
         let editor = app.textViews.firstMatch
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         editor.tap()
-        let keys = app.keyboards.firstMatch
-        XCTAssertTrue(keys.waitForExistence(timeout: 5))
         let review = app.buttons["Nuance"].firstMatch
-        for attempt in 0..<5 {
-            if review.waitForExistence(timeout: 2) { break }
-            let globe = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'next keyboard' OR label CONTAINS[c] 'switch keyboard' OR identifier == 'NextKeyboard'")).firstMatch
-            if globe.exists {
-                // Cold extension launches on the hosted simulator can outlast the
-                // globe animation. Do not cycle away while the extension attaches.
-                if review.exists { break }
-                if attempt == 0 || attempt == 3 {
-                    globe.press(forDuration: 0.9)
-                    let choice = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Nuance AZERTY' OR label BEGINSWITH[c] 'AZERTY'")).firstMatch
-                    if choice.waitForExistence(timeout: 3), choice.isHittable { choice.tap() }
-                    else if globe.isHittable { globe.tap() }
-                } else { globe.tap() }
-                if review.waitForExistence(timeout: 10) { break }
-                print("TRIAL_STATE", app.debugDescription.split(separator: "\n").filter { $0.contains("Nuance") || $0.contains("Next keyboard") || $0.contains("Clavier") })
-                continue
-            }
-            let emoji = app.buttons["Emoji"].firstMatch
-            guard emoji.waitForExistence(timeout: 2) else { break }
-            emoji.press(forDuration: 0.8)
-            let choice = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Nuance AZERTY' OR label BEGINSWITH[c] 'AZERTY'")).firstMatch
-            if choice.waitForExistence(timeout: 2), choice.isHittable {
-                choice.tap()
-            } else if emoji.isHittable {
-                emoji.tap()
-            }
+        let globe = app.buttons.matching(NSPredicate(format:
+            "label CONTAINS[c] 'next keyboard' OR label CONTAINS[c] 'switch keyboard' OR identifier == 'NextKeyboard'")).firstMatch
+        func letter(_ key: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label ==[c] %@", key)).firstMatch
         }
-        if !review.waitForExistence(timeout: 5) { XCTFail(String(app.debugDescription.suffix(3500))); return }
-        let first = app.buttons.matching(NSPredicate(format: "label ==[c] 'a'")).firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 3))
-        XCTAssertTrue(first.isHittable)
+        func select(_ layout: String) {
+            let first = letter(layout == "AZERTY" ? "a" : "q")
+            let other = letter(layout == "AZERTY" ? "q" : "a")
+            func selected() -> Bool {
+                guard globe.exists, let value = globe.value as? String else { return false }
+                return value.contains("Nuance") && value.contains(layout)
+            }
+            func ready() -> Bool {
+                review.exists && review.isHittable && first.exists && other.exists &&
+                    first.isHittable && first.frame.midY < other.frame.midY
+            }
+            // Never cycle blindly. Once iOS reports the target, only wait for its UI.
+            if !ready() && !selected() {
+                let switcher = globe.waitForExistence(timeout: 5) ? globe : app.buttons["Emoji"].firstMatch
+                guard switcher.waitForExistence(timeout: 3), switcher.isHittable else {
+                    XCTFail("Missing keyboard switcher for " + layout)
+                    return
+                }
+                if !selected() && !ready() {
+                    switcher.press(forDuration: 1)
+                    let option = app.cells.matching(NSPredicate(format:
+                        "label CONTAINS[c] 'Nuance' AND label CONTAINS[c] %@", layout)).firstMatch
+                    guard option.waitForExistence(timeout: 5), option.isHittable else {
+                        XCTFail("Missing Nuance menu item for " + layout)
+                        return
+                    }
+                    option.tap()
+                    print("LAYOUT_REQUESTED", layout)
+                }
+            }
+            let deadline = ProcessInfo.processInfo.systemUptime + 25
+            while !ready() && ProcessInfo.processInfo.systemUptime < deadline {
+                RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
+            }
+            guard ready() else {
+                XCTFail(selected() ? "iOS selected Nuance but controls or rows did not appear: " + layout :
+                    "iOS did not keep the requested keyboard: " + layout)
+                return
+            }
+            print("LAYOUT_READY", layout)
+        }
+        func verifyText(_ expected: String) {
+            let inserted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value ==[c] %@", expected), object: editor)
+            XCTAssertEqual(XCTWaiter.wait(for: [inserted], timeout: 4), .completed)
+            XCTAssertEqual((editor.value as? String)?.lowercased(), expected)
+        }
+        select("QWERTY")
+        letter("q").tap()
+        verifyText("q")
+        app.buttons["Effacer"].firstMatch.tap()
+        verifyText("")
+        select("AZERTY")
+        let first = letter("a")
         first.tap()
-        // The keyboard and the host publish separate accessibility snapshots.
-        let inserted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value ==[c] %@", "a"), object: editor)
-        XCTAssertEqual(XCTWaiter.wait(for: [inserted], timeout: 3), .completed)
-        XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
+        verifyText("a")
         // A third-party keyboard exposes its controls without an XCUI keyboard container.
         let baseline = review.frame.minY
         let visibleArea = CGRect(x: app.frame.minX, y: baseline, width: app.frame.width, height: app.frame.maxY - baseline)
