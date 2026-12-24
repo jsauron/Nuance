@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Livraison TestFlight"
+  short_description: "Vérifier une archive et suivre un envoi interne"
+  default_prompt: "Utilise $nuance-testflight pour vérifier les prérequis TestFlight sans lancer d’envoi."

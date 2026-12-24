@@ -18,3 +18,31 @@ Pour tout changement d’interface ou d’interaction, consulter avant développ
 Lire Docs/PROJECT_STATE.md et Docs/TEST_STRATEGY.md. Un lot cohérent par branche et PR. Garder la PR en brouillon pendant les itérations. Vérifier rapidement avec Scripts/validate.sh quick puis rules pour le moteur. Ne lancer la matrice iOS complète qu’au passage en revue ou si nécessaire au diagnostic. Pendant les tests longs, avancer sur les travaux indépendants dans un worktree distinct. Avant fusion, confirmer la base, le SHA et le succès de validation pour la PR prête. Ne pas fusionner sur le résultat d’un brouillon. Ne jamais annuler un échec pour gagner du temps.
 
 Avant chaque lot, examiner les risques produit, IA, confidentialité et coût de CI. Comparer les options sur les mêmes critères, puis choisir la plus petite modification qui traite le problème observé. Définir le contrôle de non-régression et l’indicateur de réussite avant d’optimiser. Distinguer les mesures synthétiques des résultats sur appareil.
+
+## Cadre commun et compétences Codex
+
+Avant le lot, définir le résultat observable et les chemins concernés. À la clôture, appliquer la [Definition of Done](Docs/DEFINITION_OF_DONE.md). Pour reprendre un lot, vérifier la branche et les preuves actuelles avant de reprendre les conclusions de Docs/PROJECT_STATE.md.
+
+| Besoin | Compétence |
+| --- | --- |
+| Cadrer et développer un lot | [nuance-development](.agents/skills/nuance-development/SKILL.md) |
+| Comparer deux versions du moteur | [nuance-ai-evaluation](.agents/skills/nuance-ai-evaluation/SKILL.md) |
+| Auditer le cycle de vie des données | [nuance-privacy-review](.agents/skills/nuance-privacy-review/SKILL.md) |
+| Comparer une interface native aux maquettes | [nuance-ux-review](.agents/skills/nuance-ux-review/SKILL.md) |
+| Contrôler une PR et sa révision | [nuance-pr-validation](.agents/skills/nuance-pr-validation/SKILL.md) |
+| Préparer ou suivre une livraison interne | [nuance-testflight](.agents/skills/nuance-testflight/SKILL.md) |
+
+## Fichiers protégés
+
+Ne jamais versionner de secrets, profils ou données privées, y compris dans les fixtures, captures et journaux. Ne pas afficher ni recopier le contenu de `.env*`, `*.p8`, `*.p12` ou `*.mobileprovision`. Préserver les réglages personnels dans `xcuserdata/` et les changements locaux étrangers au lot.
+
+Les chemins suivants sont consultables. Les modifier uniquement si le résultat demandé l’exige. Dans ce cas, indiquer le motif, examiner le diff et fournir le contrôle associé. Une modification incidente doit rester hors du lot.
+
+| Chemins | Garantie à préserver |
+| --- | --- |
+| `project.yml`, `Nuance.xcodeproj/` | Générer depuis la source XcodeGen en préservant la signature locale. Contrôler les cibles et les deux extensions. |
+| `App/Info.plist`, `Keyboard/Info.plist`, `Qwerty/Info.plist`, `Core/PrivacyInfo.xcprivacy`, `*.entitlements` | Vérifier permissions et déclarations. Maintenir la frappe sans accès complet. |
+| `Core/DraftSnapshot.swift`, `Core/ReviewGuard.swift`, `Core/ReviewContext.swift`, `Core/ContextPreferences.swift`, `Keyboard/KeyboardViewController.swift` | Vérifier sélection, refus sur résultat périmé et effacement du contexte selon le changement. Réserver le contrôleur à une branche à la fois. |
+| `Evaluation/`, `Tests/`, `UITests/`, `Scripts/Check*.swift` | Conserver les références historiques. Justifier séparément toute correction d’attendu. Ne jamais assouplir un test pour masquer un échec. |
+| `.github/workflows/`, `Scripts/plan-ci.py`, `Scripts/*.sh`, `.gitignore` | Vérifier le routage, les contrôles obligatoires et la séparation entre validation et envoi. Préserver les exclusions de secrets. |
+| `AGENTS.md`, `.agents/skills/`, `Docs/Product/`, `Docs/Security/`, `Docs/DEFINITION_OF_DONE.md` | Distinguer changement de méthode et décision produit. Ne pas redéfinir une exigence pour valider le code existant. |

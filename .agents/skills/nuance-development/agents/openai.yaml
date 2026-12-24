@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Développement par lot"
+  short_description: "Cadrer un lot iOS et vérifier sa réalisation"
+  default_prompt: "Utilise $nuance-development pour cadrer le prochain lot à partir des preuves actuelles."
