@@ -15,6 +15,49 @@ Une branche par lot. Vérifier le diff et les contrôles correspondant au code m
 | P0.4b · Qualité | Core/Analysis.swift, Core/Review.swift et Evaluation. Comparer aide locale et Foundation Models sur les mêmes cas fictifs. | Tests de fidélité, contexte, abstention et protection du refus. Séparer correction et reformulation. Mesurer disponibilité dans chaque extension, réponse générative en 1 500 ms, arrêt de l’attente à 2 500 ms. |
 | P0.5 · Livraison | Compiler l’app et les deux extensions. Exécuter les suites app et clavier en parallèle avant envoi TestFlight. | Mesurer démarrage froid et chaud, erreurs, mémoire et délais dans Notes, Messages et WhatsApp sur iPhone. Aucune donnée de conversation dans les mesures. Documenter les écarts avant diffusion. |
 
+## Correctifs UX par lot
+
+Les [maquettes d’atelier](../Product/Maquettes/README.md) sont obligatoires avant développement et en [revue visuelle](../TEST_STRATEGY.md#revue-visuelle). Les lignes P0 ci-dessus identifient les parcours concernés. Les priorités ci-dessous portent sur le travail restant, y compris pour les lots déjà intégrés. Conserver leurs acquis et ouvrir une PR de suivi par lot.
+
+### L01 · Contrats et vérification
+
+- **P0 · UX08–10.** Conserver les contrôles isolés de sélection, de source et d’effacement. Étendre les cas aux invalidations d’annulation et aux tours de parole avant de brancher L05 et L07. Utiliser uniquement des exemples fictifs.
+
+### L02 · Saisie et gestes · P0.2a et P0.2b
+
+- **P0 · [UX03](../Product/Maquettes/README.md#ux03).** Vérifier AZERTY et QWERTY seuls puis ensemble, première lettre à froid, globe, emoji, retour, apostrophe après N, accents, devises, ponctuation, symboles et rotation. Revenir après dictée système. Contrôler pertes et doublons pendant l’analyse.
+- **P1 · [UX11](../Product/Maquettes/README.md#ux11).** Distinguer correction, complétion et prédiction du mot suivant. Tester jusqu’à trois suggestions hors ligne, y compris pendant une alerte, en français, anglais et texte mixte. Protéger noms propres, abréviations, négations, accents, emoji, dates et nombres. Réglages séparés de correction et prédiction, sans apprentissage implicite. Toute correction d’un texte existant exige sélection vérifiée et accord. Tester le retour arrière avec UX08.
+- **P2 · [UX12](../Product/Maquettes/README.md#ux12).** Ajouter glissement depuis 123 et suppression progressive avec arrêt immédiat au relâchement. Préserver accents par glissement, curseur sur espace et maintien du globe. Tester les gestes concurrents.
+
+### L03 · Interface et accessibilité · P0.1, P0.3 et P0.4a
+
+- **P1 · [UX01](../Product/Maquettes/README.md#ux01) et [UX02](../Product/Maquettes/README.md#ux02).** Afficher en permanence le signe bleu compact avec nom VoiceOver. Reprendre le givre, les touches Cristal et le Saphir de nuit. Mesurer le contraste des icônes de droite actives, inactives et désactivées en clair et sombre, avec contraste renforcé et transparence réduite.
+- **P1 en premier · [UX04 C](../Product/Maquettes/README.md#ux04) et [UX05 D](../Product/Maquettes/README.md#ux05).** Garder les suggestions disponibles et tactiles pendant le signal. Corriger ensemble le masquage dans KeyboardViewController et l’assertion inverse de [KeyboardStartupTests](../../Tests/KeyboardStartupTests.swift). Vérifier à 320, 440 et 844 points en texte agrandi, sans découpe ni déplacement des rangées, avec cibles de commande de 44 points. Pastille localisée sur le logo bleu, symbole et libellé distincts pour vert, bleu, orange « À relire » et rouge « Pause ».
+- **P1 · [UX06](../Product/Maquettes/README.md#ux06) et [UX07](../Product/Maquettes/README.md#ux07).** Du signal au conseil, afficher une raison courte et la source réelle. Donner la priorité à la proposition bleue tactile quand elle est utile, garder « Garder mes mots » accessible. Sans sélection, désactiver le remplacement et indiquer le geste requis. Appui sur le logo pour relire, maintien pour expliquer le passage exact. Maintien de la proposition pour les variantes L06. Prévoir des commandes simples équivalentes.
+- **P1 · [UX09 B](../Product/Maquettes/README.md#ux09).** Remplacer la bulle par Repères à trois couches, état actif bleu. Intégrer les listes au clavier sans menus système ni « Autre ». Le maintien donne accès aux repères rapides. Annuler restaure les choix précédents, Appliquer le contexte revient au même brouillon. Synchroniser les choix disponibles avec L05.
+- **P1 · [UX13](../Product/Maquettes/README.md#ux13) et [UX14](../Product/Maquettes/README.md#ux14).** Rétablir fond givré, espacements et emplacement du rappel de confidentialité. Vérifier Pro, Amitié, Crush, flèches, balayage et annulation sur chaque carte. Garder les trois étapes et la sortie du guide accessibles sur petit écran et en grande police. Tester ouverture des réglages, chemin manuel, retour sans terminer et essai. « Terminé » confirme seulement la fin du guide. Toute nouvelle carte illustrant une confidence conservée attend une validation produit.
+
+### L04 et L06 · Signal et rédaction · P0.3a et P0.4b
+
+- **P1 · L04 · [UX05–06](../Product/Maquettes/README.md#ux05).** Invalider le signal dès modification. Après balayage pour le masquer, attendre un changement significatif avant de le reproposer. Tester aussi le silence face à une confidence choisie.
+- **P1 · L06 · [UX07](../Product/Maquettes/README.md#ux07).** Comparer à l’original et proposer au plus deux variantes utiles, « Plus réservée » et « Plus proche de mes mots ». Autoriser le maintien intégral. Tester enthousiasme, effort, attention, refus, limites et consentement sans objectif de réduction. Sur « Tu m’en veux ? Promis ? », vérifier que l’explication ne demande plus de retirer une émotion que l’intention protège, même si la proposition a été écartée.
+
+### L05 · Contexte volontaire · P0.4a
+
+- **P1 · [UX09](../Product/Maquettes/README.md#ux09).** Étendre le contrat relation et intention pour combiner intérêt et réserve. Tester chaque choix avant exposition. Seuls les choix génériques explicitement mémorisés peuvent être rappelés manuellement.
+- **P1 · [UX10](../Product/Maquettes/README.md#ux10).** Saisie, collage ou OCR Vision local sur geste explicite. Passer du texte aplati aux tours confirmés. Afficher ordre, citations et attribution Moi ou interlocuteur, permettre correction, masquage et retrait par message avant analyse. Vérifier les tours reçus par le moteur, OCR indisponible, annulation, effacement, expiration et isolation au changement de fil. Aucune permission supplémentaire.
+- **P2.** Qualifier coût et confidentialité avant d’autoriser plusieurs captures. Tester ordre et déduplication des zones communes.
+
+### L07 · Écriture et retours · P0.3a et P0.3b
+
+- **P0 · [UX08](../Product/Maquettes/README.md#ux08).** Revalider la sélection et les deux bords Unicode à l’appui. Refuser toute ambiguïté. Une insertion au maximum, sans envoi ni nouvel essai. Retour aux touches, coche uniquement après confirmation, invitation à vérifier en cas de doute. Rejouer la [matrice UX15](../Product/UX15.md).
+- **P1 · UX08 avec L03.** Ajouter Annuler dans l’extension après succès confirmé. Original en mémoire volatile dix secondes au maximum, restauration sur demande et resélection exacte vérifiée avec ses bords. Invalider si édition, changement de champ ou contexte, fermeture ou expiration. Tester chaque refus.
+- **P2 · [UX12](../Product/Maquettes/README.md#ux12).** Une seule pulsation du halo orange ou rouge. Vibration facultative pour Pause et confirmation, réglages séparés frappe et Nuance. Réduire les effets selon les préférences système et l’énergie disponible. Vérifier le comportement sans vibration.
+
+### L08 · Recette · P0.5
+
+- **Avant diffusion · [UX15](../Product/Maquettes/README.md#ux15).** Comparer chaque état au rendu natif et consigner les écarts dans la [recette](../TESTS.md). Sur iPhone, rejouer Notes, Messages et WhatsApp hors ligne sans accès complet, en portrait et paysage, à froid et à chaud. Vérifier VoiceOver, grandes polices, contrastes, mouvement réduit, gestes et vibrations. Mesurer séparément frappe et apparition du signal. Bloquer la diffusion en cas de perte de texte, de fuite de contexte ou de parcours essentiel inaccessible.
+
 ## Priorités IA par lot
 
 [Roadmap](../ROADMAP.md) · [Dépendances L04–L08](../PROJECT_STATE.md#file-de-travail) · [Évaluation](../AI/MODEL_EVALUATION.md)
