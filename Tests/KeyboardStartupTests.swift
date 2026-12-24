@@ -30,6 +30,36 @@ final class KeyboardStartupTests: XCTestCase {
         e.sendActions(for: .touchDown)
         e.sendActions(for: .touchUpInside)
         XCTAssertEqual(output, String(repeating: "aet", count: 40) + "e")
+
+        output = ""
+        let space = keyboard.typingKey("espace", hold: true) { output += " " }
+        grid.addSubview(space)
+        var durations = [Double]()
+        for _ in 0..<100 {
+            let start = ProcessInfo.processInfo.systemUptime
+            e.sendActions(for: .touchDown)
+            space.sendActions(for: .touchDown)
+            e.sendActions(for: .touchCancel)
+            a.sendActions(for: .touchDown)
+            space.sendActions(for: .touchUpOutside)
+            a.sendActions(for: .touchUpInside)
+            a.sendActions(for: .touchDown)
+            a.sendActions(for: .touchUpInside)
+            durations.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
+        }
+        XCTAssertEqual(output, String(repeating: "e aa", count: 100))
+        durations.sort()
+        print("SYNTHETIC_FOUR_KEYS_MS p50", durations[49], "p95", durations[94])
+        output = ""
+        a.sendActions(for: .touchDown)
+        XCTAssertTrue(t.accessibilityActivate())
+        a.sendActions(for: .touchUpInside)
+        XCTAssertEqual(output, "at")
+        output = ""
+        e.sendActions(for: .touchDown)
+        keyboard.viewWillDisappear(false)
+        e.sendActions(for: .touchUpInside)
+        XCTAssertEqual(output, "")
     }
 
     @MainActor
@@ -91,6 +121,18 @@ final class KeyboardStartupTests: XCTestCase {
                         XCTAssertEqual(rows[2].arrangedSubviews[2].frame.midX - rows[2].arrangedSubviews[1].frame.midX, pitch, accuracy: 1)
                         let top = rows[0].arrangedSubviews
                         let bottom = rows[2].arrangedSubviews
+                        for (left, right) in zip(top, top.dropFirst()) {
+                            let gap = right.frame.minX - left.frame.maxX
+                            XCTAssertGreaterThan(gap, 0)
+                            for (fraction, expected) in [(CGFloat(0.2), left), (CGFloat(0.8), right)] {
+                                let point = rows[0].convert(CGPoint(x: left.frame.maxX + gap * fraction,
+                                                                   y: left.frame.midY), to: grid)
+                                XCTAssertTrue(grid.hitTest(point, with: nil) === expected)
+                            }
+                        }
+                        let delete = try XCTUnwrap(bottom.last)
+                        let besideDelete = rows[2].convert(CGPoint(x: delete.frame.minX - 1, y: delete.frame.midY), to: grid)
+                        XCTAssertFalse(grid.hitTest(besideDelete, with: nil) === delete)
                         XCTAssertEqual((top[1].frame.midX + top[2].frame.midX) / 2, bottom[1].frame.midX, accuracy: 1)
                         XCTAssertEqual(bottom[7].frame.midX - bottom[6].frame.midX, pitch, accuracy: 1)
                         XCTAssertEqual((bottom[7] as? GlassKey)?.title(for: .normal), "’")

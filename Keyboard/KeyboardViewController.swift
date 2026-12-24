@@ -377,22 +377,26 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
     private func invalidate() {
+        // Every edit invalidates work immediately, but a hidden clean card
+        // needs no further UIKit writes while both thumbs are typing.
+        let resetCard = isViewLoaded && (!reading.isHidden || showingResult || !rewrite.isEmpty)
         insertionCheck?.cancel()
         insertionCheck = nil
         reviewStart = nil
-        status.accessibilityValue = nil
+        if resetCard { status.accessibilityValue = nil }
         showingResult = false
         reviewSnapshot = nil
         fallbackTask?.cancel()
         fallbackTask = nil
         hideWords()
         cueCalculation?.cancel()
+        cueCalculation = nil
         modelDeadline?.cancel()
         modelDeadline = nil
         cueTask?.cancel()
         cueTask = nil
         generation += 1; analysisTask?.cancel(); analysisTask = nil; selectedSnapshot = nil; rewrite = ""
-        if isViewLoaded {
+        if resetCard {
             apply.isEnabled = false
             proposal.isHidden = true
             proposal.isEnabled = false
@@ -530,15 +534,14 @@ final class KeyboardViewController: UIInputViewController {
             word = selected
         } else {
             guard after.first?.isLetter != true, let before = original.before else { return }
-            let suffix = before.reversed().prefix(while: { $0.isLetter })
-            word = String(suffix.reversed())
-            guard before.count > word.count || before.count < 32 else { return }
+            guard let prefix = Typing.wordPrefix(before) else { return }
+            word = prefix
         }
         guard (2...32).contains(word.count), word.allSatisfy({ $0.isLetter }) else { return }
         let range = NSRange(location: 0, length: word.utf16.count)
-        let miss = checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0, wrap: false, language: language)
         var choices = [String]()
-        if miss == range {
+        if original.hasSelection,
+           checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0, wrap: false, language: language) == range {
             choices = checker.guesses(forWordRange: range, in: word, language: language) ?? []
         }
         if !original.hasSelection {
@@ -547,19 +550,19 @@ final class KeyboardViewController: UIInputViewController {
         var seen = Set<String>()
         for candidate in choices where candidate != word && candidate.count <= 30 {
             guard seen.insert(candidate).inserted, candidate.allSatisfy({ $0.isLetter }) else { continue }
-            let completes = candidate.lowercased().hasPrefix(word.lowercased()) && candidate.count > word.count
+            let suffix = Typing.completionSuffix(for: word, candidate: candidate)
+            guard original.hasSelection ? original.canReplace(original, with: candidate) : suffix != nil else { continue }
             let control = UIButton(type: .system)
             control.setTitle(candidate, for: .normal)
             control.titleLabel?.adjustsFontSizeToFitWidth = true
             control.titleLabel?.font = .systemFont(ofSize: 15, weight: .medium)
             control.tintColor = GlassKey.accentText
-            control.accessibilityHint = original.hasSelection ? "Corriger la sélection" : completes ? "Compléter" : "Sélectionne ce mot pour le corriger"
+            control.accessibilityHint = original.hasSelection ? "Corriger la sélection" : "Compléter"
             control.addAction(UIAction { [weak self] _ in
                 guard let self, self.attached, self.reading.isHidden, self.snapshot == original else { return }
                 self.hideWords()
                 if original.canReplace(self.snapshot, with: candidate) { self.edit(candidate) }
-                else if !original.hasSelection && completes { self.edit(String(candidate.dropFirst(word.count))) }
-                else { self.status.text = "Sélectionne le mot puis touche la correction" }
+                else if !original.hasSelection, let suffix { self.edit(suffix) }
             }, for: .touchUpInside)
             suggestions.addArrangedSubview(control)
             if suggestions.arrangedSubviews.count == 3 { break }
@@ -569,6 +572,7 @@ final class KeyboardViewController: UIInputViewController {
             suggestions.isHidden = false
         }
     }
+    private weak var activeHold: GlassKey?
     private weak var pendingKey: GlassKey?
     private var pendingTap: (() -> Void)?
     private var cursorX: CGFloat?
@@ -578,12 +582,24 @@ final class KeyboardViewController: UIInputViewController {
     private static let variants = ["a":"àâäáãåæ", "e":"éèêë", "i":"îïíì", "o":"ôöœóòõ",
                                    "u":"ùûüú", "c":"ç", "y":"ÿý", "n":"ñ", "s":"ß"]
     private func finishPending() {
+        repeatTask?.cancel()
+        repeatTask = nil
+        if activeHold != nil { finishHold() }
         let tap = pendingTap
         pendingTap = nil
         pendingKey = nil
         tap?()
     }
+    private func finishHold() {
+        let value = accentChoices.indices.contains(accentIndex) ? accentChoices[accentIndex] : nil
+        resetGesture()
+        if let value {
+            edit(value)
+            if shifted && !caps { updateShift(false) }
+        }
+    }
     private func resetGesture() {
+        activeHold = nil
         pendingTap = nil
         pendingKey = nil
         cursorX = nil
@@ -593,11 +609,20 @@ final class KeyboardViewController: UIInputViewController {
     }
     func typingKey(_ title: String, hold: Bool, action: @escaping () -> Void) -> GlassKey {
         let key = GlassKey(title, style: .letter)
-        key.typingActivation = action
+        key.typingActivation = { [weak self] in
+            self?.finishPending()
+            action()
+        }
         key.addAction(UIAction { [weak self, weak key] _ in
-            guard let self, let key else { return }
+            guard let self, let key, key.isDescendant(of: self.keys) else { return }
+            let wasNumeric = self.numeric
             self.finishPending()
-            guard key.isDescendant(of: self.keys) else { return }
+            // Releasing a pending numeric space restores the alphabet. Honour
+            // the printable key that was actually touched before that rebuild.
+            if !key.isDescendant(of: self.keys) {
+                if wasNumeric && !self.numeric && !hold { action() }
+                return
+            }
             self.showPreview(key)
             if !hold { action(); return }
             self.pendingKey = key
@@ -627,18 +652,23 @@ final class KeyboardViewController: UIInputViewController {
     @objc private func held(_ gesture: UILongPressGestureRecognizer) {
         guard attached, reading.isHidden, let key = gesture.view as? GlassKey,
               key.isDescendant(of: keys) else { return }
+        // A failed or late recognizer from a different finger must not consume
+        // the current accent, cursor drag or pending letter.
+        guard gesture.state == .began || activeHold === key else { return }
         let point = gesture.location(in: view)
         switch gesture.state {
         case .began:
             guard pendingKey === key else { return }
             resetGesture()
             if key.accessibilityLabel == "espace" {
-                guard !editingContext else { return }
+                guard !editingContext else { edit(" "); return }
+                activeHold = key
                 cursorX = point.x
                 keys.alpha = 0.55
                 return
             }
             guard let title = key.title(for: .normal), let variants = Self.variants[title.lowercased()] else { return }
+            activeHold = key
             accentChoices = variants.map { shifted ? String($0).uppercased() : String($0) }
             accents.arrangedSubviews.forEach { $0.removeFromSuperview() }
             accents.distribution = .fillEqually
@@ -670,12 +700,7 @@ final class KeyboardViewController: UIInputViewController {
                 highlightAccent(min(accentChoices.count - 1, max(0, Int(relative * CGFloat(accentChoices.count)))))
             }
         case .ended:
-            let value = accentChoices.isEmpty ? nil : accentChoices[accentIndex]
-            resetGesture()
-            if let value {
-                edit(value)
-                if shifted && !caps { updateShift(false) }
-            }
+            finishHold()
         case .failed, .cancelled:
             if cursorX != nil || !accentChoices.isEmpty { resetGesture() }
         default: break
@@ -695,7 +720,16 @@ final class KeyboardViewController: UIInputViewController {
     private var spaceExpiry: Task<Void, Never>?
     private var repeatTask: Task<Void, Never>?
     private var previewTask: Task<Void, Never>?
-    private let preview = UILabel()
+    private let preview: UILabel = {
+        let label = UILabel()
+        label.textAlignment = .center
+        label.font = .systemFont(ofSize: 30, weight: .medium)
+        label.backgroundColor = .secondarySystemBackground
+        label.layer.cornerRadius = 10
+        label.clipsToBounds = true
+        label.isUserInteractionEnabled = false
+        return label
+    }()
     private var language = "fr_FR"
     private var languageChoice: String { UserDefaults.standard.string(forKey: "spelling") ?? "auto" }
     private var vibrations: Bool { !UserDefaults.standard.bool(forKey: "muteImpact") }
@@ -744,12 +778,6 @@ final class KeyboardViewController: UIInputViewController {
         preview.text = value
         if preview.superview == nil { view.addSubview(preview) }
         preview.isHidden = false
-        preview.textAlignment = .center
-        preview.font = .systemFont(ofSize: 30, weight: .medium)
-        preview.backgroundColor = .secondarySystemBackground
-        preview.layer.cornerRadius = 10
-        preview.clipsToBounds = true
-        preview.isUserInteractionEnabled = false
         let rect = key.convert(key.bounds, to: view)
         preview.frame = CGRect(x: max(3, min(view.bounds.width - 49, rect.midX - 23)), y: max(0, rect.minY - 44), width: 46, height: 44)
         previewTask = Task { [weak self] in
@@ -760,11 +788,13 @@ final class KeyboardViewController: UIInputViewController {
     }
     private func backspaceKey() -> GlassKey {
         let key = GlassKey("Effacer", style: .utility, symbol: "delete.left")
-        key.typingActivation = { [weak self] in self?.edit(nil) }
+        key.typingActivation = { [weak self] in
+            self?.finishPending()
+            self?.edit(nil)
+        }
         key.addAction(UIAction { [weak self] _ in
             guard let self, self.attached else { return }
             self.finishPending()
-            self.repeatTask?.cancel()
             let id = self.textDocumentProxy.documentIdentifier
             let selected = self.textDocumentProxy.selectedText?.isEmpty == false
             self.edit(nil)
