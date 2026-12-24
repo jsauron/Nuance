@@ -122,3 +122,5 @@ Après les deux contrôles précédents, lancer `swift Scripts/CheckAtelier04.sw
 [État et dépendances](Docs/PROJECT_STATE.md) · [Tests et critères de fusion](Docs/TEST_STRATEGY.md)
 
 Lancer `Scripts/validate.sh quick` pendant le développement, `Scripts/validate.sh rules` pour un échantillon de 30 cas et `Scripts/validate.sh full` pour la campagne hors ligne complète. Garder la PR en brouillon jusqu’à la fin du lot pour regrouper les tests iOS.
+
+Les contrats de brouillon, de contexte et de conseil se compilent séparément du moteur. Voir [la carte du code Swift](Docs/Architecture/SYSTEM_ARCHITECTURE.md).

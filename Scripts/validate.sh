@@ -8,6 +8,11 @@ case "${1:-quick}" in
     for file in Scripts/*.sh; do bash -n "$file"; done
     python3 Scripts/plan-ci.py --test
     swiftc -parse App/*.swift Core/*.swift Keyboard/*.swift Tests/*.swift UITests/*.swift Evaluation/*.swift
+    # The data contracts must compile without the engine or UI targets.
+    work=$(mktemp -d)
+    trap 'rm -f "$work/contracts"; rmdir "$work"' EXIT
+    swiftc Core/DraftSnapshot.swift Core/Advice.swift Core/ReviewContext.swift Scripts/CheckContracts.swift -o "$work/contracts"
+    "$work/contracts"
     swift Scripts/CheckAtelier05.swift
     ;;
   rules)

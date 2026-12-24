@@ -2,7 +2,7 @@
 
 ## Boucle de développement
 
-- **T0** · `Scripts/validate.sh quick` vérifie les espaces du diff suivi, la syntaxe des sources Swift, celle des scripts shell, le routage et les protections de l’atelier 05. Ce contrôle ne lie pas le SDK iOS.
+- **T0** · `Scripts/validate.sh quick` vérifie les espaces du diff suivi, les contrats isolés (72 états de sélection, ordre et effacement du contexte, source locale), la syntaxe des sources Swift, celle des scripts shell, le routage et les protections de l’atelier 05. Ce contrôle ne lie pas le SDK iOS.
 - **T1** · `Scripts/validate.sh rules` exécute les contrôles Swift et 30 cas fictifs couvrant les cinq étiquettes. Les cas 6, 9 et 12 de chaque groupe gardent leurs identifiants du corpus complet. Pour les spécifications ou la clôture d’un lot, lancer `Scripts/validate.sh full` (ateliers 02 à 06, règles, 200 cas, expériences P04/P07). Les écarts de classification, de fidélité ou de neutralité sur cette référence bloquent les commandes strictes. Examiner chaque écart avant de modifier les attentes.
 - **T2** · Une PR en brouillon garde les contrôles hors ligne complets. Après regroupement des changements, la passer en revue déclenche les suites iOS utiles en parallèle. Toute nouvelle révision prête les relance et annule les contrôles obsolètes de cette PR. Revenir en brouillon pour une nouvelle série de changements.
 - **T3** · Avant un envoi TestFlight manuel depuis main, les suites hors ligne, app et clavier doivent réussir sur la même révision. L’archive vérifie les deux extensions. Une archive sans envoi ne vaut pas validation T3. Terminer la [recette physique](TESTS.md) avant diffusion élargie.
