@@ -39,7 +39,9 @@ def diagnostics(folder):
     commands = {
         "SwiftLint": ["swiftlint", "lint", "--disable-sourcekit", "--no-cache", "--lenient",
                       "--config", str(ROOT / ".swiftlint.yml")],
+        # Concurrent runs aborted intermittently on this corpus with SwiftFormat 0.64.8.
         "SwiftFormat": ["swiftformat", "--lint", "--lenient", "--cache", "ignore",
+                        "--max-concurrent-files", "1",
                         "--config", str(ROOT / ".swiftformat")],
     }
     for tool, command in commands.items():
