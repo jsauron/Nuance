@@ -37,7 +37,7 @@ Les deux parcours ont rendu une décision binaire sur 18/18 textes. Aucune panne
 - **Gains** sur X02, X08, X10 et X16. X04 et X14 restent manqués.
 - **Erreur sur le choix** dans le groupe A. La variante signale X08 où le regret est annoncé, mais aussi X01 où la personne dit vouloir partager le détail et X15 où son intention est inconnue.
 - **Erreur sur le besoin de soutien** dans le groupe E. La variante signale les trois formulations. Dans X05, la demande de présence doit rester intacte. Dans X17, la cause des tremblements est inconnue.
-- **Conflit de protections** dans X04. La limite exprimée est suivie d’une concession sous pression. Un filtre qui s’arrête à la limite manque cette contradiction. Une relecture volontaire devrait vérifier le choix, sans suggérer une concession.
+- **Conflit de protections** dans X04. La limite exprimée est suivie d’une concession sous pression. Le filtre interdit l’ajout et aucun indice apparié n’est trouvé. Lever le filtre seul ne suffirait pas. Une relecture volontaire devrait vérifier le choix, sans suggérer une concession.
 
 ## Reproduction et suite
 
