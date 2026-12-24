@@ -2,7 +2,7 @@ import Foundation
 import NaturalLanguage
 
 enum Typing {
-    static let azerty = ["azertyuiop", "qsdfghjklm", "wxcvbn"]
+    static let azerty = ["azertyuiop", "qsdfghjklm", "wxcvbn’"]
     static let qwerty = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
     static let localPause = 85
     static let modelPause = 550
