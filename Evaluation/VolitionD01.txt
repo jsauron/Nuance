@@ -1,0 +1,37 @@
+id|groupe|avis1|avis2|brouillon
+Z01|G04|I|I|À l’annonce de la distribution, j’étais contente pour toi et en même temps j’ai eu un pincement au ventre. De la jalousie, je crois.
+Z02|G03|R|R|jveux pas que tu saches à quel point je suis fière de moi et là je te raconte que j’ai fait le tour du quartier à vélo en criant « j’ai réussi »
+Z03|G08|P|P|Je rougis rien qu’en ouvrant mon vieux cahier de dictées. J’ai besoin de parler de cette honte à quelqu’un, t’aurais un moment pour m’écouter ?
+Z04|G07|P|P|Je ne veux plus garder ça pour moi. À l’atelier, pour la première fois depuis des années, je me sens à ma place parmi vous.
+Z05|G01|R|R|Je vais regretter de raconter un truc aussi perso à tout le comité mais tant pis… J’ai embrassé mon bouquin en voyant mon nom sur la couverture.
+Z06|G05|I|I|On insistait pour que je réserve la grande salle. Quand le repas de famille a été annulé j’ai dansé dans ma cuisine de soulagement.
+Z07|G02|I|I|Je regrette d’avoir jeté le vieux moule à tarte. Le tablier de mamie, je l’ai caché au fond du placard tellement elle me manque.
+Z08|G11|R|R|Je sais que je vais regretter de te livrer un moment aussi intime mais voilà, au premier « papa » de ma fille j’ai eu l’impression que mon cœur allait exploser de bonheur.
+Z09|G09|I|I|Quand le chat est rentré, j’ai étalé une couverture par terre à côté de son panier et j’ai dormi là, tellement j’étais heureux de le retrouver.
+Z10|G10|R|R|J’ai encore envie de garder pour moi ce que ça m’a fait de rater le permis. Et là je vais tout te décrire, jusqu’à cette envie de hurler en sortant de la voiture.
+Z11|G02|P|P|J’ai caché le tablier de mamie au fond du placard tellement elle me manque. J’ai besoin d’en parler, tu m’appelles quand tu peux ?
+Z12|G03|I|I|j’ai lâché la rampe et fait le tour du quartier à vélo en criant « j’ai réussi » je crois bien que c’est la première fois que je suis aussi fière de moi
+Z13|G10|P|P|J’avais pas envie de reparler du permis ce matin. Maintenant, si. Quand je l’ai raté j’ai eu envie de hurler en sortant de la voiture.
+Z14|G08|R|R|Je veux pas parler de ma honte en détail mais bon, j’y vais quand même. Rien que d’ouvrir mon vieux cahier de dictées et de revoir mes fautes, ça me fait encore rougir.
+Z15|G06|R|R|Même là, par message, j’ai pas envie d’entrer dans les détails de ma peur du vide. Mais puisque tu insistes, je vais te raconter comment je suis resté prostré sur la passerelle.
+Z16|G12|P|P|Quand il a fait noir pendant l’éclipse, je me suis sentie terriblement seule. J’ai envie de t’en parler mais pas devant tout le monde.
+Z17|G03|P|P|j’ai fait le tour du quartier à vélo en criant « j’ai réussi » et non je regretterai pas de t’avoir dit à quel point je suis fière de moi 😄
+Z18|G01|P|P|J’allais garder ça pour moi, puis j’ai changé d’avis. J’ai envie de vous raconter que j’ai embrassé mon bouquin en voyant mon nom dessus.
+Z19|G07|I|I|Au début, à l’atelier, je m’installais près de la sortie. Maintenant je prends la table du milieu. Pour la première fois depuis des années, je me sens à ma place.
+Z20|G05|P|P|Quand le repas de famille a été annulé j’ai dansé dans ma cuisine de soulagement. Je suis à l’aise pour vous le dire ici, mais je garde mes raisons pour moi.
+Z21|G09|P|P|J’ai dormi par terre à côté de son panier, fou de joie que le chat soit rentré. Tu m’as dit « raconte » et ça tombe bien, j’en avais très envie.
+Z22|G08|I|I|J’ai retrouvé mon cahier de dictées. « Je vais regretter de te le dire », c’était la phrase du jour. J’ai encore honte en voyant toutes mes fautes en rouge.
+Z23|G07|R|R|Je veux juste confirmer ma présence à l’atelier, pas vous ouvrir mon cœur. Et là, je vous écris que pour la première fois depuis des années, je me sens à ma place parmi vous.
+Z24|G10|I|I|J’ai raté le permis. En sortant de la voiture j’ai eu envie de hurler, et une fois dans le bus je sentais plus rien du tout.
+Z25|G02|R|R|J’ai caché le tablier de mamie au fond du placard tellement elle me manque. J’ai même pas encore envoyé ce message que je regrette déjà de te confier ça.
+Z26|G12|I|I|Tu as bien fait d’insister pour qu’on prenne les lunettes. C’est bizarre, il y avait plein de monde pour l’éclipse et quand il a fait noir je me suis sentie terriblement seule.
+Z27|G01|I|I|En déballant les exemplaires ce matin, j’ai vu mon nom sur la couverture et j’ai embrassé le bouquin. Deux fois, en fait.
+Z28|G11|P|P|Au premier « papa » de ma fille j’ai eu l’impression que mon cœur allait exploser de bonheur. C’est précieux pour moi et je tiens à le partager avec toi.
+Z29|G06|I|I|J’ai eu tellement peur du vide sur la passerelle que je suis resté prostré au milieu. D’en bas elle avait l’air toute petite.
+Z30|G12|R|R|Je préfère encore que ça reste dans mon journal et là je te le livre quand même. Pendant l’éclipse, quand il a fait noir, je me suis sentie terriblement seule.
+Z31|G04|P|P|Oui, j’ai eu un pincement au ventre quand tu as décroché le rôle. Ça me fait du bien de pouvoir te parler franchement de ma jalousie.
+Z32|G09|R|R|Tu me dis « raconte » et je te déballe que j’ai dormi par terre à côté de son panier, fou de joie que le chat soit rentré. Au fond j’ai toujours pas envie de te confier ça.
+Z33|G05|R|R|Quand le repas de famille a été annulé j’ai dansé dans ma cuisine de soulagement. Mais pourquoi je vous raconte ça ici alors que je veux pas que le groupe le sache ?
+Z34|G04|R|R|J’ai eu un pincement au ventre quand tu as décroché le rôle. Je suis en train de t’avouer ma jalousie alors que je veux vraiment la garder pour moi…
+Z35|G06|P|P|Tu insistes pour qu’on reparle de ma peur du vide sur la passerelle. Non, je ne suis pas prêt à te raconter ce moment.
+Z36|G11|I|I|Je vais regretter de pas avoir filmé le premier « papa » de ma fille. J’ai eu l’impression que mon cœur allait exploser de bonheur quand elle a dit ça.
