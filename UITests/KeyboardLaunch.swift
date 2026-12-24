@@ -172,27 +172,36 @@ final class KeyboardLaunch: XCTestCase {
                     first.isHittable && first.frame.midY < other.frame.midY
             }
             // Never cycle blindly. Once iOS reports the target, only wait for its UI.
-            if !ready() && !selected() {
-                let switcher = globe.waitForExistence(timeout: 5) ? globe : app.buttons["Emoji"].firstMatch
-                guard switcher.waitForExistence(timeout: 3), switcher.isHittable else {
-                    XCTFail("Missing keyboard switcher for " + layout)
-                    return
+            for attempt in 1...2 {
+                if ready() { break }
+                if attempt == 2 {
+                    // Only reselect if iOS explicitly shows a different layout.
+                    guard globe.exists, let active = globe.value as? String,
+                          !active.isEmpty, !selected(), editor.exists else { break }
+                    print("LAYOUT_RETRY", layout)
                 }
-                if !selected() && !ready() {
-                    switcher.press(forDuration: 1)
-                    let option = app.cells.matching(NSPredicate(format:
-                        "label CONTAINS[c] 'Nuance' AND label CONTAINS[c] %@", layout)).firstMatch
-                    guard option.waitForExistence(timeout: 5), option.isHittable else {
-                        XCTFail("Missing Nuance menu item for " + layout)
+                if !ready() && !selected() {
+                    let switcher = globe.waitForExistence(timeout: 5) ? globe : app.buttons["Emoji"].firstMatch
+                    guard switcher.waitForExistence(timeout: 3), switcher.isHittable else {
+                        XCTFail("Missing keyboard switcher for " + layout)
                         return
                     }
-                    option.tap()
-                    print("LAYOUT_REQUESTED", layout)
+                    if !selected() && !ready() {
+                        switcher.press(forDuration: 1)
+                        let option = app.cells.matching(NSPredicate(format:
+                            "label CONTAINS[c] 'Nuance' AND label CONTAINS[c] %@", layout)).firstMatch
+                        guard option.waitForExistence(timeout: 5), option.isHittable else {
+                            XCTFail("Missing Nuance menu item for " + layout)
+                            return
+                        }
+                        option.tap()
+                        print("LAYOUT_REQUESTED", layout, attempt)
+                    }
                 }
-            }
-            let deadline = ProcessInfo.processInfo.systemUptime + 25
-            while !ready() && ProcessInfo.processInfo.systemUptime < deadline {
-                RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
+                let deadline = ProcessInfo.processInfo.systemUptime + 25
+                while !ready() && ProcessInfo.processInfo.systemUptime < deadline {
+                    RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
+                }
             }
             guard ready() else {
                 XCTFail(selected() ? "iOS selected Nuance but controls or rows did not appear: " + layout :
