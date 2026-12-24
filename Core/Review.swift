@@ -24,6 +24,58 @@ enum ReadingCue: String {
     }
 }
 
+// Ranges are in the original string. Never join words on opposite sides
+// of a quote. Nil means the ordinary, unsegmented path can be used.
+enum DraftAttribution {
+    private static let pairs: [Character: Character] = ["«": "»", "“": "”", "\"": "\""]
+    // Only a few explicit forms of reported or denied speech. Stop at
+    // punctuation or a contrast rather than swallowing a new direct attack.
+    private static let reported = try! NSRegularExpression(pattern:
+        #"(?im)^[ \t]*>[^\r\n]*|\b(?:"# +
+        #"je (?:ne )?(?:dis|pense|crois) (?:pas|plus) que|je ne veux pas (?:te )?dire que|"# +
+        #"(?:arr[eê]te de|cesse de) (?:me )?dire que|ne (?:me )?dis pas que|"# +
+        #"(?:il|elle|tu) (?:m[’'])?(?:a |as )?(?:dit|dis|[ée]crit|affirmes?) (?:que|:)"# +
+        #")(?=\s|$)(?:(?!\bmais\b)[^.!?;,\r\n])*"#)
+
+    static func authoredParts(_ draft: String) -> [Substring]? {
+        guard draft.count <= 2000 else { return [] }
+        var parts: [Substring] = []
+        var stack: [Character] = []
+        var start = draft.startIndex
+        var changed = false
+        func append(until end: String.Index) {
+            guard start < end else { return }
+            let range = NSRange(start..<end, in: draft)
+            reported.enumerateMatches(in: draft, range: range) { result, _, _ in
+                guard let result, let match = Range(result.range, in: draft), match.lowerBound >= start else { return }
+                if start < match.lowerBound { parts.append(draft[start..<match.lowerBound]) }
+                start = match.upperBound
+                changed = true
+            }
+            if start < end { parts.append(draft[start..<end]) }
+        }
+        for index in draft.indices {
+            let character = draft[index]
+            if character == stack.last {
+                stack.removeLast()
+                if stack.isEmpty { start = draft.index(after: index) }
+            } else if let closing = pairs[character] {
+                if stack.isEmpty { append(until: index) }
+                changed = true
+                stack.append(closing)
+            } else if character == "»" || character == "”" {
+                // A closing delimiter without a matching start may be a clipped quote.
+                return []
+            }
+        }
+        if stack.isEmpty { append(until: draft.endIndex) }
+        guard changed else { return nil }
+        // Avoid running the complete classifier for arbitrarily many small fragments.
+        let substantial = parts.filter { $0.contains(where: { $0.isLetter }) }
+        return substantial.count <= 8 ? substantial : []
+    }
+}
+
 enum LocalReview {
     enum Kind { case uncertainty, unfinished, hesitation, checking, waiting, escalation, privacy, reciprocity, approval, explanation, repeated, boundary }
     static let groups: [(Kind, [String])] = [
@@ -151,7 +203,23 @@ enum LocalReview {
         return nil
     }
 
+    private static func attributedMatch(_ parts: [Substring]) -> (Kind, String)? {
+        var first: (Kind, String)?
+        for part in parts {
+            let text = String(part)
+            guard let match = matchPlain(text), hint(text, kind: match.0) != nil else { continue }
+            if match.0 == .escalation { return match }
+            if first == nil { first = match }
+        }
+        return first
+    }
+
     static func match(_ draft: String) -> (Kind, String)? {
+        if let parts = DraftAttribution.authoredParts(draft) { return attributedMatch(parts) }
+        return matchPlain(draft)
+    }
+
+    private static func matchPlain(_ draft: String) -> (Kind, String)? {
         let text = normalized(draft).trimmingCharacters(in: .whitespacesAndNewlines)
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
         func find(_ markers: [String]) -> String? {
@@ -331,7 +399,21 @@ enum LocalReview {
         guard !text.isEmpty, draft.count <= 2000 else {
             return result("Indéterminée", "Extrait nécessaire", "Sélectionne entre 1 et 2 000 caractères. Aucun texte tronqué n’a été analysé.")
         }
-        let detected = match(draft)
+        if let parts = DraftAttribution.authoredParts(draft) {
+            // Guidance can target the writer’s words. A partial rewrite could
+            // drop a quote, reverse a denial or weaken an explicit refusal.
+            guard let (kind, phrase) = attributedMatch(parts),
+                  let question = hint(draft, kind: kind) else {
+                return result("Indéterminée", "Passage à préciser",
+                              "Conserver · Pour relire seulement tes mots, sélectionne le passage concerné.")
+            }
+            let span = parts.compactMap { part -> String? in
+                guard let range = part.range(of: phrase, options: [.caseInsensitive, .diacriticInsensitive]) else { return nil }
+                return String(part[range].prefix(90))
+            }.first
+            return result("Indéterminée", span.map { "« " + $0 + " »" } ?? "Tes mots", question)
+        }
+        let detected = matchPlain(draft)
         if repeated && !invited && detected?.0 != .boundary && !chosenConfidence(text) {
             return result("Indéterminée", "Déjà dans tes messages importés", "Attendre · Ce texte figure déjà dans l’échange. Veux-tu rappeler quelque chose d’important ou ajouter une précision ?")
         }

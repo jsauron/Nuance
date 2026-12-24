@@ -34,4 +34,6 @@ Pour chaque lot, consulter les [correctifs UX et critères de sortie L01–L08](
 
 [Préparation L04](AI/L04_DIAGNOSTIC.md) réalisée hors des cibles iOS. Les résultats Mac écartent pour le premier signal le classificateur Apple génératif actuel et la comparaison aux deux moyennes de vecteurs seule. Le prochain essai ciblera les citations, les négations, les indices indirects et les protections. Ces essais ne modifient pas le moteur embarqué.
 
+L04a protège les citations explicites, les lignes de citation et quelques formes de discours rapporté ou nié. Les règles examinent séparément les fragments extérieurs sans les concaténer. Sur les 64 brouillons de développement, les deux fausses alertes sur citations disparaissent, les 30 omissions subsistent. Les 200 cas historiques passent. Les apostrophes simples ne délimitent pas une citation. En cas de fermeture isolée ou de plus de huit fragments, le système s’abstient. L’attribution libre et la portée grammaticale restent des heuristiques.
+
 Réserver KeyboardViewController.swift à une seule branche à la fois. Préparer les nouveaux cas de Nuance Lab sans retoucher les règles sur le jeu indépendant. Mettre à jour les preuves et les blocages à chaque fin de lot.
