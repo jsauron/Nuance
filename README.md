@@ -19,12 +19,6 @@ Grâce à une architecture d’IA hybride embarquée, Nuance analyse les formula
 
 Avec justesse, spontanéité et authenticité.
 
-<p align="center">
-  <img src="Docs/Images/nuance-amitie.gif" width="340" alt="Maquette animée. Une amie propose une soirée. Nuance aide à décliner sans se justifier et laisse la possibilité d’annuler le remplacement.">
-</p>
-
-*Maquette animée de l’atelier UX07 adaptée à un échange fictif. La suggestion est préécrite.* [Voir l’application sur simulateur iOS 26](Docs/GUIDE.md#captures-du-simulateur).
-
 ## Une intelligence qui s’adapte à l’intention
 
 | Dimension | Ce que Nuance aide à faire |
