@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Validation de PR"
+  short_description: "Contrôler la base, le SHA et les suites obligatoires"
+  default_prompt: "Utilise $nuance-pr-validation pour vérifier si la PR courante est fusionnable sans la modifier."
