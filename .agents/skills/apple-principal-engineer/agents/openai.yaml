@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Architecture Apple"
+  short_description: "Vérifier les frontières SwiftUI, UIKit et Core"
+  default_prompt: "Utilise $apple-principal-engineer pour vérifier si une dépendance est utilisable dans les deux extensions."

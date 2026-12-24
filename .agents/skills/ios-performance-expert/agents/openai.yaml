@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Performance iOS"
+  short_description: "Mesurer latence, mémoire et réactivité du clavier"
+  default_prompt: "Utilise $ios-performance-expert pour distinguer le coût d’insertion du délai visible dans Messages."

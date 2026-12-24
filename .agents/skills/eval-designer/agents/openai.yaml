@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nuance · Conception de corpus"
+  short_description: "Construire des cas fictifs sans fuite entre jeux"
+  default_prompt: "Utilise $eval-designer pour concevoir des paires inédites sur les négations françaises."
