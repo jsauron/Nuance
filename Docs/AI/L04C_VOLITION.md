@@ -71,7 +71,7 @@ Rappel 0/12, douze omissions, précision indéfinie. Aucune alerte P ou I après
 
 Mac arm64, macOS 26.6.2, Swift 6.3.3, compilation optimisée. Sur Y à chaud, cinq passages de 36 textes, médiane basse et p95 respectivement 0,110 et 0,150 ms pour Intention, 0,120 et 0,175 ms pour Actes. Étendues de 0,057 à 0,179 ms et de 0,060 à 0,196 ms. Première exécution avant ajout des sondes, p95 de 0,148 et 0,169 ms. Appels seuls, résultats stables.
 
-Sur Z, les 36 tentatives Apple ont duré de 229 à 15 580 ms. Premier appel 15 296 ms, médiane basse 1 602 ms, p95 15 296 ms. En ajoutant seulement l’attente de 550 ms, 27/36 dépasseraient les 1 500 ms de l’indice actuel. Les appels ont été laissés jusqu’à leur terme pour observer les sorties. Ni le délai visible sur iPhone, ni le coût mémoire, ni les deux extensions n’ont été mesurés. Les textes et les tâches diffèrent entre les deux chronométrages.
+Sur Z, les 36 tentatives Apple ont duré de 229 à 15 580 ms. Premier appel 15 296 ms, médiane basse 1 602 ms, p95 15 296 ms. Dans le [contrôleur du clavier](../../Keyboard/KeyboardViewController.swift), le budget du modèle commence après 550 ms de pause. Sur Mac, 20/36 appels dépassent ce budget de 1 500 ms. En ajoutant la pause, 27/36 dépasseraient 1 500 ms depuis la dernière frappe. Les appels ont été laissés jusqu’à leur terme pour observer les sorties. Ni le délai visible sur iPhone, ni le coût mémoire, ni les deux extensions n’ont été mesurés. Les textes et les tâches diffèrent entre les deux chronométrages.
 
 ```sh
 Evaluation/run-study.sh
