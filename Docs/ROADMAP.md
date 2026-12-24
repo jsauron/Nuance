@@ -1,5 +1,7 @@
 # Suivi de Nuance
 
+[Plan par lot](Architecture/PLAN_IOS.md#priorités-ia-par-lot) · [État du développement](PROJECT_STATE.md) · [Protocole de validation](TEST_STRATEGY.md)
+
 ## P0 · Clavier et relecture
 
 | Sujet | Modification | Validation restante |
@@ -17,15 +19,21 @@ Le test Apple interne utilise un message inventé et indique le temps de classif
 
 Sur six textes fictifs, avec la révision de test précédant les nouveaux filtres, les appels avec une nouvelle session ont pris de 4,04 à 16,37 s, contre 6,60 à 19,06 s après préchargement. Une session préchargée attendait 500 ms supplémentaires hors mesure. Les deux séries ont chacune produit deux bonnes classifications, deux réponses écartées et deux erreurs. Il ne s’agit pas de six démarrages à froid indépendants. Ce petit échantillon ne prédit pas la performance sur iPhone.
 
-## P1 · À examiner ensemble
+## P1 · Fiabilité des décisions IA
 
-- Évaluer un classifieur local spécialisé face aux règles, avec des exemples indépendants.
-- Améliorer la reconnaissance des confidences choisies, de l’impulsivité et des demandes indirectes.
-- Évaluer la relation, l’intention et le contexte importé sans mémoire des conversations.
-- Vérifier que les formulations préservent les émotions, les limites et la chaleur.
+**Priorité immédiate après P0.** Mesurer quand le clavier peut se fier à un signal et quand il vaut mieux laisser écrire. Les travaux ci-dessous sont planifiés. Les [prototypes de laboratoire](Performance/NUANCE_LAB.md) ne valent pas qualification dans le clavier.
 
-## P2 · Confort
+| Ordre | Travaux | Lots | Résultat attendu |
+| --- | --- | --- | --- |
+| 1 | Calibrer la confiance du classificateur local (*confidence calibration*) | L04, contrôle en L06 | Comparer confiance annoncée et fréquence réelle de réussite sur des familles inédites. Distinguer la détection d’un signal de la fidélité d’une proposition. |
+| 2 | Définir l’abstention sélective (*selective prediction*) | L04 à L06 | Choisir entre silence, conseil, clarification et reformulation. Comparer erreurs et couverture aux règles actuelles, y compris les omissions critiques. |
+| En parallèle dès L04 | Renforcer les tests de robustesse (*adversarial testing*) | L04 à L08 | Rejouer les cas ambigus, contradictoires et les instructions intégrées. Bloquer toute régression critique avant livraison. |
 
+Ces priorités prolongent les travaux sur les confidences choisies, l’impulsivité et les demandes indirectes. Le contexte volontaire doit permettre de distinguer une réserve souhaitée d’une émotion que l’auteur tient à exprimer. Le critère de réussite est la fidélité à cette intention, quelle que soit la longueur du texte.
+
+## P2 · Optimisation conditionnelle et confort
+
+- **L07, puis L08 si retenue · Quantification du modèle.** Étudier une précision numérique réduite uniquement pour un modèle local maîtrisé, si le profilage sur iPhone révèle un coût significatif. Sans gain mesuré à qualité préservée, garder la version de référence. Cette étude ne bloque pas la V1.
 - Ajuster la présentation des propositions, les couleurs, la correction, les prédictions et la lecture des captures.
 
 ## P3 · Mesures et confidentialité
