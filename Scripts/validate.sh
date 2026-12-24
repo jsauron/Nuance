@@ -5,9 +5,10 @@ export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-${TMPDIR:-/tmp}/nuanc
 case "${1:-quick}" in
   quick)
     git diff --check HEAD
-    for file in Scripts/*.sh; do bash -n "$file"; done
+    for file in Scripts/*.sh Scripts/quality/*.sh; do bash -n "$file"; done
     python3 Scripts/plan-ci.py --test
-    swiftc -parse App/*.swift Core/*.swift Keyboard/*.swift Tests/*.swift UITests/*.swift Evaluation/*.swift
+    python3 -B -m unittest discover -s Scripts/quality -p 'test_*.py'
+    swiftc -parse App/*.swift Core/*.swift Keyboard/*.swift Tests/*.swift UITests/*.swift Evaluation/*.swift Scripts/quality/*.swift
     # The data contracts must compile without the engine or UI targets.
     work=$(mktemp -d)
     trap 'rm -f "$work/contracts"; rmdir "$work"' EXIT

@@ -36,6 +36,15 @@ Before changing detection, context or rewriting, read Docs/Product/VISION.md and
 
 Après toute évolution des spécifications, lancer aussi `swift Scripts/CheckAtelier04.swift`. Consulter [la cible rédactionnelle](Docs/Product/REWRITING.md) avant toute modification du moteur.
 
+## Boucle obligatoire pour chaque lot
+
+1. **Cadrer.** Avant de coder, rédiger le plan court du [modèle de PR](.github/pull_request_template.md). Nommer le problème, le résultat observable, les options, le choix motivé, le périmètre, les risques et le test qui ferait rejeter la solution. Utiliser les décisions existantes. Solliciter Jeanne uniquement pour un arbitrage indispensable.
+2. **Découper.** Réserver une branche et une PR en brouillon par changement cohérent, avec un retour arrière possible. Séparer expérience, intégration et livraison. Développer les lots indépendants en parallèle, réserver la validation iOS et la fusion à un seul lot à la fois.
+3. **Vérifier.** Exécuter les contrôles rapides à chaque étape utile. Regrouper les contrôles longs à la clôture. Ajouter les fichiers prévus à l’index, examiner le diff complet contre la base, puis exécuter [les contrôles qualité](Docs/TEST_STRATEGY.md#contrôles-qualité) avant le premier envoi et sur la révision finale. Documenter les échecs et les reprises. Ne jamais affaiblir un test, une protection ou un seuil pour obtenir une CI verte.
+4. **Faire relire.** Confier le diff à un second agent ou à un autre relecteur qui n’a pas écrit les changements. Il examine sécurité, confidentialité, effets de bord, concurrence, dette, tests manquants et réversibilité. Pour un lot à risque, faire challenger l’architecture et mobiliser en parallèle les compétences utiles en sécurité, IA et QA iOS. Le développeur reste responsable de la synthèse. Si aucune revue indépendante n’est possible, laisser la PR en brouillon. Traiter chaque constat, motiver les désaccords, faire revoir les corrections et identifier le SHA final relu.
+5. **Décider.** Renseigner séparément la validité technique, l’utilité produit et la qualité IA. Préciser les preuves, l’environnement et les limites. Une expérience négative peut être fusionnée au laboratoire si la conclusion est explicite et si le candidat reste exclu du clavier. Une acquisition sur simulateur ne vaut pas une recette sur appareil.
+6. **Fusionner et transmettre.** Suivre [la coordination](Docs/TEST_STRATEGY.md#coordination-des-pr) avant la revue et la fusion. Résoudre les blocages, attendre la validation du SHA exact puis fusionner par PR quand la fusion est autorisée. Vérifier le résultat sur main. Tenir à jour le point de reprise, les preuves et la dette restante dans la même PR. Toute révision supplémentaire impose une nouvelle vérification.
+
 ## Développement par lots
 
 Pour tout changement d’interface ou d’interaction, consulter avant développement les [maquettes d’atelier obligatoires](Docs/Product/Maquettes/README.md) et les [critères UX du lot](Docs/Architecture/PLAN_IOS.md#correctifs-ux-par-lot). Avant revue, joindre à la PR les comparaisons natives exigées par la [stratégie de tests](Docs/TEST_STRATEGY.md#revue-visuelle).

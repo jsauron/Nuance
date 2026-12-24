@@ -11,6 +11,10 @@
 - Les spécifications des ateliers ne constituent pas une implémentation. La référence de régression utilise des cas fictifs connus. La qualité sur des cas inédits et la disponibilité réelle de Foundation Models dans les extensions restent à établir.
 - Aucun modèle distant en V1. Aucun texte utilisateur dans les jeux de tests, les journaux ou les artefacts.
 
+## Validation avant L04c
+
+Appliquer le [modèle de PR](../.github/pull_request_template.md), les [contrôles qualité](TEST_STRATEGY.md#contrôles-qualité) et la [coordination des PR](TEST_STRATEGY.md#coordination-des-pr). La mesure initiale sur la base `f8beced` relève 48 diagnostics SwiftLint, dont 18 de complexité, et 838 écarts SwiftFormat avec les règles versionnées. Réduire cette dette dans les modules concernés, en isolant les gros reformatages. Les profils Swift et la comparaison de durée ne changent aucune logique du clavier.
+
 ## File de travail
 
 Pour chaque lot, consulter les [correctifs UX et critères de sortie L01–L08](Architecture/PLAN_IOS.md#correctifs-ux-par-lot) et les [maquettes obligatoires](Product/Maquettes/README.md). Les résultats historiques L02 et L03 restent acquis sur leur périmètre. Le suivi commence par la sécurité du brouillon et la frappe, puis par UX04 C et UX05 D avec le test du bandeau.
