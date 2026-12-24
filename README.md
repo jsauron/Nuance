@@ -94,4 +94,4 @@ Un [essai de classification locale](Docs/AI/L04_CLASSIFIER.md) compare quatre ap
 
 [Méthodes IA et développement avec Codex](Docs/INGENIERIE.md) · [Évaluations](Docs/AI/L04_DIAGNOSTIC.md) · [Installation](Docs/GUIDE.md#installation) · [Plan de développement](Docs/PROJECT_STATE.md)
 
-Conception et développement par **Jeanne Sauron**.
+<p align="center">Made with 🤍 by Jeanne Sauron</p>
