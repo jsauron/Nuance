@@ -51,6 +51,8 @@ flowchart TD
 
 **Pendant la frappe**, le moteur cherche des indices dans le texte. Une alerte du modèle doit s’appuyer sur un passage retrouvé dans le brouillon. Si tu modifies le texte entre-temps, la réponse devient obsolète.
 
+Si tu cites quelqu’un entre guillemets, les règles cherchent les indices dans tes propres mots. Pour les citations et certaines négations reconnues, Nuance s’abstient de reformuler l’ensemble. Sélectionne tes mots seuls pour les retravailler. L’attribution reste approximative sur du texte tronqué.
+
 **À la demande**, la relecture peut intégrer les extraits que tu as confirmés. Le moteur distingue les consignes du modèle, le brouillon et les échanges importés. Il s’appuie sur les mots disponibles et évite de prêter des intentions à ton interlocuteur.
 
 **Avant l’affichage**, des contrôles peuvent écarter une proposition qui change une négation, un chiffre, une question ou une émotion explicite. Ces vérifications ont leurs limites. Le clavier indique la source du conseil pour que tu puisses juger la proposition.
