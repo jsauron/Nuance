@@ -1,128 +1,108 @@
-# Nuance
+![Nuance — Trouve les mots qui te ressemblent.](Docs/Images/hero.png)
 
-**Emotionally Intelligent Keyboard**
+![iOS 26+](https://img.shields.io/badge/iOS-26%2B-101827) ![Swift](https://img.shields.io/badge/Swift-SwiftUI_%2B_UIKit-c44219) ![IA locale](https://img.shields.io/badge/IA-sur_l%27appareil-004ab0) ![TestFlight interne](https://img.shields.io/badge/TestFlight-interne-086452)
 
-*Less said. More felt.*
+# Nuance · Le clavier iPhone qui t’aide à relire avant d’envoyer
 
-Nuance est un clavier iPhone qui t’aide à relire tes messages à tête reposée. Une phrase écrite sous le coup de l’émotion, une excuse de trop, une limite difficile à poser ? Touche **Nuance** pour repérer le passage qui mérite ton attention et comprendre pourquoi. Le clavier peut te proposer une formulation plus claire, te suggérer d’attendre ou te conseiller de garder tes mots.
+Les messages qu’on regrette le plus sont parfois parfaitement écrits.
 
-Tu choisis les extraits de conversation qui éclairent ton brouillon. L’analyse se fait sur l’iPhone, sans compte ni historique enregistré par Nuance. Le clavier ne lit pas les échanges de ta messagerie et n’envoie rien à ta place.
+Tu veux dire que tu es fatiguée et tu te retrouves à justifier toute ta journée. Tu veux poser une limite et tu finis par t’excuser. **Nuance t’aide à repérer le moment où tes mots s’éloignent de ce que tu voulais dire.**
 
-## État du prototype
+Depuis le clavier, tu peux relire le passage concerné, comprendre ce qui mérite ton attention et choisir de le reformuler, d’attendre ou de garder tes mots. Ton message reste privé et tu décides de l’envoi.
 
-[UX15 · Parcours validés et plan d’intégration iOS](Docs/Product/UX15.md) décrit la cible. Le code source comprend le guide, les trois cartes et le bandeau adaptatif. Ces changements ne sont pas encore distribués dans le build 17.
+## Du brouillon au message
 
-Projet natif iOS 26+, hôte SwiftUI et deux claviers UIKit. Build 17 distribué en TestFlight interne. La révision P0 est décrite dans [le suivi produit](Docs/ROADMAP.md). Le Mac de préparation utilise les Command Line Tools. Xcode complet est nécessaire pour les essais iOS, localement ou via GitHub Actions.
+![Trois maquettes du clavier Nuance montrant la saisie, le repérage d’une répétition et une reformulation au choix.](Docs/Images/phones.png)
 
-## Vérifier l’IA dans la nouvelle version
+*Maquettes illustratives. Le dialogue est fictif et la suggestion a été rédigée pour cet exemple.*
 
-Dans le clavier, choisir Réglages → Tester l’IA du clavier. Le test demande au modèle une réponse fictive, sans utiliser le brouillon. Le test mesure une détection fictive de réassurance. « Signal reconnu », « Signal manqué » ou « Réponse écartée » et le temps du modèle sont affichés. Ce test n’envoie rien et ne mesure pas la latence des touches. Comparer au test de l’app dans Confidentialité en cas d’échec. Le statut de l’app ne suffit pas à confirmer le fonctionnement du clavier. Une réponse trop lente ou insuffisamment fidèle peut être écartée même après un test positif. La source affichée distingue aussi les variantes locales des variantes générées.
+> **Brouillon**<br>
+> J’ai peur de m’être mal exprimée. Je voulais juste vérifier, je voulais juste savoir si tu m’en veux…
 
-## Installation
+> **Suggestion**<br>
+> J’ai peur de m’être mal exprimée. Est-ce que tu m’en veux ?
 
-1. Installer Xcode avec le SDK iOS 26 ou ultérieur et terminer son premier lancement. Exécuter ./Scripts/build-ios.sh pour compiler sans signature. Pour ajouter XCTest, définir SIMULATOR_ID avec l’UUID d’un simulateur iOS 26 installé.
-2. Ouvrir Nuance.xcodeproj. Pour Nuance, NuanceKeyboard et NuanceQwerty, choisir la même équipe dans Signing & Capabilities. Les identifiants proposés sont fr.jeannesauron.nuance et les suffixes .keyboard et .qwerty. Adapter les identifiants si indisponibles. Le projet est déjà généré. Après modification des sources ajoutées ou des cibles dans project.yml, xcodegen generate recrée le projet et peut écraser les réglages locaux de signature.
-3. Brancher l’iPhone déverrouillé, accepter la confiance et activer le mode développeur si demandé. Choisir le schéma Nuance puis l’iPhone et lancer Run.
-4. Sur l’iPhone, ouvrir Réglages › Général › Clavier › Claviers › Ajouter un clavier › Nuance. Choisir AZERTY, QWERTY ou les deux selon les options proposées par iOS. Dans Notes, maintenir 🌐 et choisir Nuance. Vérifier le bouton Nuance, la bulle Contexte et l’icône clavier. Après une pause de frappe de 85 ms, une règle locale peut afficher une question et un repère coloré avec son libellé. Seul un appui lance l’analyse détaillée. Les règles ne comprennent pas toutes les formulations. Tester « Tu m’en veux ? » sans accès complet dans Notes, puis Messages et WhatsApp avec des exemples fictifs. Suivre Docs/TESTS.md.
+La répétition disparaît. La crainte reste, parce qu’elle fait partie de ce que tu veux dire.
 
-## Relecture et frappe
+Nuance s’intéresse aussi aux réponses impulsives, aux détails intimes que tu hésites à partager et aux demandes répétées de réassurance. Une limite claire ou une confidence sincère peuvent mériter de rester telles quelles.
 
-La relecture distingue un ressenti exprimé avec une incertitude de la simple correction de forme. Les règles ne condensent que certaines combinaisons complètes, sans ajouter de cause ni de demande. La ponctuation et les apostrophes seules ne comptent pas comme une reformulation IA. Les conseils restent à relire. Le calcul du signal local se fait hors de la boucle de saisie avec vérification du brouillon au retour. La latence en saisie rapide dans Messages et WhatsApp doit être mesurée sur iPhone. La carte indique la source, avec le temps de relecture accessible via VoiceOver, sans journal. Certaines variantes locales sont proposées immédiatement quand le contexte libre est vide. Sans sélection, la carte invite à sélectionner le texte. Le déplacement des poignées conserve la proposition si le texte visible complet reste identique. Un remplacement est confirmé seulement si le contenu renvoyé par la messagerie correspond au résultat attendu. Si iOS masque les bords, le clavier refuse le remplacement. Une copie locale de 60 secondes est proposée uniquement sur demande si le clavier dispose déjà de l’accès complet. Pas de seconde insertion automatique.
+## Une relecture privée, sur ton iPhone
 
-Pour mesurer séparément les règles locales et les appels Apple sur des cas fictifs sur Mac, compiler avec `swiftc -O Core/*.swift Scripts/Latency.swift -o /tmp/nuance-latency` puis lancer `/tmp/nuance-latency`. Le temps du moteur exclut les délais de frappe et le rendu.
+- **Tu choisis le contexte.** Le clavier voit seulement le texte que le champ de saisie rend accessible. Pour éclairer une relecture, tu peux préciser ton intention ou ajouter toi-même un extrait de conversation.
+- **Tu gardes la main.** Le remplacement exige une action explicite et une sélection vérifiable. Si le texte a changé ou si iOS masque les informations nécessaires, Nuance conserve le brouillon.
+- **Tes messages restent sur l’appareil.** La V1 fonctionne sans compte, sans télémétrie et sans serveur d’IA. Nuance ne conserve aucun historique de messages, ne lit jamais automatiquement le presse-papiers et efface le contexte à la fermeture du clavier.
 
-## Utilisation
+## Comment fonctionne l’IA
 
-Le clavier utilise des touches en relief dessinées avec UIKit et une carte en verre dépoli. Le bouton bleu Nuance lance la relecture. Quand des complétions tiennent dans le bandeau, ce bouton devient une étoile. Le bandeau conserve sa hauteur, y compris avec « À relire » en orange ou « Pause » en rouge. La relecture peut citer un passage vérifié dans le brouillon. Les réglages système de contraste et de transparence sont pris en compte. Le texte des cartes suit la taille système, avec une taille plafonnée pour le bandeau et des lettres fixes pour préserver la grille. En cas de signal, son halo pulse deux fois sauf si Réduire les animations est activé. Le clavier suit l’apparence iOS et utilise la hauteur fournie par le système. En AZERTY, l’apostrophe se trouve à droite du N. Sous 123, « ? » est au milieu de la troisième rangée, entre la virgule et le point d’exclamation. Les symboles sont sous 123 puis #+=. La touche 123 revient aux chiffres. Maintenir une lettre pour ses accents. Le bouton sourire ouvre une palette locale réduite. La disposition est personnalisée et le clavier système reste accessible via le globe.
+Le moteur combine des règles linguistiques en Swift et une intégration expérimentale d’**Apple Foundation Models**. Les règles permettent au clavier de fonctionner hors ligne, sans accès complet, même lorsque le modèle est indisponible.
 
-- Écrire puis sélectionner le passage avant de toucher Nuance. Sans sélection, iOS peut ne fournir qu’un fragment autour du curseur. Le clavier n’accède pas aux bulles des conversations. Au-delà de 2 000 caractères, sélectionner un extrait.
-- Après 85 ms de pause, le clavier affiche l’indice des règles locales. Après 550 ms, il tente une classification automatique avec Apple Foundation Models sur l’appareil (5 mots minimum, 24 à 2 000 caractères, hors sélection). Une alerte IA doit être étayée par un extrait retrouvé dans le texte. Dans le build 13, une décision sans alerte peut retirer l’indice initial. Le correctif suivant réserve l’IA automatique aux textes sans signal local ni limite reconnue, avec plusieurs propositions ou au moins dix mots. La source affichée distingue « IA Apple » et « Règles locales ». Un changement de texte, de champ, de sélection ou de vue invalide la réponse. L’analyse détaillée avec contexte et reformulation reste sur demande. La classification automatique n’utilise ni contexte importé ni presse-papiers. Disponibilité et latence dans l’extension à vérifier sur iPhone. Les règles locales sont indiquées en cas d’indisponibilité ou de résultat invalide. Elles utilisent quelques formulations prédéfinies et ne comprennent pas toutes les nuances. Relire toute suggestion.
-- Bulle Contexte → Relation et Intention, puis un seul texte facultatif. Écrire, coller du texte ou copier une capture puis toucher l’icône de collage de Capture. Vérifier le texte reconnu et retirer les informations privées inutiles avant analyse. Le collage dépend des autorisations iOS. Le clavier ne demande pas l’accès complet.
-- Appliquer ou revenir avec Clavier conserve la relation et l’intention pour la relecture du même brouillon pendant deux minutes. La bulle pleine indique le contexte actif. Annuler abandonne les modifications pour ce même brouillon. Pendant la saisie d’une note privée, la croix annule la saisie et Valider revient à l’aperçu. Un extrait libre reste à confirmer. Fermer le clavier efface le contexte.
-- Toucher directement la phrase bleue remplace uniquement une sélection inchangée et vérifiable. Après une relecture sans sélection, sélectionner exactement le texte relu dans un champ sans autre contenu pour activer la phrase. Si iOS ne permet pas la vérification, le brouillon reste intact. Dans Essai privé, le bouton modifie seulement le brouillon de l’app.
-- Aucun stockage de messages, journal de frappe, appel réseau applicatif ou lecture automatique du presse-papiers dans le code Nuance. Le presse-papiers système reste sous le contrôle d’iOS.
-
-## Essai réel du modèle sur Mac
-
-Avec un brouillon fictif, le service Apple a renvoyé une erreur dans l’environnement restreint, puis produit une réponse sur le Mac hors de cet environnement. Une proposition perdait la crainte exprimée. Une vérification ciblée sur l’exemple du brief permet de revenir aux règles locales. Elle ne garantit pas la fidélité de toutes les générations. Aucun essai de modèle sur iPhone à ce stade.
-
-## Compilation distante
-
-Dans GitHub Actions, sélectionner iOS puis Run workflow. Le Mac hébergé exécute les contrôles Swift, compile pour iPhone et vérifie que le binaire du clavier est intégré. L’archive non signée est disponible trois jours si la compilation réussit. L’installation sur iPhone exige une signature Apple. Ce workflow ne publie rien sur TestFlight.
-
-## Découvrir Nuance
-
-L’accueil propose trois exemples fictifs rédigés à l’avance. Balayer ou utiliser les flèches, toucher une proposition puis Annuler. « Activer le clavier » ouvre le guide. « Terminé » mémorise uniquement la fin du guide et affiche « Essayer Nuance ». Le guide reste accessible. Ce choix ne vérifie pas l’activation iOS.
-
-Le contexte est replié dans l’essai. Appliquer modifie le brouillon de l’app. Annuler restaure la version précédente tant que le texte reste inchangé. Le brouillon et cette copie temporaire sont effacés à la fermeture ou au passage en arrière-plan.
-
-Les deux extensions partagent le code UIKit. La variante QWERTY utilise la condition de compilation QWERTY et demande un profil App Store distinct pour fr.jeannesauron.nuance.qwerty (secret GitHub QWERTY_PROFILE). La présentation des deux choix dans Réglages et le clavier QWERTY restent à valider sur iOS.
-
-### Qualité des conseils en cours de validation
-
-Le moteur local croise certains indices, dont une hésitation après un détail intime, et distingue une invitation à parler d’une répétition dans les messages importés. L’IA locale doit proposer une action et justifier les alertes par un extrait du brouillon. Des contrôles rejettent certaines reformulations qui modifient une négation, une question, un chiffre ou une émotion explicite. Ces contrôles sont heuristiques et ne garantissent pas la fidélité du texte. Vérifier chaque proposition avant tout remplacement.
-
-Repères du clavier en cours de validation : bleu pour Nuance, violet pour Intimité, jaune pour Réserve, orange pour À clarifier, rouge pour Pause. Ces couleurs indiquent un sujet de relecture, sans note psychologique. Le bouton bleu Nuance reste disponible à tout moment. La touche ↵ demande un saut de ligne.
-
-### Gestes et aides à la frappe (à valider sur appareil)
-
-La reprise de frappe interrompt la répétition d’Effacer. Une touche suivante valide l’accent en cours et un ancien geste ne doit plus annuler le nouveau. Les [essais de frappe](Docs/TESTS.md) distinguent les actions simulées du délai sur iPhone.
-
-- Le clavier permet de modifier le bloc de contexte sans écrire dans le brouillon.
-- Maintenir une lettre compatible puis glisser vers une variante. Maintenir espace puis glisser horizontalement pour déplacer le curseur.
-- Le correcteur UIKit propose jusqu’à trois mots (détection français/anglais indépendante de la disposition, choix manuel dans ⚙). Sans sélection, seules les propositions qui complètent le préfixe par ajout sont affichées. Pour modifier ce qui est déjà écrit, sélectionner explicitement le mot puis toucher la correction. Aucun remplacement automatique des frappes. Les alertes ont priorité.
-- Un retour haptique léger est demandé à l’apparition de Pause, au maximum une fois toutes les huit secondes. Son fonctionnement dans une extension reste à confirmer.
-- Une version courte est proposée sur demande quand une formulation plus concise est identifiée. Vérifier le sens avant tout remplacement.
-
-### Contexte et reprise manuelle
-
-Dans la bulle, choisir éventuellement une relation et une intention. Mémoriser enregistre uniquement ces deux choix dans les préférences locales du composant actif. L’app, AZERTY et QWERTY sont séparés. Reprendre est manuel, sans identification de la conversation. Oublier retire les choix mémorisés. Effacer vide seulement la session. Un changement de fil peut ne pas être signalé par iOS, donc fermer le panneau avant de changer de fil.
-
-Le bloc libre accepte 2 000 caractères. Seule l’IA locale interprète ce texte. Les règles utilisent le brouillon et les choix de relation et d’intention. Dans Essai privé, choisir une capture dans Photos. Vision effectue la lecture localement, sans attribuer automatiquement les messages. Vérifier l’ordre et les noms avant utilisation. La copie facultative vers le clavier reste sur cet iPhone pendant deux minutes maximum. La capture originale reste dans Photos.
-
-### Réglages, sécurité et évaluation
-
-- Les options ⚙ de chaque clavier permettent de choisir la langue du correcteur, de couper les vibrations et les aperçus, de vérifier les autorisations et la disponibilité de l’IA, et d’oublier les choix du clavier. L’app a ses propres préférences. L’expiration facultative empêche la reprise après 24 heures et supprime la paire au prochain accès. Aucun texte de conversation dans les préférences.
-- Double appui sur Majuscule, maintien d’Effacer, espace double en fin de texte et ponctuation française sont à vérifier sur matériel. Le raccourci point ne vise que l’espace immédiatement ajouté par le clavier avec le même document et un contexte identique. Le proxy ne fournit pas de transaction atomique.
-- Une phrase courte sélectionnée peut recevoir une suggestion orthographique multiterme, uniquement sur validation. Le modèle local est limité à une génération à la fois par processus. La détection d’instructions suspectes et le filtrage des citations privées restent heuristiques.
-- La capture est lue localement, avec regroupement approximatif, filtrage des bords et masquage de certains numéros, liens et courriels. Vérifier les noms, les auteurs et les extraits restants. L’utilisateur choisit seul de copier les messages validés vers le presse-papiers système local.
-- Voir Docs/TESTS.md et Evaluation/Scenarios.txt pour la campagne de 200 conversations fictives. Les performances et le trafic réel sur iPhone restent à mesurer. Voir Evaluation/Resultats-13.md.
-
-## Mesures P0
-
-Une détection automatique Apple dispose de 1,5 s après son lancement. Toute réponse plus tardive est ignorée. La relecture détaillée revient aux règles locales après 6 s dans le clavier et l’app. Ces limites ne garantissent pas la vitesse du modèle. La comparaison du préchargement est réservée au banc d’essai Mac, sans utilisation en production.
-
-```sh
-swiftc -O -D DETECTION_BENCH Core/*.swift Scripts/DetectionLatency.swift -o /tmp/nuance-detection
-/tmp/nuance-detection
+```mermaid
+flowchart TD
+    A[Brouillon] --> B[Règles locales après une pause]
+    B --> C[Indice dans le clavier]
+    B -->|Si le texte est éligible| D[Classification locale par le modèle Apple]
+    D -->|Extrait vérifié| C
+    A --> E[Relecture sur demande]
+    F[Contexte facultatif] --> E
+    E --> G[Modèle Apple ou règles locales]
+    G --> H[Contrôles de fidélité]
+    H --> I[Conseil ou reformulation à examiner]
 ```
 
-## Atelier 03 · Cible produit
+**Pendant la frappe**, le moteur cherche des indices dans le texte. Une alerte du modèle doit s’appuyer sur un passage retrouvé dans le brouillon. Si tu modifies le texte entre-temps, la réponse devient obsolète.
 
-Le [registre des décisions](Docs/Product/VISION.md) relie les six ateliers. La [matrice contextuelle](Docs/Product/CONTEXT_MATRIX.md), les [règles de confidentialité](Docs/Security/CONTEXT_PRIVACY.md) et le [protocole d’évaluation](Docs/AI/CONTEXT_EVALUATION.md) décrivent la cible. Cette consolidation documentaire conserve le délai actuel de deux minutes du clavier. La session adaptative, la fenêtre étendue, les nouveaux contrôles de sécurité et les analyses contextuelles avancées restent à développer. Aucun service distant activé.
+**À la demande**, la relecture peut intégrer les extraits que tu as confirmés. Le moteur distingue les consignes du modèle, le brouillon et les échanges importés. Il s’appuie sur les mots disponibles et évite de prêter des intentions à ton interlocuteur.
 
-Contrôles documentaires depuis la racine avec `swift Scripts/CheckAtelier02.swift` et `swift Scripts/CheckAtelier03.swift`. Ils vérifient les spécifications et la couverture des exemples. La qualité des prédictions doit être testée séparément.
+**Avant l’affichage**, des contrôles peuvent écarter une proposition qui change une négation, un chiffre, une question ou une émotion explicite. Ces vérifications ont leurs limites. Le clavier indique la source du conseil pour que tu puisses juger la proposition.
 
-## Atelier 04 · Cible rédactionnelle
+## Architecture native iOS
 
-[Décisions R01–R12](Docs/Product/REWRITING.md) · [Matrice D01–D16](Docs/Product/REWRITE_MATRIX.md) · [Protocole](Docs/AI/REWRITE_EVALUATION.md). Une proposition fidèle si elle apporte une amélioration, silence si le texte convient, remplacement uniquement sur sélection explicite vérifiée. Le classement, l’anticipation conditionnelle et l’annulation temporaire restent à développer et à mesurer. Aucun changement de l’app ou du clavier dans cet atelier.
+L’application et les deux extensions partagent un moteur Swift. Cette séparation permet de tester la logique de relecture indépendamment de l’interface et de faire évoluer le modèle sans réécrire le clavier.
 
-Après les deux contrôles précédents, lancer `swift Scripts/CheckAtelier04.swift`. Le script vérifie les références, les exemples et le calcul illustratif, sans exécuter de modèle.
+| Technologie | Rôle dans Nuance |
+| --- | --- |
+| SwiftUI | Accueil, guide d’activation et espace d’essai privé |
+| UIKit et UITextDocumentProxy | Claviers AZERTY et QWERTY, gestes et accès limité au champ de saisie |
+| Swift Concurrency | Analyse en dehors de la boucle de frappe et annulation des traitements obsolètes |
+| Apple Foundation Models | Expérimentation de la classification et de la reformulation sur l’appareil |
+| Vision | Reconnaissance locale du texte d’une capture fournie volontairement |
+| XcodeGen, XCTest et XCUITest | Génération du projet, tests unitaires et parcours d’interface |
+| GitHub Actions et TestFlight | Validation des changements et distribution interne |
 
-## Atelier 05 · Architecture cible
+## Comment Nuance est développé
 
-[Décisions techniques](Docs/Architecture/SYSTEM_ARCHITECTURE.md) · [Mesures et critères](Docs/AI/MODEL_EVALUATION.md). La V1 reste locale. La bibliothèque, le classificateur spécialisé et les budgets proposés restent à évaluer. Aucun changement du clavier installé. Exécuter `swift Scripts/CheckAtelier05.swift` depuis la racine pour contrôler les références et les permissions des deux extensions.
+Le travail commence par une décision produit concrète. Par exemple, comment raccourcir un message sans effacer la peur que la personne voulait exprimer ?
 
-## Atelier 06 · Performance et réactivité
+1. **Définir le comportement attendu.** Les ateliers produit décrivent les situations à détecter, les contre-exemples et les cas où le clavier devrait s’abstenir.
+2. **Préparer l’évaluation.** Chaque lot précise les risques, le résultat attendu et les tests qui permettront de repérer une régression. Les exemples sont fictifs.
+3. **Développer avec Codex.** L’IA assiste l’exploration des solutions, l’écriture du code Swift, la refactorisation et la préparation des tests. Les arbitrages produit et les critères d’acceptation restent humains.
+4. **Vérifier chaque changement.** Une branche et une demande de fusion regroupent un lot cohérent. GitHub Actions exécute les contrôles hors ligne puis sélectionne les tests iOS selon les fichiers modifiés au passage en revue.
+5. **Valider sur iPhone.** La recette sur appareil complète les tests de simulateur pour évaluer la fluidité de frappe, le changement de clavier et le comportement dans les messageries.
 
-[Architecture P01–P12](Docs/Performance/PERFORMANCE_ARCHITECTURE.md) · [Nuance Lab et résultats exploratoires](Docs/Performance/NUANCE_LAB.md). Lancer `Scripts/atelier06.sh` pour les contrôles hors ligne, la simulation des pauses et le classificateur expérimental. Les budgets restent à vérifier sur iPhone. Ces outils ne modifient ni la frappe ni la relecture dans le clavier livré.
+## Nuance Lab · Comment mesurer la qualité d’un conseil ?
 
-[Plan de développement iOS et conditions de validation par PR](Docs/Architecture/PLAN_IOS.md)
+Le moteur doit repérer les formulations à relire tout en laissant tranquilles les messages qui expriment clairement une intention. Nuance Lab mesure ces deux capacités séparément.
 
-## Développer par lots
+Un premier test illustre l’intérêt de cette méthode. Les règles locales passaient les **200 cas de référence**, mais elles ont manqué les **16 alertes attendues** sur de nouvelles formulations indirectes. Ce résultat concerne une version précise du détecteur local, sans modèle Apple. Il oriente le travail sur la généralisation à des formulations inédites.
 
-[État et dépendances](Docs/PROJECT_STATE.md) · [Tests et critères de fusion](Docs/TEST_STRATEGY.md)
+[Consulter le protocole et les résultats détaillés](Docs/AI/CONTRASTS_V1.md)
 
-Lancer `Scripts/validate.sh quick` pendant le développement, `Scripts/validate.sh rules` pour un échantillon de 30 cas et `Scripts/validate.sh full` pour la campagne hors ligne complète. Garder la PR en brouillon jusqu’à la fin du lot pour regrouper les tests iOS.
+Les autres évaluations portent sur la fidélité du sens, l’influence du contexte, les fausses alertes et le délai de réponse. La vitesse du moteur est mesurée séparément de la latence ressentie pendant la frappe.
 
-Les contrats de brouillon, de contexte et de conseil se compilent séparément du moteur. Voir [la carte du code Swift](Docs/Architecture/SYSTEM_ARCHITECTURE.md).
+## État du projet
+
+**Prototype iOS 26+ en développement · TestFlight interne**
+
+La disponibilité de Foundation Models dans les extensions, la qualité des suggestions sur des messages inédits et la fluidité dans Messages et WhatsApp restent à confirmer sur iPhone. Les maquettes illustrent l’expérience visée. La version distribuée peut différer du code du dépôt.
+
+### Pour aller plus loin
+
+- [Installation, utilisation et essais techniques](Docs/GUIDE.md)
+- [Vision produit](Docs/Product/VISION.md) · [Feuille de route](Docs/ROADMAP.md)
+- [Architecture du système](Docs/Architecture/SYSTEM_ARCHITECTURE.md) · [Confidentialité du contexte](Docs/Security/CONTEXT_PRIVACY.md)
+- [Évaluation des modèles](Docs/AI/MODEL_EVALUATION.md) · [Nuance Lab](Docs/Performance/NUANCE_LAB.md)
+- [Stratégie de tests](Docs/TEST_STRATEGY.md) · [État du développement](Docs/PROJECT_STATE.md)
+
+---
+
+Conception et développement par **Jeanne Sauron**.
