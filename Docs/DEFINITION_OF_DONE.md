@@ -1,8 +1,10 @@
 # Definition of Done · Nuance
 
-Utiliser cette liste dans la PR. Cocher uniquement ce qui est prouvé. Indiquer « sans objet » avec le motif ou « bloqué » avec la preuve manquante. Un contrôle requis encore inconnu empêche de déclarer l’étape acquise.
+Utiliser cette liste pour renseigner le [modèle de PR](../.github/pull_request_template.md). Cocher uniquement ce qui est prouvé. Indiquer « sans objet » avec le motif ou « bloqué » avec la preuve manquante. Un contrôle requis encore inconnu empêche de déclarer l’étape acquise.
 
 ## 1. Lot prêt pour revue
+
+- [ ] Appliquer les [contrôles qualité](TEST_STRATEGY.md#contrôles-qualité). Joindre le bilan de la revue indépendante et de ses corrections sur la révision finale. Distinguer technique, utilité produit, qualité IA et limites des preuves.
 
 - [ ] Identifier le [lot](Architecture/PLAN_IOS.md), la révision, le comportement attendu et un cas où Nuance doit s’abstenir si pertinent. Comparer le résultat au critère fixé avant le changement.
 - [ ] Relire le diff complet, créations et suppressions comprises. Justifier les [fichiers protégés](../AGENTS.md#fichiers-protégés) touchés. Exclure secrets, données réelles et modifications étrangères.
@@ -13,6 +15,8 @@ Utiliser cette liste dans la PR. Cocher uniquement ce qui est prouvé. Indiquer 
 - [ ] Mettre à jour les documents concernés et le [point de reprise](PROJECT_STATE.md) si les preuves ou blocages évoluent. Distinguer objectif produit, résultat observé et essai restant.
 
 ## 2. PR fusionnable
+
+- [ ] Vérifier [la file](TEST_STRATEGY.md#coordination-des-pr) avant la mise en revue puis avant fusion. Confirmer le succès des jobs qualité et hors ligne ainsi que des suites iOS sélectionnées.
 
 - [ ] Confirmer la base main à jour, la PR sortie du brouillon, le SHA courant et les suites attendues sur le diff complet. Vérifier le dernier contrôle Nuance validation réussi sur cette révision prête. Justifier les suites ignorées.
 - [ ] Résoudre les blocages de revue. Refaire ces vérifications après toute nouvelle révision. Une fusion autorisée porte sur le SHA vérifié.

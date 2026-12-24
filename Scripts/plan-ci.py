@@ -1,5 +1,6 @@
 """Select iOS suites for the complete merge diff. Unknown paths fail closed."""
 import argparse
+import re
 import subprocess
 import unittest
 
@@ -7,8 +8,11 @@ import unittest
 def suites(paths):
     result = set()
     for path in paths:
+        # Narrow allowlist of non-executable Codex reference files only.
+        if re.fullmatch(r"\.agents/skills/[a-z0-9-]+/(SKILL\.md|agents/openai\.yaml)", path):
+            continue
         if path.startswith(("Docs/", "Evaluation/")) or path in (
-            "README.md", "AGENTS.md", ".gitignore"
+            "README.md", "AGENTS.md", ".gitignore", ".github/pull_request_template.md"
         ):
             continue
         if path.startswith("Tests/"):
@@ -36,6 +40,14 @@ class RoutingTests(unittest.TestCase):
 
     def test_docs(self):
         self.assertFalse(suites(["README.md", "Docs/Product/VISION.md"]))
+
+    def test_reference_only(self):
+        docs = [".agents/skills/nuance-cto/SKILL.md", ".agents/skills/nuance-cto/agents/openai.yaml",
+                ".github/pull_request_template.md", "Docs/DEFINITION_OF_DONE.md"]
+        self.assertFalse(suites(docs))
+        for path in [".agents/skills/tool/run.sh", ".agents/skills/tool/agents/other.yaml",
+                     ".agents/skills/tool/Future.swift", ".github/workflows/atelier06.yml", "Core/Advice.swift"]:
+            self.assertEqual(suites(docs + [path]), {"build", "host", "keyboard"})
 
     def test_host(self):
         self.assertEqual(suites(["App/NuanceHome.swift"]), {"host", "build"})

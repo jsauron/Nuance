@@ -54,10 +54,12 @@ sha=$(python3 -B Scripts/quality/queue.py merge "$numero") &&
 
 | Diff complet | Hors ligne | App et tests unitaires | Compilation iPhone | Clavier avec Réglages |
 |---|---|---|---|---|
-| Docs, README, AGENTS, Evaluation | Oui | — | — | — |
+| Docs, README, AGENTS, Evaluation, modèle de PR et fiches de compétences | Oui | — | — | — |
 | Tests unitaires seuls | Oui | Oui | — | — |
 | Accueil et ressources App | Oui | Oui | Oui | — |
 | Éditeur d’essai, Info.plist, Core, extensions, tests UI, CI ou chemin inconnu | Oui | Oui | Oui | Oui |
+
+Seuls `SKILL.md` et `agents/openai.yaml` dans un dossier de compétence nommé sous `.agents/skills/` sont reconnus comme fiches. Tout autre fichier dans cet espace, notamment un script, déclenche les trois suites iOS. Les contrôles qualité et hors ligne restent obligatoires.
 
 Les besoins se cumulent. Le calcul compare la base et le résultat de fusion Git, suppressions comprises. Vérifier localement le diff déjà commité avec `python3 Scripts/plan-ci.py --base origin/main` sur une branche à jour. Le lancement manuel de Nuance validation active toutes les suites. Les workflows individuels restent accessibles pour isoler un incident.
 
