@@ -10,21 +10,21 @@ Tu veux dire que tu es fatiguée et tu te retrouves à justifier toute ta journ�
 
 Depuis le clavier, tu peux relire le passage concerné, comprendre ce qui mérite ton attention et choisir de le reformuler, d’attendre ou de garder tes mots. Ton message reste privé et tu décides de l’envoi.
 
-## Du brouillon au message
+## Nuance en images
 
-![Trois maquettes du clavier Nuance montrant la saisie, le repérage d’une répétition et une reformulation au choix.](Docs/Images/phones.png)
+<p align="center">
+  <a href="Docs/Images/accueil.png"><img src="Docs/Images/accueil.png" width="32%" alt="Accueil de Nuance avec la carte Pro et le bouton Activer le clavier"></a>
+  <a href="Docs/Images/signal.png"><img src="Docs/Images/signal.png" width="32%" alt="Essai privé avec le clavier AZERTY de Nuance et un brouillon fictif"></a>
+  <a href="Docs/Images/conseil.png"><img src="Docs/Images/conseil.png" width="32%" alt="Carte de relecture ouverte dans le clavier Nuance"></a>
+</p>
 
-*Maquettes illustratives. Le dialogue est fictif et la suggestion a été rédigée pour cet exemple.*
+*Captures du simulateur iOS 26 avec des exemples fictifs. Clique sur une image pour l’agrandir.*
 
-> **Brouillon**<br>
-> J’ai peur de m’être mal exprimée. Je voulais juste vérifier, je voulais juste savoir si tu m’en veux…
+**Sur l’accueil**, tu peux tester trois exemples préécrits. Dans la carte « Pro », touche « Tu as eu le temps de regarder mon dossier ? » pour essayer la relance plus directe, puis « Annuler » pour retrouver le texte initial.
 
-> **Suggestion**<br>
-> J’ai peur de m’être mal exprimée. Est-ce que tu m’en veux ?
+**Dans l’essai privé**, le clavier relit « Tu m’en veux ? Promis ? ». Le bandeau orange « À relire » invite à préciser ce que tu attends de la réponse.
 
-La répétition disparaît. La crainte reste, parce qu’elle fait partie de ce que tu veux dire.
-
-Nuance s’intéresse aussi aux réponses impulsives, aux détails intimes que tu hésites à partager et aux demandes répétées de réassurance. Une limite claire ou une confidence sincère peuvent mériter de rester telles quelles.
+**Dans la carte de relecture**, le clavier propose « Est-ce que tu m’en veux pour quelque chose ? » si tu souhaites comprendre la raison. La mention « Règles locales · sans IA » indique la source de ce conseil. Tu peux sélectionner le passage à remplacer ou toucher « Garder mes mots ».
 
 ## Une relecture privée, sur ton iPhone
 
@@ -93,7 +93,7 @@ Les autres évaluations portent sur la fidélité du sens, l’influence du cont
 
 **Prototype iOS 26+ en développement · TestFlight interne**
 
-La disponibilité de Foundation Models dans les extensions, la qualité des suggestions sur des messages inédits et la fluidité dans Messages et WhatsApp restent à confirmer sur iPhone. Les maquettes illustrent l’expérience visée. La version distribuée peut différer du code du dépôt.
+La disponibilité de Foundation Models dans les extensions, la qualité des suggestions sur des messages inédits et la fluidité dans Messages et WhatsApp restent à confirmer sur iPhone. Les captures montrent le code du dépôt sur simulateur. La version distribuée sur TestFlight peut différer.
 
 ### Pour aller plus loin
 
