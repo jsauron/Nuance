@@ -38,3 +38,7 @@ Pour une étude distante ultérieure, exiger au moins 15 points d’écart entre
 ## Outillage
 
 Étendre [les mesures existantes](../../Scripts/DetectionLatency.swift) et [le banc de test](../../Evaluation/Benchmark.swift). Prévoir compilation et validation des fiches, simulation du remplacement, profilage mémoire, audit de confidentialité et rapport de régression hors des cibles livrées. Le contrôle documentaire ne mesure aucune qualité de modèle.
+
+## Généralisation de la détection
+
+[Contrastes V1](CONTRASTS_V1.md) sépare la régression historique, les brouillons autonomes nouveaux et les situations dont le contexte change le sens.
