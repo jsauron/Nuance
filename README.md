@@ -1,14 +1,23 @@
 ![Nuance — L’intelligence émotionnelle au bout des doigts](Docs/Images/hero.png)
 
-![iOS 26+](https://img.shields.io/badge/iOS-26%2B-101827) ![Swift](https://img.shields.io/badge/Swift-SwiftUI_%2B_UIKit-c44219) ![IA locale](https://img.shields.io/badge/IA-sur_l%27appareil-004ab0) ![TestFlight interne](https://img.shields.io/badge/TestFlight-interne-086452)
+# Nuance
+### L’intelligence émotionnelle au cœur de la communication numérique.
 
-# Nuance · Ce que tes mots révèlent de toi
+`iOS 26+` `Swift` `On-Device AI` `Natural Language Processing` `Privacy by Design`
 
-Un message peut révéler ton enthousiasme, tes attentes ou l’importance que tu accordes à quelqu’un. Que veux-tu dire aujourd’hui, et que préfères-tu laisser découvrir avec le temps ?
+**Et si l’intelligence artificielle pouvait nous aider à mieux maîtriser ce que nous communiquons de nous-mêmes ?**
 
-Nuance est un **clavier natif pour iPhone** qui associe règles linguistiques et IA embarquée. Il repère certaines formulations à relire et t’aide à exprimer une envie, à poser une limite ou à préserver un détail personnel. Tu peux garder tes mots, reformuler ou attendre. Une confidence choisie peut mériter une phrase de plus.
+Chaque message révèle une part de nous.
+
+Nos émotions, nos pensées, nos attentes, notre disponibilité et parfois même ce que nous aurions préféré laisser découvrir avec le temps.
+
+Nuance est un clavier intelligent natif pour iPhone qui introduit une dimension émotionnelle et contextuelle dans l’assistance à la rédaction.
+
+Grâce à une architecture d’IA hybride embarquée, Nuance analyse les formulations en cours de rédaction, identifie certains signaux linguistiques et accompagne l’utilisateur dans le choix de ce qu’il souhaite exprimer, préserver ou laisser deviner.
 
 **Cultiver sa réserve. Préserver son intimité. Affirmer sa personnalité. Conserver son aura.**
+
+Avec justesse, spontanéité et authenticité.
 
 <p align="center">
   <img src="Docs/Images/nuance-amitie.gif" width="340" alt="Maquette animée. Une amie propose une soirée. Nuance aide à décliner sans se justifier et laisse la possibilité d’annuler le remplacement.">
@@ -16,11 +25,29 @@ Nuance est un **clavier natif pour iPhone** qui associe règles linguistiques et
 
 *Maquette animée de l’atelier UX07 adaptée à un échange fictif. La suggestion est préécrite.* [Voir l’application sur simulateur iOS 26](Docs/GUIDE.md#captures-du-simulateur).
 
-**Tout se passe sur l’iPhone.** Le clavier fonctionne hors ligne, sans compte ni historique de messages. Il ne lit pas ta conversation. Tu choisis les extraits à partager et tu gardes la main sur l’envoi.
+## Une intelligence qui s’adapte à l’intention
 
-## Ingénierie IA · Du brouillon à la décision
+| Dimension | Ce que Nuance aide à faire |
+| --- | --- |
+| **Intelligence émotionnelle** | Prendre du recul sur les formulations impulsives et les émotions exprimées dans l’instant. |
+| **Réserve & aura** | Préserver une part de mystère et se dévoiler à son rythme. |
+| **Intelligence contextuelle** | Tenir compte de la relation, des échanges volontairement partagés et de l’intention. |
+| **Reformulation personnalisée** | Trouver les mots justes en préservant sa voix, ses émotions et ses limites. |
+| **Confidentialité native** | Bénéficier d’un traitement local, sans historique de conversations ni transmission à un serveur d’IA. |
 
-Le moteur Swift sépare deux tâches. Pendant la frappe, il décide si un passage mérite ton attention. À ta demande, il examine le contexte que tu as confirmé et peut proposer une reformulation.
+## Une IA conçue pour comprendre quand intervenir
+
+Nuance explore une question d’intelligence artificielle appliquée. **Comment concevoir un système capable d’améliorer une communication humaine tout en respectant sa singularité ?**
+
+Le projet associe traitement automatique du langage naturel, inférence locale, génération sous contraintes et évaluation de la fidélité sémantique dans l’environnement contraint d’une extension clavier iOS.
+
+Trois principes structurent son architecture.
+
+- **Context-aware** — une même formulation peut être appropriée ou excessive selon l’intention et le contexte.
+- **Privacy-first** — le clavier ne lit pas les conversations. Seuls les extraits choisis par l’utilisateur peuvent compléter le brouillon.
+- **Human-in-the-loop** — l’utilisateur garde ses mots ou valide le remplacement d’une sélection. Nuance n’envoie aucun message.
+
+### Du brouillon à la décision
 
 ```mermaid
 flowchart TD
