@@ -33,7 +33,7 @@ final class KeyboardViewController: UIInputViewController {
     private var fallbackTask: Task<Void, Never>?
     private var modelDeadline: Task<Void, Never>?
     private var cueTask: Task<Void, Never>?
-    private let status = UILabel()
+    private let status = StatusLabel()
     private let detail = UILabel()
     private let proposal = UIButton(type: .custom)
     private let phrase = UILabel()
@@ -41,7 +41,9 @@ final class KeyboardViewController: UIInputViewController {
     private let selectionHint = UILabel()
     private let scroll = UIScrollView()
     private let surface = CAGradientLayer()
-    private lazy var barHeight = bar.heightAnchor.constraint(equalToConstant: 38)
+    private let header = UIStackView()
+    private lazy var headerHeight = header.heightAnchor.constraint(equalToConstant: 56)
+    private lazy var compactReview = review.widthAnchor.constraint(equalToConstant: 44)
     private lazy var statusHeight = status.heightAnchor.constraint(equalToConstant: 20)
     private weak var switchKey: GlassKey?
     private var switchWidth: NSLayoutConstraint?
@@ -58,7 +60,10 @@ final class KeyboardViewController: UIInputViewController {
         surface.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         view.layer.insertSublayer(surface, at: 0)
         refreshPalette()
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: KeyboardViewController, _: UITraitCollection) in
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshPalette),
+            name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self,
+                                 UITraitPreferredContentSizeCategory.self]) { (controller: KeyboardViewController, _: UITraitCollection) in
             controller.refreshPalette()
         }
         root.axis = .vertical; root.spacing = 5
@@ -76,14 +81,20 @@ final class KeyboardViewController: UIInputViewController {
         bar.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6)
         bar.axis = .horizontal; bar.spacing = 5; bar.distribution = .fill
         bar.addArrangedSubview(review)
-        let history = button("Contexte", symbol: "text.bubble") { [weak self] in self?.showContext() }
+        suggestions.accessibilityIdentifier = "NuanceSuggestions"
+        suggestions.spacing = 4
+        suggestions.distribution = .fillEqually
+        suggestions.isHidden = true
+        bar.addArrangedSubview(suggestions)
+        let history = button("Contexte", symbol: "ellipsis.bubble") { [weak self] in self?.showContext() }
         history.accessibilityHint = "Ajouter des messages ou préciser ton intention"
         contextButton = history
         let typing = button("Clavier", symbol: "keyboard") { [weak self] in
             guard let self else { return }
-            if self.editingContext { self.finishContextEdit(save: true) }
+            if self.editingContext { self.finishContextEdit(save: false); return }
             self.returnToTyping()
         }
+        typingButton = typing
         let settings = button("Réglages", symbol: "gearshape") {}
         settingsButton = settings
         settings.menu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] completion in
@@ -98,27 +109,21 @@ final class KeyboardViewController: UIInputViewController {
             control.widthAnchor.constraint(equalToConstant: 46).isActive = true
         }
         review.setTitle("✦  Nuance", for: .normal)
-        barHeight.isActive = true
-        root.addArrangedSubview(bar)
-        status.font = .systemFont(ofSize: 13, weight: .medium)
+        // One fixed envelope. Suggestions share the toolbar with the star.
+        // A caption, when present, cannot move or compress the key grid.
+        header.axis = .vertical
+        header.addArrangedSubview(bar)
+        header.addArrangedSubview(status)
+        headerHeight.isActive = true
+        root.addArrangedSubview(header)
+        status.accessibilityIdentifier = "NuanceStatus"
+        review.accessibilityHint = "Relire le passage sélectionné ou le texte visible"
         status.textAlignment = .center
         status.adjustsFontSizeToFitWidth = true
         status.minimumScaleFactor = 0.75
+        statusHeight.priority = .init(999)
         statusHeight.isActive = true
-        let strip = UIView()
-        root.addArrangedSubview(strip)
-        suggestions.distribution = .fillEqually
-        suggestions.isHidden = true
-        for child: UIView in [status, suggestions] {
-            child.translatesAutoresizingMaskIntoConstraints = false
-            strip.addSubview(child)
-            NSLayoutConstraint.activate([
-                child.leadingAnchor.constraint(equalTo: strip.leadingAnchor),
-                child.trailingAnchor.constraint(equalTo: strip.trailingAnchor),
-                child.topAnchor.constraint(equalTo: strip.topAnchor),
-                child.bottomAnchor.constraint(equalTo: strip.bottomAnchor)
-            ])
-        }
+        status.isHidden = true
         panel.clipsToBounds = true
         panel.layer.cornerRadius = 18
         panel.layer.cornerCurve = .continuous
@@ -137,6 +142,8 @@ final class KeyboardViewController: UIInputViewController {
         applyHeight.priority = UILayoutPriority(999)
         applyHeight.isActive = true
         detail.numberOfLines = 0; detail.font = .preferredFont(forTextStyle: .footnote)
+        detail.adjustsFontForContentSizeCategory = true
+        selectionHint.adjustsFontForContentSizeCategory = true
         proposal.accessibilityIdentifier = "NuanceProposal"
         proposal.isHidden = true
         proposal.backgroundColor = GlassKey.accentText.withAlphaComponent(0.11)
@@ -205,16 +212,20 @@ final class KeyboardViewController: UIInputViewController {
         keys.axis = .vertical; keys.spacing = 6; keys.distribution = .fillEqually
         reading.isHidden = true
         apply.isHidden = true
-        status.text = "Nuance"
         buildKeys()
     }
 
-    private func refreshPalette() {
+    @objc private func refreshPalette() {
         let dark = traitCollection.userInterfaceStyle == .dark
-        let values: [CGFloat] = dark ? [0.22, 0.075, 0.12, 0.055] : [0.94, 0.89, 0.87, 0.84]
+        let solid = UIAccessibility.isReduceTransparencyEnabled || traitCollection.accessibilityContrast == .high
+        let values: [CGFloat] = dark ? [0.18, 0.12, 0.10, 0.08] : [0.93, 0.89, 0.86, 0.83]
+        panel.contentView.backgroundColor = solid ? .secondarySystemBackground : .clear
+        status.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+            for: .systemFont(ofSize: 13, weight: .medium), maximumPointSize: 17, compatibleWith: traitCollection)
+        view.setNeedsLayout()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        surface.colors = values.map { UIColor(white: $0, alpha: 0.96).cgColor }
+        surface.colors = values.map { UIColor(red: $0, green: $0 + 0.025, blue: $0 + 0.065, alpha: solid ? 1 : 0.96).cgColor }
         panel.layer.borderColor = UIColor(white: dark ? 1 : 0, alpha: dark ? 0.23 : 0.12).cgColor
         CATransaction.commit()
     }
@@ -224,9 +235,9 @@ final class KeyboardViewController: UIInputViewController {
         let area = view.safeAreaLayoutGuide.layoutFrame
         let compact = area.height < 215
         let tight = compact || area.width < 360
-        let target: CGFloat = compact ? 28 : (area.height < 250 ? 32 : 34)
-        if barHeight.constant != target { barHeight.constant = target }
-        let caption: CGFloat = compact ? 18 : 21
+        let target: CGFloat = compact ? 46 : (area.height < 250 ? 52 : 56)
+        if headerHeight.constant != target { headerHeight.constant = target }
+        let caption: CGFloat = compact ? 17 : 20
         if statusHeight.constant != caption { statusHeight.constant = caption }
         let gap: CGFloat = compact ? 2 : 4
         if root.spacing != gap { root.spacing = gap }
@@ -266,6 +277,13 @@ final class KeyboardViewController: UIInputViewController {
         surface.cornerRadius = 16
         CATransaction.commit()
     }
+    // Supply the complete grid during the host's first sizing pass on re-entry.
+    // Defer all proxy reads until the extension is attached.
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if keys.arrangedSubviews.isEmpty { buildKeys() }
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         showLetterPreview = !UserDefaults.standard.bool(forKey: "hideLetters")
@@ -354,7 +372,6 @@ final class KeyboardViewController: UIInputViewController {
         symbolPage = 0
         keys.arrangedSubviews.forEach { $0.removeFromSuperview() }
         resetGesture()
-        lastIndicator = .neutral
         super.viewWillDisappear(animated)
         invalidate(); clearContext(); documentID = nil; detail.text = nil
         importing = false
@@ -383,7 +400,19 @@ final class KeyboardViewController: UIInputViewController {
         insertionCheck?.cancel()
         insertionCheck = nil
         reviewStart = nil
-        if resetCard { status.accessibilityValue = nil }
+        if resetCard || lastIndicator != .neutral {
+            review.markForReview(.neutral)
+            review.setTitle("✦  Nuance", for: .normal)
+            review.accessibilityLabel = "Nuance"
+            review.accessibilityHint = "Relire le passage sélectionné ou le texte visible"
+            review.accessibilityValue = nil
+            lastIndicator = .neutral
+        }
+        if resetCard {
+            status.accessibilityValue = nil
+            status.accessibilityIdentifier = "NuanceStatus"
+        }
+        if status.text != nil { status.text = nil }
         showingResult = false
         reviewSnapshot = nil
         fallbackTask?.cancel()
@@ -432,7 +461,7 @@ final class KeyboardViewController: UIInputViewController {
         let sample = current.draft
         let (indicator, hint) = result
         displayCue(hint, indicator: indicator, source: "Règles locales", sample: sample)
-        if staged && hint == nil {
+        if staged && hint == nil && sample.count <= 2000 {
             status.text = details.label.isEmpty ? "Contexte actif" : details.label
             status.textColor = GlassKey.accentText
         }
@@ -449,8 +478,8 @@ final class KeyboardViewController: UIInputViewController {
             }
         }
     }
-    private func displayCue(_ hint: String?, indicator: ReadingCue, source: String, sample: String) {
-        if hint != nil { hideWords() }
+    func displayCue(_ hint: String?, indicator: ReadingCue, source: String, sample: String) {
+        if hint != nil || sample.count > 2000 { hideWords() }
         let now = ProcessInfo.processInfo.systemUptime
         if vibrations && indicator == .pause && lastIndicator != .pause && now - lastImpact >= 8 && view.window != nil {
             UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.45)
@@ -458,18 +487,17 @@ final class KeyboardViewController: UIInputViewController {
         }
         lastIndicator = indicator
         review.markForReview(indicator)
-        review.setTitle(hint == nil ? "✦  Nuance" : "✦  " + indicator.rawValue + "  ›", for: .normal)
-        review.accessibilityValue = hint.map { indicator.rawValue + ". " + $0 }
+        review.setTitle(hint == nil ? "✦  Nuance" : indicator.bannerTitle + "  ›", for: .normal)
+        review.accessibilityLabel = "Nuance"
+        review.accessibilityValue = hint.map { indicator.bannerTitle + ". " + $0 + " " + source }
         status.textColor = indicator.ink
         if let hint {
-            status.text = "● " + source + " · " + hint
+            status.text = hint + " · " + source
         } else if sample.count > 2000 {
             status.text = "Sélectionne un extrait plus court"
         } else {
-            status.text = sample.isEmpty ? "Écris ton message" : source
-
+            status.text = nil
         }
-
     }
     private func button(_ title: String, _ style: GlassKey.Style = .pill, symbol: String? = nil,
                         action: @escaping () -> Void) -> GlassKey {
@@ -490,8 +518,30 @@ final class KeyboardViewController: UIInputViewController {
         guard !suggestions.isHidden || !suggestions.arrangedSubviews.isEmpty else { return }
         suggestions.arrangedSubviews.forEach { $0.removeFromSuperview() }
         suggestions.isHidden = true
-        status.isHidden = false
+        compactReview.isActive = false
+        review.setTitle("✦  Nuance", for: .normal)
     }
+
+    // Never offer a partially visible spelling change as a one-tap edit.
+    func displaySuggestions(_ controls: [UIButton]) {
+        hideWords()
+        guard lastIndicator == .neutral, reading.isHidden, !editingContext else { return }
+        let toolsWidth = bar.arrangedSubviews.suffix(3).reduce(CGFloat(0)) { $0 + $1.bounds.width }
+        let available = bar.layoutMarginsGuide.layoutFrame.width - compactReview.constant - toolsWidth - 4 * bar.spacing
+        var widest: CGFloat = 0
+        for control in controls.prefix(3) {
+            let width = max(widest, control.intrinsicContentSize.width + 8, 44)
+            let count = CGFloat(suggestions.arrangedSubviews.count)
+            guard width * (count + 1) + count * suggestions.spacing <= available else { continue }
+            widest = width
+            suggestions.addArrangedSubview(control)
+        }
+        guard !suggestions.arrangedSubviews.isEmpty else { return }
+        review.setTitle("✦", for: .normal)
+        suggestions.isHidden = false
+        compactReview.isActive = true
+    }
+
     private func correctedPhrase(_ text: String) -> String? {
         guard text.count <= 52, !text.contains(where: \.isNewline),
               text.allSatisfy({ $0.isLetter || $0 == " " }) else { return nil }
@@ -516,14 +566,14 @@ final class KeyboardViewController: UIInputViewController {
             guard let corrected = correctedPhrase(selected) else { return }
             let control = UIButton(type: .system)
             control.setTitle("Corriger · " + corrected, for: .normal)
+            control.titleLabel?.lineBreakMode = .byTruncatingTail
+            control.tintColor = GlassKey.accentText
             control.addAction(UIAction { [weak self] _ in
                 guard let self, self.attached, self.reading.isHidden, !self.editingContext,
                       original.canReplace(self.snapshot, with: corrected) else { return }
                 self.edit(corrected)
             }, for: .touchUpInside)
-            suggestions.addArrangedSubview(control)
-            status.isHidden = true
-            suggestions.isHidden = false
+            displaySuggestions([control])
             return
         }
         if original.hasSelection {
@@ -548,6 +598,7 @@ final class KeyboardViewController: UIInputViewController {
             choices += checker.completions(forPartialWordRange: range, in: word, language: language) ?? []
         }
         var seen = Set<String>()
+        var controls = [UIButton]()
         for candidate in choices where candidate != word && candidate.count <= 30 {
             guard seen.insert(candidate).inserted, candidate.allSatisfy({ $0.isLetter }) else { continue }
             let suffix = Typing.completionSuffix(for: word, candidate: candidate)
@@ -555,7 +606,11 @@ final class KeyboardViewController: UIInputViewController {
             let control = UIButton(type: .system)
             control.setTitle(candidate, for: .normal)
             control.titleLabel?.adjustsFontSizeToFitWidth = true
-            control.titleLabel?.font = .systemFont(ofSize: 15, weight: .medium)
+            control.titleLabel?.font = UIFontMetrics(forTextStyle: .body).scaledFont(
+                for: .systemFont(ofSize: 15, weight: .medium), maximumPointSize: 18, compatibleWith: traitCollection)
+            control.titleLabel?.minimumScaleFactor = 0.80
+            control.backgroundColor = GlassKey.accentText.withAlphaComponent(0.07)
+            control.layer.cornerRadius = 8
             control.tintColor = GlassKey.accentText
             control.accessibilityHint = original.hasSelection ? "Corriger la sélection" : "Compléter"
             control.addAction(UIAction { [weak self] _ in
@@ -564,13 +619,10 @@ final class KeyboardViewController: UIInputViewController {
                 if original.canReplace(self.snapshot, with: candidate) { self.edit(candidate) }
                 else if !original.hasSelection, let suffix { self.edit(suffix) }
             }, for: .touchUpInside)
-            suggestions.addArrangedSubview(control)
-            if suggestions.arrangedSubviews.count == 3 { break }
+            controls.append(control)
+            if controls.count == 3 { break }
         }
-        if !suggestions.arrangedSubviews.isEmpty {
-            status.isHidden = true
-            suggestions.isHidden = false
-        }
+        displaySuggestions(controls)
     }
     private weak var activeHold: GlassKey?
     private weak var pendingKey: GlassKey?
@@ -1024,6 +1076,7 @@ final class KeyboardViewController: UIInputViewController {
         view.setNeedsLayout()
         review.markForReview(.neutral)
         review.accessibilityLabel = "Nuance"
+        review.accessibilityValue = nil
         review.setTitle("✦  Nuance", for: .normal)
         if !UIAccessibility.isReduceMotionEnabled {
             let reveal = CABasicAnimation(keyPath: "transform.translation.y")
@@ -1043,6 +1096,7 @@ final class KeyboardViewController: UIInputViewController {
     }
     private func analyze() {
         if editingContext { finishContextEdit(save: true); return }
+        if importing, panelDraft != snapshot { showKeys(); return }
         if !reading.isHidden && !importing { returnToTyping(); return }
         checkDocument(); invalidate()
         if staged {
@@ -1115,6 +1169,18 @@ final class KeyboardViewController: UIInputViewController {
             self.present(advice, original: original, options: options, summary: summary, turns: turns)
         }
     }
+    // An explanation label is not a quotation. Show only a span the host supplied.
+    static func passage(_ signal: String, in draft: String) -> String? {
+        let candidate: String
+        if let start = signal.firstIndex(of: "«"), let end = signal.lastIndex(of: "»"), start < end {
+            candidate = String(signal[signal.index(after: start)..<end]).trimmingCharacters(in: .whitespacesAndNewlines)
+        } else { candidate = signal }
+        guard (2...100).contains(candidate.count),
+              let span = draft.range(of: candidate, options: [.caseInsensitive]),
+              draft[span].count < draft.count else { return nil }
+        return String(draft[span])
+    }
+
     private func present(_ advice: Advice, original: DraftSnapshot, options: ReviewContext,
                          summary: String, turns: [Turn]) {
         guard attached, viewIfLoaded?.window != nil, !reading.isHidden, !showingResult else { return }
@@ -1134,6 +1200,9 @@ final class KeyboardViewController: UIInputViewController {
                 .paragraphStyle: paragraph, .font: UIFont.preferredFont(forTextStyle: style), .foregroundColor: color
             ]))
         }
+        if let passage = Self.passage(advice.signal, in: original.draft) {
+            line("« " + passage + " »", .footnote, GlassKey.accentText)
+        }
         let hasVariant = !advice.rewrite.isEmpty
         let tip = advice.counsel.replacingOccurrences(of: #"^(Conserver|Reformuler|Attendre) · "#,
                                                      with: "", options: .regularExpression)
@@ -1149,13 +1218,19 @@ final class KeyboardViewController: UIInputViewController {
             let duration = ProcessInfo.processInfo.systemUptime - start
             let elapsed = duration < 1 ? "\(Int(duration * 1000)) ms" : String(format: "%.1f s", duration)
             status.accessibilityValue = elapsed
-            if advice.source.count < 30 { status.text = advice.source + " · " + elapsed }
         }
         self.showingResult = true
         self.review.setTitle("Garder mes mots", for: .normal)
         self.review.accessibilityLabel = "Garder mes mots"
+        self.review.accessibilityHint = "Revenir au clavier sans modifier le message"
         self.detail.attributedText = text
         self.detail.isHidden = text.length == 0
+        defer {
+            if UIAccessibility.isVoiceOverRunning {
+                let target: UIView = hasVariant ? proposal : detail
+                UIAccessibility.post(notification: .layoutChanged, argument: target)
+            }
+        }
         self.scroll.contentOffset = .zero
         guard !advice.rewrite.isEmpty else { return }
         rewrite = advice.rewrite
@@ -1172,8 +1247,8 @@ final class KeyboardViewController: UIInputViewController {
             insertIcon.isHidden = true
             selectionHint.isHidden = false
             selectionHint.text = original.hasSelection
-                ? "Sélection incomplète. Sélectionne à nouveau le passage puis touche Nuance."
-                : "Sélectionne le texte dans ton message."
+                ? "Sélectionne un extrait plus court puis touche Nuance."
+                : "Sélectionne le passage à remplacer."
             if hasFullAccess { showCopyButton() }
         }
     }
@@ -1252,10 +1327,12 @@ final class KeyboardViewController: UIInputViewController {
     private var showingResult = false
     private var staged = false
     private var panelDraft: DraftSnapshot?
+    private var previousChoices: ReviewContext?
     private var sessionDraft: DraftSnapshot?
     private var sessionExpiry: Task<Void, Never>?
     private var inserting = false
     private weak var contextButton: GlassKey?
+    private weak var typingButton: GlassKey?
     private weak var settingsButton: GlassKey?
     private var hasContext: Bool { !details.isEmpty }
     private func returnToTyping() {
@@ -1265,12 +1342,14 @@ final class KeyboardViewController: UIInputViewController {
             armSession()
         } else { showKeys() }
     }
-    private func armSession() {
-        guard hasContext, attached, documentID == textDocumentProxy.documentIdentifier else {
+    private func armSession(restartTimer: Bool = true) {
+        guard hasContext, attached, documentID == textDocumentProxy.documentIdentifier,
+              !importing || panelDraft == snapshot else {
             showKeys()
             return
         }
         invalidate()
+        previousChoices = nil
         staged = true
         sessionDraft = snapshot
         panelDraft = nil
@@ -1286,16 +1365,21 @@ final class KeyboardViewController: UIInputViewController {
         review.accessibilityLabel = "Nuance"
         detail.text = nil
         apply.isHidden = true
-        contextButton?.setImage(UIImage(systemName: "text.bubble.fill"), for: .normal)
+        contextButton?.setImage(UIImage(systemName: "ellipsis.bubble.fill"), for: .normal)
         contextButton?.accessibilityValue = details.label.isEmpty ? "Contexte actif" : details.label
         status.text = details.label.isEmpty ? "Contexte actif" : details.label
         status.textColor = GlassKey.accentText
+        if restartTimer { startContextTimer() }
+    }
+    private func startContextTimer() {
         sessionExpiry?.cancel()
         sessionExpiry = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(120)) } catch { return }
-            guard let self, self.staged else { return }
-            self.clearContext()
-            self.showKeys()
+            guard let self, self.staged || self.importing else { return }
+            if self.editingContext {
+                // Never route the rest of a private note into the host field.
+                self.cancelPrivateEdit(reason: "La note a expiré. Touche le clavier pour reprendre.")
+            } else { self.showKeys() }
             self.status.text = "Contexte expiré"
         }
     }
@@ -1313,6 +1397,8 @@ final class KeyboardViewController: UIInputViewController {
         buildKeys()
         review.setTitle("Valider", for: .normal)
         review.accessibilityLabel = "Valider"
+        typingButton?.setImage(UIImage(systemName: "xmark"), for: .normal)
+        typingButton?.accessibilityLabel = "Annuler"
         contextButton?.isEnabled = false
         settingsButton?.isEnabled = false
         status.text = text.isEmpty ? "Note privée · valide avec ↵" : String(text.suffix(46))
@@ -1320,19 +1406,24 @@ final class KeyboardViewController: UIInputViewController {
     }
     private func finishContextEdit(save: Bool) {
         guard editingContext else { return }
+        guard attached, panelDraft == snapshot else { cancelPrivateEdit(); return }
         if save { details.situation = editBuffer.trimmingCharacters(in: .whitespacesAndNewlines) }
         resetContextEditor()
         showContext()
     }
-    private func cancelPrivateEdit() {
+    private func cancelPrivateEdit(reason: String = "Le champ a changé. La note privée a été effacée. Touche le clavier pour reprendre.") {
         repeatTask?.cancel()
         resetGesture()
         clearContext()
         invalidate()
-        showCard("Le champ a changé. La note privée a été effacée. Touche le clavier pour reprendre.")
+        showCard(reason)
         status.text = "Saisie suspendue"
     }
     private func resetContextEditor() {
+        if editingContext {
+            typingButton?.setImage(UIImage(systemName: "keyboard"), for: .normal)
+            typingButton?.accessibilityLabel = "Clavier"
+        }
         editingContext = false
         editBuffer = ""
         contextButton?.isEnabled = true
@@ -1407,11 +1498,12 @@ final class KeyboardViewController: UIInputViewController {
         if editingContext { repeatTask?.cancel(); resetGesture(); status.text = nil }
         resetContextEditor()
         panelDraft = nil
+        previousChoices = nil
         staged = false
         sessionDraft = nil
         sessionExpiry?.cancel()
         sessionExpiry = nil
-        contextButton?.setImage(UIImage(systemName: "text.bubble"), for: .normal)
+        contextButton?.setImage(UIImage(systemName: "ellipsis.bubble"), for: .normal)
         contextButton?.accessibilityValue = nil
         details = ReviewContext()
         importing = false
@@ -1419,14 +1511,27 @@ final class KeyboardViewController: UIInputViewController {
         contextScroll.removeFromSuperview()
         scroll.isHidden = false
     }
+    private func cancelContextChanges() {
+        guard attached, importing, let previousChoices, panelDraft == snapshot else {
+            showKeys()
+            return
+        }
+        details = previousChoices
+        armSession(restartTimer: false)
+    }
+
     private func showContext() {
         if attached { checkDocument() }
-        invalidate()
+        if importing && attached && panelDraft != snapshot { showKeys(); return }
         if staged && sessionDraft?.sameComposition(as: snapshot) != true { clearContext() }
+        if !importing {
+            previousChoices = staged || (attached && reviewSnapshot == snapshot && details.hasPreferences) ? details : nil
+        }
+        invalidate()
         staged = false
         sessionDraft = nil
         panelDraft = attached ? snapshot : nil
-        sessionExpiry?.cancel()
+        if sessionExpiry == nil { startContextTimer() }
         importing = true
         showCard("")
         contextScroll.contentOffset = .zero
@@ -1479,23 +1584,26 @@ final class KeyboardViewController: UIInputViewController {
     private func updateContextLabel() {
         guard importing else { return }
         contextList.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        status.text = "Contexte · touche Nuance pour relire"
+        status.text = "Contexte facultatif · 2 min"
         func row(_ buttons: [UIView]) {
             let line = UIStackView(arrangedSubviews: buttons)
             line.spacing = 5
             line.distribution = .fillEqually
-            line.heightAnchor.constraint(equalToConstant: 38).isActive = true
+            line.heightAnchor.constraint(equalToConstant: 44).isActive = true
             contextList.addArrangedSubview(line)
         }
         func note(_ text: String) {
             let label = UILabel()
             label.font = .preferredFont(forTextStyle: .footnote)
+            label.adjustsFontForContentSizeCategory = true
             label.textColor = .secondaryLabel
             label.numberOfLines = 0
             label.text = text
             contextList.addArrangedSubview(label)
         }
         let relation = button(details.relationship.rawValue + " ⌄") {}
+        relation.accessibilityLabel = "Relation"
+        relation.accessibilityValue = details.relationship == .unspecified ? "Sans précision" : details.relationship.rawValue
         relation.accessibilityIdentifier = "NuanceRelationship"
         relation.showsMenuAsPrimaryAction = true
         relation.menu = UIMenu(children: Relationship.allCases.map { option in
@@ -1507,6 +1615,8 @@ final class KeyboardViewController: UIInputViewController {
             }
         })
         let goal = button(details.intention.rawValue + " ⌄") {}
+        goal.accessibilityLabel = "Intention"
+        goal.accessibilityValue = details.intention == .unspecified ? "Sans précision" : details.intention.rawValue
         goal.accessibilityIdentifier = "NuanceIntention"
         goal.showsMenuAsPrimaryAction = true
         goal.menu = UIMenu(children: Intention.allCases.map { option in
@@ -1518,23 +1628,26 @@ final class KeyboardViewController: UIInputViewController {
             }
         })
         row([relation, goal])
+        let cancel = button("Annuler") { [weak self] in self?.cancelContextChanges() }
+        if hasContext {
+            row([cancel, button("Appliquer", .primary) { [weak self] in self?.armSession() }])
+        } else { row([cancel]) }
         row([button(details.situation.isEmpty ? "Écrire" : "Modifier") { [weak self] in
                  guard let self else { return }
                  self.beginContextEdit(text: self.details.situation)
              }, pasteButton(image: false), pasteButton(image: true)])
         if details.situation.isEmpty {
-            note("Pour une capture, copie l’image puis touche l’icône à côté de Capture. Tu peux aussi la choisir dans Nuance → Essai privé.")
+            note("Pour une capture, copie l’image puis touche l’icône de collage.")
         } else {
             note(details.situation)
             note("Vérifie le texte. Seule l’IA locale interprète ce contexte libre.")
-            row([button("Retirer le texte") { [weak self] in
+            row([button("Effacer le texte") { [weak self] in
                 self?.details.situation = ""
                 self?.updateContextLabel()
             }])
         }
         if hasContext {
-            row([button("Écrire avec ce contexte", .primary) { [weak self] in self?.armSession() },
-                 button("Effacer") { [weak self] in self?.clearContext(); self?.showContext() }])
+            row([button("Effacer le contexte") { [weak self] in self?.showKeys() }])
         }
         if ContextPreferences.saved != nil {
             row([
@@ -1562,6 +1675,15 @@ final class KeyboardViewController: UIInputViewController {
         note("Choix actifs 2 min pour ce message. La fermeture du clavier efface la session.")
     }
 
+}
+
+private final class StatusLabel: UILabel {
+    override var text: String? {
+        didSet {
+            let empty = text?.isEmpty ?? true
+            if isHidden != empty { isHidden = empty }
+        }
+    }
 }
 
 // Keep the visual spacing, but split the gaps between neighbouring keys.
@@ -1595,13 +1717,9 @@ private extension ReadingCue {
     var ink: UIColor {
         switch self {
         case .neutral: return .secondaryLabel
-        case .reserve: return UIColor { $0.userInterfaceStyle == .dark
-            ? UIColor(red: 0.84, green: 0.73, blue: 1, alpha: 1)
-            : UIColor(red: 0.36, green: 0.12, blue: 0.64, alpha: 1) }
-        case .clarify: return UIColor { $0.userInterfaceStyle == .dark
-            ? .systemOrange : UIColor(red: 0.68, green: 0.22, blue: 0, alpha: 1) }
-        case .shorten: return UIColor { $0.userInterfaceStyle == .dark
-            ? .systemYellow : UIColor(red: 0.50, green: 0.26, blue: 0, alpha: 1) }
+        case .reserve, .shorten, .clarify: return UIColor { $0.userInterfaceStyle == .dark
+            ? UIColor(red: 1, green: 0.75, blue: 0.48, alpha: 1)
+            : UIColor(red: 0.53, green: 0.19, blue: 0, alpha: 1) }
         case .pause: return UIColor { $0.userInterfaceStyle == .dark
             ? UIColor(red: 1, green: 0.63, blue: 0.61, alpha: 1)
             : UIColor(red: 0.68, green: 0.04, blue: 0.08, alpha: 1) }

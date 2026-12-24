@@ -2,7 +2,7 @@
 
 [Plan par lot](Architecture/PLAN_IOS.md) · [Stratégie de tests](TEST_STRATEGY.md) · [Décisions produit](Product/VISION.md) · [Objectifs de performance](Performance/PERFORMANCE_ARCHITECTURE.md)
 
-## État vérifié à la mise en place des lots
+## État du développement
 
 - [Accueil et guide](https://github.com/jsauron/Nuance/pull/13), [séparation des suites](https://github.com/jsauron/Nuance/pull/14) et [apostrophe AZERTY](https://github.com/jsauron/Nuance/pull/16) intégrés.
 - [Sélection des dispositions](https://github.com/jsauron/Nuance/pull/15) réussie sur un simulateur après des échecs intermittents. Vérifier sur iPhone physique. Aucun résultat de simulateur ne mesure la vitesse de frappe réelle.
@@ -25,5 +25,7 @@
 [L02 · Frappe](https://github.com/jsauron/Nuance/pull/19) couvre les gestes qui se chevauchent, la complétion et les tests synthétiques. [Campagne iOS](https://github.com/jsauron/Nuance/actions/runs/51636169183) réussie avec réouverture du champ vide pour QWERTY. AZERTY direct. Avant TestFlight, vérifier le démarrage direct des deux claviers et mesurer le p95 sur iPhone. Les quatre frappes synthétiques en mémoire ont pris 0,56 ms en médiane et 1,54 ms au p95 sur ce simulateur. Ces mesures excluent le système de saisie hôte.
 
 [Nuance Lab · Contrastes](AI/CONTRASTS_V1.md) documente les limites du premier signal local. Priorité de recherche pour L04, construire un jeu de développement séparé pour la reconnaissance de formulations indirectes, sans ajuster le moteur sur ces résultats.
+
+L03 introduit un bandeau de hauteur stable, les libellés accessibles, les couleurs de relecture et l’annulation des modifications du contexte. La grille est prête dès la réapparition de la vue. Contrôler la première ouverture à froid séparément. Les tests UIKit vérifient les positions et valeurs accessibles. La lecture audio VoiceOver, le rendu physique et la bascule dans les messageries nécessitent encore un iPhone.
 
 Réserver KeyboardViewController.swift à une seule branche à la fois. Préparer les nouveaux cas de Nuance Lab sans retoucher les règles sur le jeu indépendant. Mettre à jour les preuves et les blocages à chaque fin de lot.

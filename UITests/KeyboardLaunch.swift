@@ -182,6 +182,8 @@ final class KeyboardLaunch: XCTestCase {
             for attempt in 1...2 {
                 if ready() { break }
                 if attempt == 2 {
+                    print("LAYOUT_BEFORE_RECOVERY", layout, "mode", selected(), "globe", globe.exists,
+                          "review", review.exists, "first", first.exists, "other", other.exists)
                     if selected() || !globe.exists {
                         guard editor.exists, editor.value as? String == "" else {
                             XCTFail("Cannot reopen a nonempty or inaccessible fixture")
@@ -302,6 +304,19 @@ final class KeyboardLaunch: XCTestCase {
         }
         app.buttons["Clavier"].firstMatch.tap()
         XCTAssertEqual(context.value as? String, "Amitié · Garder ma réserve")
+        context.tap()
+        let relation = app.buttons["NuanceRelationship"].firstMatch
+        XCTAssertTrue(relation.waitForExistence(timeout: 5))
+        relation.tap()
+        let work = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Travail'")).firstMatch
+        XCTAssertTrue(work.waitForExistence(timeout: 5))
+        work.tap()
+        let cancel = app.buttons["Annuler"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        cancel.tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertEqual(context.value as? String, "Amitié · Garder ma réserve")
+        XCTAssertEqual(editor.value as? String, "Avant Tu m’en veux ? Promis ? Après")
         review.tap()
         let apply = app.buttons["NuanceProposal"].firstMatch
         guard apply.waitForExistence(timeout: 8) else {

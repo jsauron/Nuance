@@ -12,7 +12,6 @@ enum Relationship: String, Codable, CaseIterable {
     case former = "Ex"
     case friend = "Amitié"
     case work = "Travail"
-    case other = "Autre"
 }
 enum Intention: String, Codable, CaseIterable {
     case unspecified = "Intention"

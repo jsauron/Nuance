@@ -6,6 +6,15 @@ final class GlassKey: UIButton {
             ? UIColor(red: 0.31, green: 0.74, blue: 1, alpha: 1)
             : UIColor(red: 0, green: 0.26, blue: 0.67, alpha: 1)
     }
+    // Keep the fixed letter grid independent of Dynamic Type. Only scale
+    // toolbar actions within the space provided by the host.
+    private func refreshTitleFont() {
+        guard style == .primary || style == .pill else { return }
+        let base = UIFont.systemFont(ofSize: 16, weight: .semibold)
+        titleLabel?.font = UIFontMetrics(forTextStyle: .headline).scaledFont(
+            for: base, maximumPointSize: 21, compatibleWith: traitCollection)
+    }
+
     enum Style { case letter, utility, pill, primary, enter }
     private let style: Style
     var acceptsTypingGap: Bool { style == .letter }
@@ -61,13 +70,19 @@ final class GlassKey: UIButton {
         }
         setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshPalette),
+            name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+        refreshTitleFont()
         refreshPalette()
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (key: GlassKey, _: UITraitCollection) in
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (key: GlassKey, _: UITraitCollection) in
+            key.refreshTitleFont()
+        }
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) { (key: GlassKey, _: UITraitCollection) in
             key.refreshPalette()
         }
     }
 
-    private func refreshPalette() {
+    @objc private func refreshPalette() {
         let dark = traitCollection.userInterfaceStyle == .dark
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -75,13 +90,12 @@ final class GlassKey: UIButton {
         if accented {
             let shades: [Int]
             switch indicator {
-            case .neutral: shades = [0x96ecff, 0x188dff, 0x004fc9, 0x0060da, 0x009fff, 0x46eaff]
-            case .reserve: shades = [0xE1C9FF, 0xA864FA, 0x6728B8, 0x7030BB, 0x9655DE, 0xD4B2FF]
-            case .shorten: shades = [0xFFF1A8, 0xFFE477, 0xF4C536, 0xF4C536, 0xF9D85A, 0xFFF3BC]
-            case .clarify: shades = [0xFFD6A3, 0xFFAC5D, 0xFF9237, 0xFF9337, 0xFFAC50, 0xFFE0B8]
-            case .pause: shades = [0xFFB1B5, 0xF3495C, 0xB80E33, 0xBC1039, 0xF23550, 0xFF99AC]
+            case .neutral: shades = [0x6EAFFF, 0x226AD4, 0x1253B8, 0x104FB4, 0x1764CD, 0x63A2FA]
+            case .reserve, .shorten, .clarify:
+                shades = [0xFFDAAC, 0xFFB567, 0xFFA34E, 0xFF9F45, 0xFFB86B, 0xFFDEB5]
+            case .pause: shades = [0xFF96A1, 0xC12440, 0xAF1030, 0xA80F2E, 0xBD2441, 0xF58494]
             }
-            setTitleColor(indicator == .shorten || indicator == .clarify ? .black : .white, for: .normal)
+            setTitleColor(flagged && indicator != .pause ? .black : .white, for: .normal)
             colors = shades.map { rgb in
                 let red = CGFloat(rgb >> 16) / 255
                 let green = CGFloat((rgb >> 8) & 255) / 255
@@ -89,21 +103,23 @@ final class GlassKey: UIButton {
                 return UIColor(red: red, green: green, blue: blue, alpha: 1)
             }
         } else {
+            let solid = traitCollection.accessibilityContrast == .high || UIAccessibility.isReduceTransparencyEnabled
+            let utility = style == .utility
             let shades: [CGFloat]
             if dark {
-                shades = [0.38, 0.23, 0.14, 0.16, 0.21, 0.3]
-            } else if style == .utility {
-                shades = [0.93, 0.87, 0.79, 0.8, 0.85, 0.91]
+                shades = utility ? [0.29, 0.24, 0.22, 0.22, 0.23, 0.26] : [0.39, 0.34, 0.31, 0.31, 0.32, 0.35]
             } else {
-                shades = [1, 1, 0.98, 0.96, 0.94, 0.98]
+                shades = utility ? [0.88, 0.84, 0.80, 0.80, 0.81, 0.84] : [1, 1, 0.99, 0.98, 0.97, 0.98]
             }
-            let opacity: CGFloat = style == .utility ? 0.68 : 0.87
-            colors = shades.map { UIColor(white: $0, alpha: opacity) }
+            colors = shades.map { value in
+                UIColor(red: value, green: min(1, value + 0.015), blue: min(1, value + 0.045),
+                        alpha: solid ? 1 : 0.93)
+            }
         }
         if accented { layer.shadowColor = colors[2].cgColor }
         face.colors = colors.map(\.cgColor)
-        layer.shadowOpacity = accented ? (flagged ? 0.75 : 0.35) : (dark ? 0.85 : 0.22)
-        titleLabel?.layer.shadowOpacity = accented ? 0.55 : 0
+        layer.shadowOpacity = accented ? (flagged ? 0.40 : 0.25) : (dark ? 0.42 : 0.15)
+        titleLabel?.layer.shadowOpacity = 0
         CATransaction.commit()
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -143,16 +159,26 @@ final class GlassKey: UIButton {
         refreshPalette()
         let active = flagged
         layer.removeAnimation(forKey: "review")
-        layer.shadowRadius = active ? 8 : 4
-        layer.shadowOpacity = active ? 0.75 : 0.35
-        accessibilityValue = active ? "Passage à relire" : nil
+        layer.shadowRadius = active ? 5 : 4
+        layer.shadowOpacity = active ? 0.4 : 0.25
+        accessibilityValue = active ? cue.bannerTitle : nil
         guard active, !UIAccessibility.isReduceMotionEnabled else { return }
         let pulse = CABasicAnimation(keyPath: "shadowOpacity")
         pulse.fromValue = 0.28
-        pulse.toValue = 1
+        pulse.toValue = 0.64
         pulse.duration = 0.7
         pulse.autoreverses = true
         pulse.repeatCount = 2
         layer.add(pulse, forKey: "review")
+    }
+}
+
+extension ReadingCue {
+    var bannerTitle: String {
+        switch self {
+        case .neutral: return "Nuance"
+        case .reserve, .shorten, .clarify: return "À relire"
+        case .pause: return "Pause"
+        }
     }
 }

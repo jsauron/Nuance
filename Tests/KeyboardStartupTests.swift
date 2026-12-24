@@ -3,6 +3,75 @@ import UIKit
 
 final class KeyboardStartupTests: XCTestCase {
     @MainActor
+    func testCuesAndCompletionsKeepGridStableAtLargeTextSizes() throws {
+        let controller = KeyboardViewController()
+        controller.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
+        controller.traitOverrides.accessibilityContrast = .high
+        controller.loadViewIfNeeded()
+        let view = controller.view!
+        func find(_ name: String, _ parent: UIView) -> UIView? {
+            if parent.accessibilityLabel == name || parent.accessibilityIdentifier == name { return parent }
+            for child in parent.subviews {
+                if let result = find(name, child) { return result }
+            }
+            return nil
+        }
+        let review = try XCTUnwrap(find("Nuance", view) as? GlassKey)
+        let status = try XCTUnwrap(find("NuanceStatus", view) as? UILabel)
+        let words = try XCTUnwrap(find("NuanceSuggestions", view) as? UIStackView)
+        let grid = try XCTUnwrap(find("NuanceKeyGrid", view))
+        let cases: [(ReadingCue, String)] = [
+            (.reserve, "À relire"), (.shorten, "À relire"), (.clarify, "À relire"), (.pause, "Pause")
+        ]
+        for size in [CGSize(width: 320, height: 216), CGSize(width: 440, height: 302), CGSize(width: 844, height: 180)] {
+            view.frame = CGRect(origin: .zero, size: size)
+            view.setNeedsLayout()
+            view.layoutIfNeeded()
+            let baseline = grid.convert(grid.bounds, to: view)
+            for (cue, title) in cases {
+                let option = UIButton(type: .system)
+                option.setTitle("Oui", for: .normal)
+                controller.displaySuggestions([option])
+                view.layoutIfNeeded()
+                XCTAssertFalse(words.isHidden)
+                XCTAssertGreaterThanOrEqual(option.bounds.width, 44)
+                XCTAssertEqual(grid.convert(grid.bounds, to: view), baseline)
+                controller.displayCue("Une pause ?", indicator: cue, source: "Règles locales", sample: "Exemple")
+                view.layoutIfNeeded()
+                XCTAssertTrue(words.isHidden)
+                XCTAssertFalse(status.isHidden)
+                XCTAssertTrue(review.title(for: .normal)?.contains(title) == true)
+                XCTAssertTrue(review.accessibilityValue?.contains(title) == true)
+                XCTAssertTrue(review.accessibilityValue?.contains("Règles locales") == true)
+                XCTAssertEqual(grid.convert(grid.bounds, to: view), baseline)
+                controller.displayCue(nil, indicator: .neutral, source: "Règles locales", sample: "")
+                view.layoutIfNeeded()
+                XCTAssertNil(review.accessibilityValue)
+                XCTAssertTrue(status.isHidden)
+                XCTAssertEqual(grid.convert(grid.bounds, to: view), baseline)
+            }
+        }
+        controller.displayCue("Relire ?", indicator: .reserve, source: "IA Apple", sample: "Exemple")
+        controller.viewWillDisappear(false)
+        XCTAssertNil(review.accessibilityValue)
+        controller.viewWillAppear(false)
+        view.layoutIfNeeded()
+        XCTAssertEqual((grid as? UIStackView)?.arrangedSubviews.count, 4)
+        XCTAssertNotNil(find("a", grid))
+        XCTAssertTrue(status.isHidden)
+    }
+
+    @MainActor
+    func testOnlyQuoteTextPresentInTheDraft() {
+        let draft = "Promis ? 🌙 À demain."
+        XCTAssertEqual(KeyboardViewController.passage("Question · « promis ? »", in: draft), "Promis ?")
+        XCTAssertEqual(KeyboardViewController.passage("🌙 À demain", in: draft), "🌙 À demain")
+        XCTAssertNil(KeyboardViewController.passage("« Message absent »", in: draft))
+        XCTAssertNil(KeyboardViewController.passage(draft, in: draft))
+        XCTAssertFalse(Relationship.allCases.map(\.rawValue).contains("Autre"))
+    }
+
+    @MainActor
     func testFastOverlappingTouchesAreCommittedOnceInOrder() throws {
         let keyboard = KeyboardViewController()
         keyboard.loadViewIfNeeded()
@@ -174,6 +243,7 @@ final class KeyboardStartupTests: XCTestCase {
             open.sendActions(for: .touchUpInside)
             view.layoutIfNeeded()
             let panel = try XCTUnwrap(find("NuanceReviewPanel", in: view))
+            XCTAssertNotNil(find("Annuler", in: panel))
             XCTAssertNotNil(find("Coller une capture", in: panel))
             XCTAssertNotNil(find("Coller le texte", in: panel))
             XCTAssertNil(find("+ Reçu", in: panel))
