@@ -2,6 +2,10 @@ name: Keyboard simulator
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -22,6 +26,15 @@ jobs:
             -only-testing:NuanceUITests/KeyboardLaunch/testEnableAndTypeOnFreshSimulator \
             NUANCE_EPHEMERAL_SIM=1 | tee "$RUNNER_TEMP/keyboard.log"
           grep -E 'Test Case .*KeyboardLaunch.*testEnableAndTypeOnFreshSimulator.* passed' "$RUNNER_TEMP/keyboard.log"
+      - name: Record keyboard recovery
+        if: always()
+        env:
+          RELEASE_CHECK: ${{ inputs.release }}
+        run: |
+          if grep -E 'LAYOUT_(REOPEN|RETRY|MENU_MISSING)' "$RUNNER_TEMP/keyboard.log" >> "$GITHUB_STEP_SUMMARY"; then
+            echo "::warning::The keyboard required recovery. Verify cold launch on device."
+            if [[ "$RELEASE_CHECK" == "true" ]]; then exit 1; fi
+          fi
       - name: Inspect test and extension startup
         if: always()
         run: |

@@ -19,6 +19,8 @@ jobs:
   keyboard:
     if: github.ref == 'refs/heads/main' && inputs.upload
     uses: ./.github/workflows/keyboard.yml
+    with:
+      release: true
   archive:
     needs: [offline, host, keyboard]
     if: >-

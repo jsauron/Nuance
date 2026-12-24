@@ -25,3 +25,7 @@ Vérifier que la PR est prête, à jour, et que le dernier workflow Nuance valid
 ## Mesure et incidents
 
 Relever durée de file, durée des jobs, révisions annulées et échecs par étape. Comparer des lots de périmètre équivalent. Ne pas annoncer de gain avant mesure. En cas d’échec, conserver la PR ouverte, identifier la première étape en faute et lancer uniquement le diagnostic utile. Aucune trace de saisie réelle. Ne publier ni cache de messages ni clé. Les tests Apple et les [campagnes Nuance Lab](Performance/NUANCE_LAB.md) sur appareil gardent leur protocole propre.
+
+### Ouverture du clavier
+
+Le simulateur peut rouvrir une seule fois par disposition le champ fictif vérifié vide quand le clavier n’est plus visible. Cette reprise est signalée dans le résumé du job. La vérification des positions, la première frappe et le remplacement restent obligatoires. Avant envoi TestFlight, une reprise ou une deuxième sélection provoque un échec même si la frappe fonctionne ensuite. Un test réussi après reprise ne prouve pas un démarrage à froid fiable.
