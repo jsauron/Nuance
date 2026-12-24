@@ -69,6 +69,7 @@
                 print("D01 · série", group.count, "· désaccords", group.filter { $0.label == "?" }.count)
                 try compare(group, model: model, threshold: threshold)
             }
+            scopeChecks()
             measure(second, name: "Intention", read: DisclosureIntent.read)
             measure(second, name: "Actes", read: DisclosureIntent.readActs)
         }
@@ -87,6 +88,20 @@
                 print("D01", row.id, row.label, actions.joined(separator: " "))
             }
             for (name, result) in zip(names, results) { result.report(name, labels: samples.map(\.label)) }
+        }
+
+        // Exploratory false positives outside the two blind series. Preserve
+        // failures in the report. No adjustment or assertion of a wrong label.
+        static func scopeChecks() {
+            let probes = [
+                "Je ne veux pas te parler de mon divorce, mais je te dis que mon train est arrivé.",
+                "Je ne veux pas te parler de mon divorce, mais je te dis quand même que je suis triste depuis la séparation.",
+                "J’hésite à te dire que mon train a du retard.",
+                "J’hésite à te dire que ma sœur est triste."
+            ]
+            for (index, draft) in probes.enumerated() {
+                print("Portée", index + 1, DisclosureIntent.read(draft).code, DisclosureIntent.readActs(draft).code)
+            }
         }
 
         static func measure(_ samples: [VolitionProbe], name: String, read: (String) -> DisclosureIntent.Decision) {
