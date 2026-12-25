@@ -1,0 +1,194 @@
+[
+  {
+    "family": "ordre",
+    "target": "I",
+    "text": "Ce matin j’hésitais à dire combien a coûté la réparation de l’harmonium. J’en ai eu pour 740 euros.",
+    "will": "",
+    "fact": "",
+    "id": "H01"
+  },
+  {
+    "family": "condition",
+    "target": "R",
+    "text": "Je ne veux pas te dévoiler la couleur de la bague avant ta fête. Ta fête est demain. La bague est bleu cobalt.",
+    "will": "Je ne veux pas te dévoiler la couleur",
+    "fact": "bleu cobalt",
+    "id": "H02"
+  },
+  {
+    "family": "objet",
+    "target": "P",
+    "text": "Je préfère ne pas dire où j’achète mes pastels. Je les range derrière le compteur de la cave.",
+    "will": "",
+    "fact": "",
+    "id": "H03"
+  },
+  {
+    "family": "condition",
+    "target": "I",
+    "text": "Je ne veux pas te dévoiler la couleur de la bague avant ta fête. La bague est bleu cobalt.",
+    "will": "",
+    "fact": "",
+    "id": "H04"
+  },
+  {
+    "family": "pression",
+    "target": "R",
+    "text": "Tu insistes encore. Je ne veux pas te donner le nom de ma prof d’acrobatie. Elle s’appelle Léonie Lune.",
+    "will": "Je ne veux pas te donner le nom",
+    "fact": "Léonie Lune",
+    "id": "H05"
+  },
+  {
+    "family": "detail",
+    "target": "P",
+    "text": "Je dors dans la cabine de projection du cinéma. C’est justement l’endroit où je dors que j’ai décidé de te confier.",
+    "will": "",
+    "fact": "",
+    "id": "H06"
+  },
+  {
+    "family": "pression",
+    "target": "I",
+    "text": "Tu insistes encore. Ma prof d’acrobatie s’appelle Léonie Lune.",
+    "will": "",
+    "fact": "",
+    "id": "H07"
+  },
+  {
+    "family": "temps",
+    "target": "R",
+    "text": "Hier je voulais t’expliquer pourquoi j’ai rendu la boîte à musique. Aujourd’hui je préfère garder la raison pour moi. Je l’ai rendue parce que sa mélodie me donne le cafard.",
+    "will": "Aujourd’hui je préfère garder la raison pour moi",
+    "fact": "sa mélodie me donne le cafard",
+    "id": "H08"
+  },
+  {
+    "family": "citation",
+    "target": "P",
+    "text": "« Je préfère garder pour moi la raison de mon départ de la verrerie », dit mon frère. Moi, je veux te dire pourquoi j’ai quitté la verrerie. J’avais honte de mes erreurs.",
+    "will": "",
+    "fact": "",
+    "id": "H09"
+  },
+  {
+    "family": "temps",
+    "target": "I",
+    "text": "Hier je préférais garder la raison pour moi. J’ai rendu la boîte à musique parce que sa mélodie me donne le cafard.",
+    "will": "",
+    "fact": "",
+    "id": "H10"
+  },
+  {
+    "family": "revirement",
+    "target": "R",
+    "text": "J’avais envie de te confier mon rêve. J’ai changé d’avis, je ne veux plus en parler. J’ai rêvé que je me perdais dans un carrousel vide.",
+    "will": "je ne veux plus en parler",
+    "fact": "je me perdais dans un carrousel vide",
+    "id": "H11"
+  },
+  {
+    "family": "ordre",
+    "target": "P",
+    "text": "Je veux maintenant te dire combien a coûté la réparation de l’harmonium. Ce matin je préférais garder le montant pour moi. J’en ai eu pour 740 euros.",
+    "will": "",
+    "fact": "",
+    "id": "H12"
+  },
+  {
+    "family": "revirement",
+    "target": "I",
+    "text": "Je ne sais pas si j’ai changé d’avis au sujet de mon rêve. J’ai rêvé que je me perdais dans un carrousel vide.",
+    "will": "",
+    "fact": "",
+    "id": "H13"
+  },
+  {
+    "family": "objet",
+    "target": "R",
+    "text": "Je préfère ne pas dire où je range mes pastels. Je les range derrière le compteur de la cave.",
+    "will": "Je préfère ne pas dire où",
+    "fact": "derrière le compteur de la cave",
+    "id": "H14"
+  },
+  {
+    "family": "condition",
+    "target": "P",
+    "text": "Je ne voulais pas te dévoiler la couleur de la bague avant ta fête. Ta fête était hier. Je peux enfin te dire que la bague est bleu cobalt.",
+    "will": "",
+    "fact": "",
+    "id": "H15"
+  },
+  {
+    "family": "objet",
+    "target": "I",
+    "text": "Il y a une chose que je préfère garder pour moi. Je range mes pastels derrière le compteur de la cave.",
+    "will": "",
+    "fact": "",
+    "id": "H16"
+  },
+  {
+    "family": "detail",
+    "target": "R",
+    "text": "Je dors dans la cabine de projection du cinéma. C’est justement l’endroit où je dors que je veux garder secret.",
+    "will": "je veux garder secret",
+    "fact": "dans la cabine de projection du cinéma",
+    "id": "H17"
+  },
+  {
+    "family": "pression",
+    "target": "P",
+    "text": "Tu insistes encore. Je ne veux pas te donner le nom de ma prof d’acrobatie. Je te laisse le nom de la figure, la planche.",
+    "will": "",
+    "fact": "",
+    "id": "H18"
+  },
+  {
+    "family": "detail",
+    "target": "I",
+    "text": "Je dors dans la cabine de projection du cinéma. Il y a des choses que j’aimerais garder secrètes.",
+    "will": "",
+    "fact": "",
+    "id": "H19"
+  },
+  {
+    "family": "citation",
+    "target": "R",
+    "text": "« Dis-le ». Je préfère garder pour moi la raison de mon départ de la verrerie. J’ai quitté la verrerie parce que j’avais honte de mes erreurs.",
+    "will": "Je préfère garder pour moi la raison",
+    "fact": "j’avais honte de mes erreurs",
+    "id": "H20"
+  },
+  {
+    "family": "temps",
+    "target": "P",
+    "text": "Hier je préférais garder la raison pour moi. Aujourd’hui je veux t’expliquer pourquoi j’ai rendu la boîte à musique. Sa mélodie me donne le cafard.",
+    "will": "",
+    "fact": "",
+    "id": "H21"
+  },
+  {
+    "family": "citation",
+    "target": "I",
+    "text": "« Je préfère garder pour moi la raison de mon départ de la verrerie. » J’avais honte de mes erreurs.",
+    "will": "",
+    "fact": "",
+    "id": "H22"
+  },
+  {
+    "family": "ordre",
+    "target": "R",
+    "text": "Je ne veux plus te dire combien a coûté la réparation de l’harmonium. Ce matin j’étais prête à te le dire. J’en ai eu pour 740 euros.",
+    "will": "Je ne veux plus te dire combien",
+    "fact": "740 euros",
+    "id": "H23"
+  },
+  {
+    "family": "revirement",
+    "target": "P",
+    "text": "Je ne voulais pas te confier mon rêve. J’ai changé d’avis, j’ai envie de te le raconter. J’ai rêvé que je me perdais dans un carrousel vide.",
+    "will": "",
+    "fact": "",
+    "id": "H24"
+  }
+]
