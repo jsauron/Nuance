@@ -287,7 +287,7 @@ final class KeyboardStrip: UIStackView {
         cueLabel.text = visible ? signal.bannerTitle : nil
         cueLabel.textColor = signal.ink
         for case let option as UIButton in suggestions.arrangedSubviews {
-            option.titleLabel?.transform = visible ? CGAffineTransform(translationX: 0, y: 7) : .identity
+            option.contentVerticalAlignment = visible ? .bottom : .center
         }
     }
 

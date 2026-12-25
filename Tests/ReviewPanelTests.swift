@@ -29,6 +29,7 @@ final class ReviewPanelTests: XCTestCase {
         strip.showSignal(.neutral)
         XCTAssertTrue(caption.isHidden)
         XCTAssertTrue(title.transform.isIdentity)
+        XCTAssertEqual(word.contentVerticalAlignment, .center)
     }
 
     private func sample(_ rewrite: String, counsel: String = "Une seule question suffit. La seconde insiste.",

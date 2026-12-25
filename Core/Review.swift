@@ -460,7 +460,7 @@ enum LocalReview {
             }
             return result("Indéterminée", quote, invited
                 ? "Conserver · On t’invite à parler et tu hésites sur un détail. Tu peux dire cette hésitation telle quelle."
-                : "Tu hésites à te confier. Veux-tu partager ton ressenti, les détails de ce que tu as vécu ou les deux ?")
+                : "Attendre · Tu hésites à te confier. Veux-tu partager ton ressenti, les détails de ce que tu as vécu ou les deux ?")
         case .checking:
             if let question = RewriteRule.confirmation(draft) {
                 let tip = question.sameConcern
