@@ -5,7 +5,7 @@ import UIKit
 
 // Closed vocabulary. Only the disposable keyboard test emits these events.
 enum KeyboardStage: String {
-    case load, grid, appear, document, active, leaving, closed
+    case load, grid, presenting, appear, document, active, leaving, closed
 
     func mark() {
         #if targetEnvironment(simulator) && NUANCE_SWITCH_TRACE

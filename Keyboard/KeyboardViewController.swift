@@ -65,12 +65,11 @@ final class KeyboardViewController: UIInputViewController {
         root.axis = .vertical; root.spacing = 5
         root.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(root)
-        let safe = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
-            root.topAnchor.constraint(equalTo: safe.topAnchor, constant: 5),
-            root.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -5),
-            root.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 5),
-            root.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -5)
+            root.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 5),
+            root.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -5),
+            root.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 5),
+            root.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -5)
         ])
         bindStrip()
         headerHeight.isActive = true
@@ -177,6 +176,7 @@ final class KeyboardViewController: UIInputViewController {
     // Supply the complete grid during the host's first sizing pass on re-entry.
     // Defer all proxy reads until the extension is attached.
     override func viewWillAppear(_ animated: Bool) {
+        KeyboardStage.presenting.mark()
         super.viewWillAppear(animated)
         if keys.arrangedSubviews.isEmpty { buildKeys() }
     }
