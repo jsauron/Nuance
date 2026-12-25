@@ -94,6 +94,8 @@ Un [essai de classification locale](Docs/AI/L04_CLASSIFIER.md) compare quatre ap
 
 [Comment reconnaître le détail que l’on souhaite garder pour soi ?](Docs/Product/L04e/README.md) Les trois ateliers L04e précisent les attentes sur 110 cas fictifs. Le [prototype L04f](Docs/AI/L04F_COMPOSANTS.md) évalue séparément le repérage, l’intention et le lien avec la réserve. Sur les 33 brouillons de la série principale, il détecte 3 conflits sur 11 et interrompt à tort une confidence choisie. Il reste hors du clavier.
 
+[Quelle intention reste valable au moment d’écrire ?](Docs/Product/L04g/README.md) Les six ateliers L04g décrivent les choix à préserver dans 342 cas fictifs. Ce référentiel guide le développement du prochain prototype. La bêta intermédiaire conserve le moteur existant.
+
 **Prototype iOS 26+ · TestFlight interne.** SwiftUI, UIKit, Vision, XCTest et GitHub Actions. L’intégration de Foundation Models est expérimentale. Sa disponibilité dans le clavier reste à confirmer sur iPhone.
 
 [Méthodes IA et développement avec Codex](Docs/INGENIERIE.md) · [Évaluations](Docs/AI/L04_DIAGNOSTIC.md) · [Installation](Docs/GUIDE.md#installation) · [Plan de développement](Docs/PROJECT_STATE.md)
