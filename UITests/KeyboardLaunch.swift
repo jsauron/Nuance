@@ -19,6 +19,20 @@ private func requestLayout(_ option: XCUIElement, layout: String, attempt: Int) 
 }
 
 @MainActor
+private func isSelected(_ layout: String, review: XCUIElement, globe: XCUIElement,
+                        first: XCUIElement, other: XCUIElement) -> Bool {
+    // The globe can describe another layout. Once the extension is
+    // visible, use the same physical row order as the typing check.
+    if review.exists, first.exists, other.exists {
+        let expectedY = first.frame.midY
+        let alternateY = other.frame.midY
+        if expectedY != alternateY { return expectedY < alternateY }
+    }
+    guard globe.exists, let value = globe.value as? String else { return false }
+    return value.contains("Nuance") && value.contains(layout)
+}
+
+@MainActor
 private func waitForLayout(_ layout: String, attempt: Int, ready: () -> Bool) {
     let start = ProcessInfo.processInfo.systemUptime
     let deadline = start + 25
@@ -250,8 +264,7 @@ final class KeyboardLaunch: XCTestCase {
             let first = letter(layout == "AZERTY" ? "a" : "q")
             let other = letter(layout == "AZERTY" ? "q" : "a")
             func selected() -> Bool {
-                guard globe.exists, let value = globe.value as? String else { return false }
-                return value.contains("Nuance") && value.contains(layout)
+                isSelected(layout, review: review, globe: globe, first: first, other: other)
             }
             func ready() -> Bool {
                 review.exists && review.isHittable && first.exists && other.exists &&

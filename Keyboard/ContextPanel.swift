@@ -32,7 +32,11 @@ final class ContextPanel: UIView {
             : UIColor(red: 0.9, green: 0.94, blue: 1, alpha: 1)
     }
 
-    init(in container: UIView) {
+    private var colors: UITraitCollection
+    private var updates: [(UITraitCollection) -> Void] = []
+
+    init(in container: UIView, traits: UITraitCollection? = nil) {
+        colors = traits ?? container.traitCollection
         super.init(frame: .zero)
         accessibilityIdentifier = "NuanceContextPanel"
         container.addSubview(self)
@@ -71,6 +75,16 @@ final class ContextPanel: UIView {
     }
 
     required init?(coder: NSCoder) { nil }
+
+    func applyPalette(_ traits: UITraitCollection) {
+        colors = traits
+        updates.forEach { $0(traits) }
+    }
+
+    private func paint(_ update: @escaping (UITraitCollection) -> Void) {
+        updates.append(update)
+        update(colors)
+    }
 
     func resetConfirmation() {
         verified = false
@@ -115,10 +129,7 @@ final class ContextPanel: UIView {
         }
         note(hasText ? "Cet extrait reste dans le clavier jusqu’à la relecture ou à la fermeture."
             : "Pour une capture, copie l’image puis touche son icône de collage.")
-        if !context.isEmpty {
-            let erase = action("Effacer le contexte", event: .erase)
-            list.addArrangedSubview(erase)
-        }
+        if !context.isEmpty { list.addArrangedSubview(action("Effacer le contexte", event: .erase)) }
         addFooter(hasChoices: !context.isEmpty, hasText: hasText)
         if returnToPreview, hasText, let header = previewHeader {
             layoutIfNeeded()
@@ -131,6 +142,7 @@ final class ContextPanel: UIView {
     }
 
     private func resetPage() {
+        updates.removeAll()
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
         footer.arrangedSubviews.forEach { $0.removeFromSuperview() }
         footerHeight.constant = 44
@@ -150,7 +162,7 @@ final class ContextPanel: UIView {
     private func allowApply(_ enabled: Bool) {
         guard let use = footer.arrangedSubviews.last as? UIButton else { return }
         use.isEnabled = enabled
-        use.backgroundColor = enabled ? blue : .tertiarySystemFill
+        use.backgroundColor = enabled ? blue : UIColor.tertiarySystemFill.resolvedColor(with: colors)
     }
 
     private func choices<Value: RawRepresentable & Equatable>(
@@ -160,21 +172,13 @@ final class ContextPanel: UIView {
         footerHeight.constant = 0
         let close = control("Fermer")
         close.addAction(UIAction { [weak self] _ in self?.refresh?() }, for: .touchUpInside)
-        heading(title, trailing: close)
+        let heading = textLabel(title, style: .headline)
+        heading.accessibilityTraits.insert(.header)
+        row([heading, close])
         var cells = [UIView]()
         for (index, choice) in options.enumerated() {
-            let selected = choice == current
-            let cell = action(index == 0 ? "Non précisée" : choice.rawValue,
-                              event: event(choice), fill: selected ? blue : soft)
-            cell.contentHorizontalAlignment = .leading
-            cell.setTitle("  " + (cell.accessibilityLabel ?? ""), for: .normal)
-            if selected {
-                cell.accessibilityTraits.insert(.selected)
-                cell.setImage(UIImage(systemName: "checkmark"), for: .normal)
-            } else {
-                cell.setTitleColor(.label, for: .normal)
-            }
-            cells.append(cell)
+            let name = index == 0 ? "Non précisée" : choice.rawValue
+            cells.append(choiceButton(name, selected: choice == current, event: event(choice)))
             if cells.count == 2 {
                 row(cells, equal: true)
                 cells.removeAll()
@@ -224,16 +228,11 @@ final class ContextPanel: UIView {
         let remove = action("Effacer", event: .remove(index))
         remove.accessibilityLabel = "Effacer la ligne \(index + 1)"
         row([speaker, UIView(), edit, remove])
-        let bubble = UILabel()
-        bubble.font = .preferredFont(forTextStyle: .subheadline)
-        bubble.text = line.text
-        bubble.textColor = mine ? .white : .label
-        bubble.adjustsFontForContentSizeCategory = true
-        bubble.numberOfLines = 0
+        let bubble = textLabel(line.text, color: mine ? .white : .label)
         let container = UIStackView(arrangedSubviews: [bubble])
         container.directionalLayoutMargins = .init(top: 9, leading: 12, bottom: 9, trailing: 12)
         container.isLayoutMarginsRelativeArrangement = true
-        container.backgroundColor = mine ? blue : soft
+        paint { [blue, soft] in container.backgroundColor = mine ? blue : soft.resolvedColor(with: $0) }
         container.layer.cornerRadius = 12
         let inset = UIView()
         inset.widthAnchor.constraint(equalToConstant: 26).isActive = true
@@ -242,6 +241,24 @@ final class ContextPanel: UIView {
 }
 
 private extension ContextPanel {
+    func choiceButton(_ name: String, selected: Bool, event: Action) -> UIButton {
+        let cell = action("", event: event, fill: selected ? blue : soft)
+        cell.accessibilityLabel = name
+        if selected { cell.accessibilityTraits.insert(.selected) }
+        let label = textLabel((selected ? "✓  " : "") + name, color: selected ? .white : .label)
+        label.isAccessibilityElement = false
+        label.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .systemFont(ofSize: 14, weight: .semibold))
+        label.translatesAutoresizingMaskIntoConstraints = false
+        cell.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 10),
+            label.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -8),
+            label.topAnchor.constraint(equalTo: cell.topAnchor, constant: 5),
+            label.bottomAnchor.constraint(equalTo: cell.bottomAnchor, constant: -5)
+        ])
+        return cell
+    }
+
     func action(_ title: String, event: Action, fill: UIColor? = nil) -> UIButton {
         let button = control(title, fill: fill)
         button.addAction(UIAction { [weak self, weak button] _ in
@@ -255,16 +272,19 @@ private extension ContextPanel {
     func control(_ title: String, fill: UIColor? = nil) -> UIButton {
         let button = UIButton(type: .system)
         button.accessibilityLabel = title
-        button.setTitle(title, for: .normal)
+        if !title.isEmpty { button.setTitle(title, for: .normal) }
         button.titleLabel?.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
             for: .systemFont(ofSize: 14, weight: .semibold), maximumPointSize: 19)
         button.titleLabel?.adjustsFontForContentSizeCategory = true
         button.titleLabel?.adjustsFontSizeToFitWidth = true
         button.titleLabel?.minimumScaleFactor = 0.75
-        button.backgroundColor = fill
-        button.tintColor = fill == blue ? .white : tint
-        button.setTitleColor(button.tintColor, for: .normal)
-        button.setTitleColor(.secondaryLabel, for: .disabled)
+        paint { [blue, tint] traits in
+            let background = button.isEnabled ? fill : .tertiarySystemFill
+            button.backgroundColor = background?.resolvedColor(with: traits)
+            button.tintColor = fill == blue ? .white : tint.resolvedColor(with: traits)
+            button.setTitleColor(button.tintColor, for: .normal)
+            button.setTitleColor(UIColor.secondaryLabel.resolvedColor(with: traits), for: .disabled)
+        }
         button.layer.cornerRadius = 12
         button.layer.cornerCurve = .continuous
         button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
@@ -273,12 +293,12 @@ private extension ContextPanel {
     }
 
     func check(_ title: String, selected: Bool) -> UIButton {
-        let check = control(title)
-        check.setTitleColor(.label, for: .normal)
+        let check = control("  " + title)
+        check.accessibilityLabel = title
+        paint { check.setTitleColor(UIColor.label.resolvedColor(with: $0), for: .normal) }
         check.contentHorizontalAlignment = .leading
         check.titleLabel?.numberOfLines = 0
         check.titleLabel?.font = .preferredFont(forTextStyle: .footnote)
-        check.setTitle("  " + title, for: .normal)
         updateCheck(check, selected: selected)
         return check
     }
@@ -293,31 +313,25 @@ private extension ContextPanel {
         button.accessibilityIdentifier = id
         button.accessibilityLabel = name
         button.accessibilityValue = value ?? "Non précisée"
-        let nameLabel = UILabel()
-        nameLabel.font = .preferredFont(forTextStyle: .subheadline)
-        nameLabel.adjustsFontForContentSizeCategory = true
-        nameLabel.text = name
-        let selection = UILabel()
-        selection.text = value ?? "Choisir"
+        let nameLabel = textLabel(name)
+        let selection = textLabel(value ?? "Choisir", color: tint)
         selection.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .semibold))
-        selection.adjustsFontForContentSizeCategory = true
-        selection.textColor = tint
-        selection.numberOfLines = 0
         selection.textAlignment = .right
         let arrow = UIImageView(image: UIImage(systemName: "chevron.right"))
-        arrow.tintColor = tint
         arrow.setContentHuggingPriority(.required, for: .horizontal)
         arrow.setContentCompressionResistancePriority(.required, for: .horizontal)
         let stack = UIStackView(arrangedSubviews: [nameLabel, selection, arrow])
         nameLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-        nameLabel.numberOfLines = 0
         stack.spacing = 6
         stack.alignment = .center
         stack.isUserInteractionEnabled = false
         stack.translatesAutoresizingMaskIntoConstraints = false
         button.addSubview(stack)
         let separator = UIView()
-        separator.backgroundColor = .separator
+        paint { [tint] traits in
+            arrow.tintColor = tint.resolvedColor(with: traits)
+            separator.backgroundColor = UIColor.separator.resolvedColor(with: traits)
+        }
         separator.translatesAutoresizingMaskIntoConstraints = false
         button.addSubview(separator)
         NSLayoutConstraint.activate([
@@ -335,14 +349,14 @@ private extension ContextPanel {
         list.addArrangedSubview(button)
     }
 
-    func heading(_ title: String, trailing: UIButton) {
-        let heading = UILabel()
-        heading.text = title
-        heading.font = .preferredFont(forTextStyle: .headline)
-        heading.adjustsFontForContentSizeCategory = true
-        heading.accessibilityTraits.insert(.header)
-        heading.numberOfLines = 0
-        row([heading, trailing])
+    func textLabel(_ text: String, style: UIFont.TextStyle = .subheadline, color: UIColor = .label) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.font = .preferredFont(forTextStyle: style)
+        label.adjustsFontForContentSizeCategory = true
+        label.numberOfLines = 0
+        paint { label.textColor = color.resolvedColor(with: $0) }
+        return label
     }
 
     func row(_ cells: [UIView], equal: Bool = false) {
@@ -355,12 +369,7 @@ private extension ContextPanel {
 
     @discardableResult
     func note(_ text: String, primary: Bool = false) -> UILabel {
-        let label = UILabel()
-        label.text = text
-        label.font = .preferredFont(forTextStyle: primary ? .subheadline : .footnote)
-        label.adjustsFontForContentSizeCategory = true
-        label.textColor = primary ? .label : .secondaryLabel
-        label.numberOfLines = 0
+        let label = textLabel(text, style: primary ? .subheadline : .footnote, color: primary ? .label : .secondaryLabel)
         list.addArrangedSubview(label)
         return label
     }

@@ -100,11 +100,13 @@ final class KeyboardViewController: UIInputViewController {
         KeyboardStage.grid.mark()
     }
 
+    private var fieldInk: UIColor { UIColor.label.resolvedColor(with: traitCollection) }
+
     @objc private func refreshPalette() {
         let dark = traitCollection.userInterfaceStyle == .dark
         let solid = UIAccessibility.isReduceTransparencyEnabled || traitCollection.accessibilityContrast == .high
-        strip.overrideUserInterfaceStyle = traitCollection.userInterfaceStyle
-        if !reading.arrangedSubviews.isEmpty { panel.overrideUserInterfaceStyle = traitCollection.userInterfaceStyle }
+        strip.applyPalette(traitCollection)
+        status.textColor = lastIndicator == .neutral ? fieldInk : lastIndicator.ink.resolvedColor(with: traitCollection)
         let values: [CGFloat] = dark ? [0.11, 0.085, 0.075, 0.065] : [0.84, 0.85, 0.865, 0.875]
         status.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
             for: .systemFont(ofSize: 13, weight: .medium), maximumPointSize: 17, compatibleWith: traitCollection)
@@ -117,6 +119,8 @@ final class KeyboardViewController: UIInputViewController {
             UIColor(red: $0, green: $0 + 0.035, blue: $0 + 0.088, alpha: solid ? 1 : 0.96).cgColor
         }
         if !reading.arrangedSubviews.isEmpty {
+            reviewPanel.applyPalette(traitCollection)
+            contextPanel?.applyPalette(traitCollection)
             let tint = dark ? UIColor(red: 0.08, green: 0.13, blue: 0.21, alpha: 0.96)
                 : UIColor(red: 0.97, green: 0.98, blue: 1, alpha: 0.93)
             panel.contentView.backgroundColor = solid ? .secondarySystemBackground : tint
@@ -366,7 +370,7 @@ final class KeyboardViewController: UIInputViewController {
         displayCue(hint, indicator: indicator, source: "Règles locales", sample: sample)
         if staged && hint == nil && sample.count <= 2000 {
             status.text = details.label.isEmpty ? "Contexte actif" : details.label
-            status.textColor = GlassKey.accentText
+            status.textColor = GlassKey.accentText.resolvedColor(with: traitCollection)
         }
         if !sample.isEmpty && sample.count <= 2000 {
             let choice = languageChoice
@@ -393,7 +397,7 @@ final class KeyboardViewController: UIInputViewController {
         review.markForReview(indicator)
         review.accessibilityLabel = "Nuance"
         review.accessibilityValue = hint.map { indicator.bannerTitle + ". " + $0 + " " + source }
-        status.textColor = indicator.ink
+        status.textColor = indicator.ink.resolvedColor(with: traitCollection)
         if let hint {
             status.text = hint
         } else if sample.count > 2000 {
@@ -798,7 +802,7 @@ final class KeyboardViewController: UIInputViewController {
             for case let key as GlassKey in row.arrangedSubviews {
                 if key.accessibilityLabel == "Majuscule" {
                     let icon = caps ? "capslock.fill" : enabled ? "shift.fill" : "shift"
-                    key.setImage(UIImage(systemName: icon, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)), for: .normal)
+                    key.setSymbol(icon)
                 } else if let title = key.title(for: .normal), title.count == 1 {
                     let value = enabled ? title.uppercased() : title.lowercased()
                     key.setTitle(value, for: .normal)
@@ -967,10 +971,10 @@ final class KeyboardViewController: UIInputViewController {
             panel.layer.add(reveal, forKey: "reveal")
         }
         status.backgroundColor = .clear
-        status.textColor = .label
+        status.textColor = fieldInk
         scroll.contentOffset = .zero
         detail.attributedText = nil
-        detail.textColor = .label
+        detail.textColor = fieldInk
         detail.font = .preferredFont(forTextStyle: .footnote)
         detail.text = message
     }
@@ -1235,7 +1239,7 @@ final class KeyboardViewController: UIInputViewController {
         apply.isHidden = true
         strip.showContextState(details.label.isEmpty ? "Contexte actif" : details.label)
         status.text = details.label.isEmpty ? "Contexte actif" : details.label
-        status.textColor = GlassKey.accentText
+        status.textColor = GlassKey.accentText.resolvedColor(with: traitCollection)
         if restartTimer { startContextTimer() }
     }
     private func editPrivateNote(_ value: String?) {
@@ -1268,7 +1272,7 @@ final class KeyboardViewController: UIInputViewController {
         contextButton?.isEnabled = false
         settingsButton?.isEnabled = false
         status.text = text.isEmpty ? "Note privée · valide avec ↵" : String(text.suffix(46))
-        status.textColor = .label
+        status.textColor = fieldInk
     }
     private func finishContextEdit(save: Bool) {
         guard checkLifetime(interaction: true) else { return }
@@ -1416,7 +1420,7 @@ final class KeyboardViewController: UIInputViewController {
         showCard("")
         scroll.isHidden = true
         if contextPanel == nil {
-            let content = ContextPanel(in: panel.contentView)
+            let content = ContextPanel(in: panel.contentView, traits: traitCollection)
             contextPanel = content
             content.perform = { [weak self, weak content] action in
                 guard let self, let content, self.contextPanel === content,
@@ -1483,7 +1487,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func pasteButton(image: Bool) -> UIView {
-        let target = PasteTarget(image: image)
+        let target = PasteTarget(image: image, traits: traitCollection)
         target.receive = { [weak self, weak target] text in
             guard let self, let target, target.window != nil, self.attached, let content = self.contextPanel,
                   target.isDescendant(of: content), self.importing, !self.editingContext, self.checkLifetime(),
@@ -1656,7 +1660,7 @@ private extension KeyboardViewController {
 private final class PasteTarget: UIView {
     var receive: ((String?) -> Void)?
     private let image: Bool
-    init(image: Bool) {
+    init(image: Bool, traits: UITraitCollection) {
         self.image = image
         let label = image ? "Capture" : "Coller"
         super.init(frame: .zero)
@@ -1672,13 +1676,23 @@ private final class PasteTarget: UIView {
         caption.adjustsFontSizeToFitWidth = true
         caption.minimumScaleFactor = 0.72
         let row = UIStackView(arrangedSubviews: [paste, caption])
-        row.spacing = 3
+        row.spacing = 2
+        row.layer.cornerRadius = 12
+        let applyColors: (UITraitCollection) -> Void = { appearance in
+            let accent = GlassKey.accentText.resolvedColor(with: appearance)
+            caption.textColor = accent
+            row.backgroundColor = accent.withAlphaComponent(0.10)
+        }
+        applyColors(traits)
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (target: PasteTarget, _: UITraitCollection) in
+            applyColors(target.traitCollection)
+        }
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([
             row.topAnchor.constraint(equalTo: topAnchor), row.bottomAnchor.constraint(equalTo: bottomAnchor),
             row.leadingAnchor.constraint(equalTo: leadingAnchor), row.trailingAnchor.constraint(equalTo: trailingAnchor),
-            paste.widthAnchor.constraint(equalToConstant: 38)
+            paste.widthAnchor.constraint(equalToConstant: 44)
         ])
     }
     required init?(coder: NSCoder) { fatalError() }

@@ -138,6 +138,8 @@ final class KeyboardStrip: UIStackView {
     let settings = UIButton(type: .system)
     let undo = UIButton(type: .system)
     private let middle = UIView()
+    private var ink = UIColor.label
+    private var accent = GlassKey.accentText
 
     init() {
         super.init(frame: .zero)
@@ -160,9 +162,24 @@ final class KeyboardStrip: UIStackView {
         keyboard.isHidden = true
         settings.showsMenuAsPrimaryAction = true
         history.accessibilityHint = "Ajouter un échange ou préciser ton intention"
-        backgroundColor = UIColor { traits in
-            if traits.accessibilityContrast == .high { return .systemBackground }
-            return traits.userInterfaceStyle == .dark
+    }
+
+    func applyPalette(_ traits: UITraitCollection) {
+        ink = UIColor.label.resolvedColor(with: traits)
+        accent = GlassKey.accentText.resolvedColor(with: traits)
+        for button in [history, keyboard, settings, undo] {
+            button.tintColor = accent
+            button.setTitleColor(accent, for: .normal)
+        }
+        for case let button as UIButton in suggestions.arrangedSubviews {
+            button.setTitleColor(ink, for: .normal)
+        }
+        review.setTitleColor(accent, for: .normal)
+        if history.accessibilityValue != nil { history.backgroundColor = accent.withAlphaComponent(0.15) }
+        if traits.accessibilityContrast == .high {
+            backgroundColor = UIColor.systemBackground.resolvedColor(with: traits)
+        } else {
+            backgroundColor = traits.userInterfaceStyle == .dark
                 ? UIColor(red: 0.12, green: 0.18, blue: 0.27, alpha: 1)
                 : UIColor(red: 0.97, green: 0.985, blue: 1, alpha: 1)
         }
@@ -220,7 +237,7 @@ final class KeyboardStrip: UIStackView {
 
     func showContextState(_ label: String?) {
         history.accessibilityValue = label
-        history.backgroundColor = label == nil ? .clear : GlassKey.accentText.withAlphaComponent(0.15)
+        history.backgroundColor = label == nil ? .clear : accent.withAlphaComponent(0.15)
         history.layer.cornerRadius = 15
         history.setImage(UIImage(systemName: label == nil ? "square.3.layers.3d" : "square.3.layers.3d.top.filled"), for: .normal)
     }
@@ -255,6 +272,7 @@ final class KeyboardStrip: UIStackView {
                     divider.centerYAnchor.constraint(equalTo: button.centerYAnchor)
                 ])
             }
+            button.setTitleColor(ink, for: .normal)
             suggestions.addArrangedSubview(button)
         }
         suggestions.isHidden = suggestions.arrangedSubviews.isEmpty

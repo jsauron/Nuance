@@ -41,6 +41,7 @@ final class GlassKey: UIButton {
         return true
     }
     private var paintedBounds = CGRect.null
+    private(set) var symbolView: UIImageView?
     private let face = CAGradientLayer()
     private let rim: CAGradientLayer?
     var hasRim: Bool { rim != nil }
@@ -53,9 +54,6 @@ final class GlassKey: UIButton {
         let pill = style == .pill || style == .primary
         face.locations = [0, 0.12, 0.43, 0.65, 0.91, 1]
         face.cornerCurve = .continuous
-        // UIButton can insert its image layer at index zero during layout.
-        // Keep the glass behind the symbol in both system appearances.
-        face.zPosition = -1
         layer.insertSublayer(face, at: 0)
         if let rim { layer.addSublayer(rim) }
         layer.shadowColor = (accented ? UIColor(red: 0, green: 0.52, blue: 1, alpha: 1) : UIColor.black).cgColor
@@ -66,8 +64,16 @@ final class GlassKey: UIButton {
         tintAdjustmentMode = .normal
         tintColor = accented ? .white : .label
         if let symbol {
-            setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)), for: .normal)
-            imageView?.layer.zPosition = 1
+            // Own the foreground view. UIButton can reorder its built-in image
+            // behind the glass when updating the system button configuration.
+            let glyph = UIImageView()
+            glyph.contentMode = .center
+            glyph.isUserInteractionEnabled = false
+            glyph.isAccessibilityElement = false
+            glyph.layer.zPosition = 1
+            addSubview(glyph)
+            symbolView = glyph
+            setSymbol(symbol)
         } else {
             setTitle(title, for: .normal)
             setTitleColor(accented ? .white : .label, for: .normal)
@@ -94,6 +100,11 @@ final class GlassKey: UIButton {
         registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) { (key: GlassKey, _: UITraitCollection) in
             key.refreshPalette()
         }
+    }
+
+    func setSymbol(_ name: String) {
+        let config = UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)
+        symbolView?.image = UIImage(systemName: name, withConfiguration: config)?.withRenderingMode(.alwaysTemplate)
     }
 
     private static func makeRim() -> CAGradientLayer {
@@ -137,6 +148,7 @@ final class GlassKey: UIButton {
             }
         }
         if accented { layer.shadowColor = colors[2].cgColor }
+        symbolView?.tintColor = dark ? .white : UIColor(red: 0.05, green: 0.09, blue: 0.16, alpha: 1)
         face.colors = colors.map(\.cgColor)
         layer.shadowOpacity = accented ? 0.25 : (dark ? 0.42 : 0.15)
         titleLabel?.layer.shadowOpacity = 0
@@ -151,6 +163,7 @@ final class GlassKey: UIButton {
         let radius = (style == .pill || style == .primary) ? bounds.height / 2 : min(10, bounds.height * 0.25)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        symbolView?.frame = bounds
         face.frame = bounds
         face.cornerRadius = radius
         if let rim, let outline = rim.mask as? CAShapeLayer {

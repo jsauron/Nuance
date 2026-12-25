@@ -20,6 +20,8 @@ final class ReviewPanel: NSObject {
     private let another = UIButton(type: .system)
     private let actions = UIStackView()
     private var otherVersion: (text: String, origin: String)?
+    private var accent = GlassKey.accentText
+    private var foreground = UIColor.label
 
     override init() {
         super.init()
@@ -32,11 +34,7 @@ final class ReviewPanel: NSObject {
         card.setCustomSpacing(2, after: proposal)
         card.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(card)
-        scroll.backgroundColor = UIColor { style in
-            style.userInterfaceStyle == .dark
-                ? UIColor(red: 0.05, green: 0.10, blue: 0.18, alpha: 0.82)
-                : UIColor(red: 0.97, green: 0.98, blue: 1, alpha: 0.9)
-        }
+        scroll.backgroundColor = .clear
         NSLayoutConstraint.activate([
             card.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 10),
             card.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -10),
@@ -45,6 +43,22 @@ final class ReviewPanel: NSObject {
             card.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -26)
         ])
         clear()
+        applyPalette(scroll.traitCollection)
+    }
+
+    // The controller knows the keyboard appearance even before the card has a window.
+    func applyPalette(_ traits: UITraitCollection) {
+        accent = GlassKey.accentText.resolvedColor(with: traits)
+        foreground = UIColor.label.resolvedColor(with: traits)
+        detail.textColor = heading.isHidden ? foreground : accent
+        hint.textColor = accent
+        explanation.textColor = foreground
+        source.textColor = foreground.withAlphaComponent(traits.accessibilityContrast == .high ? 1 : 0.74)
+        phrase.textColor = proposal.isEnabled ? .white : foreground
+        for control in [explain, another] {
+            control.tintColor = accent
+            control.setTitleColor(accent, for: .normal)
+        }
     }
 
     private func configureLabels() {
@@ -54,15 +68,12 @@ final class ReviewPanel: NSObject {
         }
         detail.accessibilityIdentifier = "NuanceReviewText"
         detail.heightAnchor.constraint(greaterThanOrEqualToConstant: 26).isActive = true
-        hint.textColor = GlassKey.accentText
         hint.font = .preferredFont(forTextStyle: .footnote)
         hint.accessibilityIdentifier = "NuanceSelectionHint"
         explanation.font = .preferredFont(forTextStyle: .subheadline)
-        explanation.textColor = .label
         explanation.accessibilityIdentifier = "NuanceExplanation"
         source.accessibilityIdentifier = "NuanceReviewSource"
         source.font = .preferredFont(forTextStyle: .caption1)
-        source.textColor = .secondaryLabel
         source.textAlignment = .right
         badge.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: .systemFont(ofSize: 12, weight: .semibold))
         badge.textColor = .white
@@ -88,7 +99,6 @@ final class ReviewPanel: NSObject {
             control.titleLabel?.adjustsFontForContentSizeCategory = true
             control.titleLabel?.numberOfLines = 0
             control.titleLabel?.textAlignment = .center
-            control.tintColor = GlassKey.accentText
             let minimum = control.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
             minimum.priority = .defaultHigh
             minimum.isActive = true
@@ -140,6 +150,7 @@ final class ReviewPanel: NSObject {
         explanation.text = nil
         detail.attributedText = nil
         detail.text = nil
+        detail.textColor = foreground
         detail.isHidden = false
         proposal.isEnabled = false
         proposal.accessibilityLabel = nil
@@ -163,7 +174,7 @@ final class ReviewPanel: NSObject {
         badge.backgroundColor = text.color
         source.text = advice.source
         detail.font = .preferredFont(forTextStyle: .callout)
-        detail.textColor = GlassKey.accentText
+        detail.textColor = accent
         detail.text = text.reason
         explanation.text = text.more
         explain.isHidden = text.more.isEmpty
@@ -194,7 +205,7 @@ final class ReviewPanel: NSObject {
     func requireSelection(ambiguous: Bool) {
         proposal.isEnabled = false
         proposal.accessibilityHint = nil
-        phrase.textColor = .label
+        phrase.textColor = foreground
         arrow.isHidden = true
         hint.isHidden = false
         hint.text = ambiguous ? "Sélectionne un extrait plus court puis touche Nuance." : "Sélectionne le passage à remplacer."
