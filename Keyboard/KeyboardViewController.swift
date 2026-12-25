@@ -14,7 +14,7 @@ final class KeyboardViewController: UIInputViewController {
     }
     private var rewrite = ""
     private var showingProbe = false
-    private var reviewStart: TimeInterval?
+    private var reviewWindow: ReviewWindow?
     private var insertionCheck: Task<Void, Never>?
     private var shifted = false
     #if QWERTY
@@ -310,7 +310,7 @@ final class KeyboardViewController: UIInputViewController {
         discardUndo()
         insertionCheck?.cancel()
         insertionCheck = nil
-        reviewStart = nil
+        reviewWindow = nil
         showingProbe = false
         if resetCard || lastIndicator != .neutral {
             review.markForReview(.neutral)
@@ -999,7 +999,7 @@ final class KeyboardViewController: UIInputViewController {
 
         let token = generation
 
-        reviewStart = ProcessInfo.processInfo.systemUptime
+        reviewWindow = ReviewWindow()
         clearContext(keepingDeadline: true)
         // Carry only the two choices back to the same, unchanged draft.
         details = ReviewContext(relationship: options.relationship, intention: options.intention)
@@ -1016,7 +1016,7 @@ final class KeyboardViewController: UIInputViewController {
     }
     private func continueReview(_ local: Advice, original: DraftSnapshot, options: ReviewContext,
                                 turns: [Turn], token: Int) {
-        guard checkLifetime() else { return }
+        guard checkLifetime(), let window = reviewWindow else { return }
         guard snapshot == original else { showKeys(); return }
         let draft = original.draft
         detail.text = local.rewrite.isEmpty ? local.counsel : local.rewrite
@@ -1035,16 +1035,16 @@ final class KeyboardViewController: UIInputViewController {
             return
         }
         fallbackTask = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(Typing.reviewBudget)) } catch { return }
+            do { try await Task.sleep(until: window.deadline, clock: .continuous) } catch { return }
             guard let self, !Task.isCancelled, self.generation == token, !self.showingResult else { return }
             self.analysisTask?.cancel()
-            self.present(local.withReason("Délai IA dépassé"), original: original, options: options, turns: turns)
+            self.present(local.afterRejectedResponse("Délai IA dépassé"), original: original, options: options, turns: turns)
         }
         analysisTask = Task { [weak self] in
             let advice = await NuanceEngine.analyze(draft, context: turns, details: options)
             guard let self, !Task.isCancelled, self.generation == token, self.viewIfLoaded?.window != nil else { return }
             self.fallbackTask?.cancel()
-            self.present(advice, original: original, options: options, turns: turns, alternative: local)
+            self.present(window.resolve(advice, local: local), original: original, options: options, turns: turns, alternative: local)
         }
     }
     // An explanation label is not a quotation. Show only a span the host supplied.
@@ -1081,8 +1081,7 @@ final class KeyboardViewController: UIInputViewController {
     private func renderReview(_ advice: Advice, original: DraftSnapshot, options: ReviewContext,
                               alternative: Advice? = nil) {
         status.text = nil
-        if let start = reviewStart {
-            let duration = ProcessInfo.processInfo.systemUptime - start
+        if let duration = reviewWindow?.elapsed {
             review.accessibilityValue = duration < 1 ? "\(Int(duration * 1000)) ms" : String(format: "%.1f s", duration)
         }
         showingResult = true

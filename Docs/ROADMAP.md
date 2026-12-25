@@ -25,7 +25,7 @@ Les [maquettes validées UX01 à UX15](Product/Maquettes/README.md) sont la réf
 | Remplacement | Une seule insertion dans une sélection vérifiée. Plusieurs contrôles du résultat sur 750 ms maximum | Vérifier Messages et WhatsApp, y compris sélection intégrale, partielle, modifiée et emoji |
 | Détection | Pause locale de 85 ms, combinaisons supplémentaires, protections contre les faux positifs | Mesurer la latence visible et les alertes manquées sur des formulations inédites |
 | Reformulation | Alternatives ciblées pour les détails d’attente, la réciprocité et certaines limites | Relire des propositions à l’aveugle et noter les pertes de sens |
-| IA | Détection après 550 ms de pause sur les messages éligibles, coupure des alertes après 1,5 s de calcul. Relecture explicite limitée à 6 s | Chronométrer sur l’iPhone avec le diagnostic du clavier, à froid puis à chaud |
+| IA | Détection après 550 ms de pause sur les messages éligibles, coupure des alertes après 1,5 s de calcul. Attente du modèle limitée à 2,5 s dès la demande de relecture | Chronométrer sur l’iPhone avec le diagnostic du clavier, à froid puis à chaud |
 
 Le test Apple interne utilise un message inventé et indique le temps de classification. Il ne comprend ni la pause de frappe ni le rendu. Aucune saisie réelle n’est enregistrée. Dans les deux messageries, utiliser par exemple « Avant Tu m’en veux ? Promis ? Après », sélectionner la partie centrale et vérifier que les deux mots autour sont préservés sans envoi. Si les bords sont inconnus, le clavier refuse l’écriture.
 

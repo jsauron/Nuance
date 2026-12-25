@@ -74,13 +74,13 @@ enum ReviewGuard {
         let sources = turns.map(\.text) + [details.situation]
         guard eligibleInput(draft), sources.allSatisfy(eligibleInput), !requestsHelp(draft),
               DraftAttribution.authoredParts(draft) == nil,
+              !ReceivedPrompt.invites(draft, from: turns.last),
               changesMeaningfulWords(candidate, draft: draft),
               privateOutput(candidate, draft: draft, sources: sources) else { return false }
         if RewriteRule.verifies(candidate, draft: draft) { return true }
         // A request for an explanation, an explicit intention or a private note
         // may make an otherwise optional detail essential.
-        guard turns.isEmpty, details.situation.isEmpty,
-              [.unspecified, .reserve, .interestAndReserve].contains(details.intention) else { return false }
+        guard turns.isEmpty, details.allowsReserve else { return false }
         return RewriteRule.verifiesReserve(candidate, draft: draft)
     }
 
@@ -154,6 +154,8 @@ enum RewriteRule {
     }
 
     static func verifiesReserve(_ candidate: String, draft: String) -> Bool {
+        if let thought = ThoughtDisclosure.match(draft) { return thought.proposal == candidate }
+        if let attack = DirectAttack.match(draft) { return attack.proposal == candidate }
         let period = draft.hasSuffix(".") ? "." : ""
         guard period.isEmpty || candidate.hasSuffix(period) else { return false }
         let original = String(draft.dropLast(period.count))

@@ -15,10 +15,10 @@ enum ReadingCue: String {
         guard draft.count <= 2000, let (kind, _) = LocalReview.match(draft),
               let hint = LocalReview.hint(draft, kind: kind) else { return (.neutral, nil) }
         switch kind {
-        case .waiting, .monitoring, .privacy, .hesitation: return (.reserve, hint)
+        case .waiting, .monitoring, .privacy, .hesitation, .thought: return (.reserve, hint)
         case .uncertainty, .unfinished, .checking, .approval, .reciprocity: return (.clarify, hint)
         case .explanation, .repeated, .availability: return (.shorten, hint)
-        case .escalation: return (.pause, hint)
+        case .escalation, .directAttack: return (.pause, hint)
         case .boundary: return (.neutral, nil)
         }
     }
@@ -77,7 +77,7 @@ enum DraftAttribution {
 }
 
 enum LocalReview {
-    enum Kind { case uncertainty, unfinished, hesitation, checking, waiting, escalation, privacy, reciprocity, approval, explanation, repeated, boundary, availability, monitoring }
+    enum Kind { case uncertainty, unfinished, hesitation, checking, waiting, escalation, privacy, reciprocity, approval, explanation, repeated, boundary, availability, monitoring, thought, directAttack }
     static let groups: [(Kind, [String])] = [
         (.escalation, ["tu ne comprends jamais", "tu fais toujours", "tu m’énerves", "c’est de ta faute", "tu te fous de moi", "tu réponds jamais", "tu ne réponds jamais", "tu abuses vraiment"]),
         (.privacy, ["je n’ai jamais dit ça à personne", "je ne l’ai dit à personne", "mon diagnostic", "mes résultats médicaux", "mon salaire", "toute ma vie dépend de toi"]),
@@ -99,24 +99,8 @@ enum LocalReview {
     static func hint(_ draft: String, kind: Kind) -> String? {
         guard !ReviewGuard.requestsHelp(draft) else { return nil }
         if kind == .privacy, chosenConfidence(normalized(draft)) { return nil }
-        return hints[kind]
+        return kind.hint
     }
-
-    private static let hints: [Kind: String] = [
-        .uncertainty: "Tu peux dire ce que tu ressens sans tout expliquer.",
-        .unfinished: "Envie de préciser ta pensée maintenant ?",
-        .hesitation: "Envie de confier tout ça maintenant ?",
-        .checking: "Une seule question suffirait-elle ?",
-        .waiting: "Envie de raconter aussi l’attente ?",
-        .privacy: "Veux-tu partager ce détail par écrit ?",
-        .escalation: "Une pause avant de répondre ?",
-        .approval: "Quelle réponse aimerais-tu obtenir ?",
-        .reciprocity: "Veux-tu savoir si c’est partagé ?",
-        .explanation: "Quelle précision est vraiment utile ?",
-        .repeated: "Tu as déjà écrit cette phrase.",
-        .availability: "Envie de changer tes plans ?",
-        .monitoring: "Envie de préciser combien de fois ?",
-    ]
 
     // Compare words rather than punctuation, apostrophes or missing accents.
     static func words(_ input: String) -> [String] {
@@ -390,15 +374,24 @@ enum LocalReview {
         guard normalized(clean) != normalized(result) else { return nil }
         return result
     }
+    private static func result(_ level: String, _ signal: String, _ tip: String, _ rewrite: String = "") -> Advice {
+        Advice(exposure: level, signal: signal, counsel: tip, rewrite: rewrite, source: "Règles locales · sans IA")
+    }
+
+    private static func withoutSignal(_ draft: String, invited: Bool) -> Advice {
+        if invited { return result("Indéterminée", "Réponse à une invitation", "Conserver · On te donne la parole. Tu peux répondre avec le niveau de détail qui te convient.") }
+        if let short = concise(draft) {
+            return result("Indéterminée", "Version courte", "Tu peux commencer directement par ce que tu veux dire. Garde l’introduction si tu préfères une entrée plus douce.", short)
+        }
+        if let variant = alternative(draft) {
+            return result("Indéterminée", "Une autre formulation", "Ton intention est claire. Voici une autre façon de la dire si elle te ressemble davantage.", variant)
+        }
+        return result("Indéterminée", "Aucun indice évident", "Conserver · Si le message dit ce que tu souhaites partager, garde-le tel quel.")
+    }
+
     static func review(_ draft: String, _ context: [Turn]) -> Advice {
         let text = normalized(draft.trimmingCharacters(in: .whitespacesAndNewlines))
-        let last = context.last.map { normalized($0.text).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
-        let invited = context.last?.speaker == .other &&
-            ["peux-tu m’expliquer", "tu peux m’expliquer", "pourquoi ?", "pourquoi?", "pourquoi tu ", "je t’écoute", "tu peux m’en parler", "tu veux en parler", "tu veux m’en parler", "raconte-moi", "qu’est-ce qui s’est passé", "comment tu te sens"].contains(where: last.hasPrefix)
         let repeated = context.contains { $0.speaker == .me && normalized($0.text) == text }
-        func result(_ level: String, _ signal: String, _ tip: String, _ rewrite: String = "") -> Advice {
-            Advice(exposure: level, signal: signal, counsel: tip, rewrite: rewrite, source: "Règles locales · sans IA")
-        }
         guard !text.isEmpty, draft.count <= 2000 else {
             return result("Indéterminée", "Extrait nécessaire", "Sélectionne entre 1 et 2 000 caractères. Aucun texte tronqué n’a été analysé.")
         }
@@ -416,19 +409,13 @@ enum LocalReview {
             }.first
             return result("Indéterminée", span.map { "« " + $0 + " »" } ?? "Tes mots", question)
         }
+        let invited = ReceivedPrompt.invites(draft, from: context.last)
         let detected = matchPlain(draft)
         if repeated && !invited && detected?.0 != .boundary && !chosenConfidence(text) {
             return result("Indéterminée", "Déjà dans tes messages importés", "Attendre · Ce texte figure déjà dans l’échange. Veux-tu rappeler quelque chose d’important ou ajouter une précision ?")
         }
         guard let (kind, phrase) = detected else {
-            if invited { return result("Indéterminée", "Réponse à une invitation", "Conserver · On te donne la parole. Tu peux répondre avec le niveau de détail qui te convient.") }
-            if let short = concise(draft) {
-                return result("Indéterminée", "Version courte", "Tu peux commencer directement par ce que tu veux dire. Garde l’introduction si tu préfères une entrée plus douce.", short)
-            }
-            if let variant = alternative(draft) {
-                return result("Indéterminée", "Une autre formulation", "Ton intention est claire. Voici une autre façon de la dire si elle te ressemble davantage.", variant)
-            }
-            return result("Indéterminée", "Aucun indice évident", "Conserver · Si le message dit ce que tu souhaites partager, garde-le tel quel.")
+            return withoutSignal(draft, invited: invited)
         }
         let original = draft.replacingOccurrences(of: "'", with: "’")
         let excerpt = original.range(of: phrase, options: [.caseInsensitive, .diacriticInsensitive]).map { String(original[$0]) } ?? phrase
@@ -437,10 +424,14 @@ enum LocalReview {
             return result("Indéterminée", quote, part.kind.detailTip, part.proposal)
         }
         switch kind {
+        case .thought:
+            return ThoughtDisclosure.advice(draft, signal: quote, context: context)
+        case .directAttack:
+            return DirectAttack.advice(draft, signal: quote, context: context)
         case .monitoring:
             return result("Indéterminée", quote, invited
                 ? "Conserver · On t’invite à en parler. Garde les détails que tu souhaites partager."
-                : "Veux-tu préciser combien de fois tu as regardé ? Garde ce détail si tu veux en parler.")
+                : "Veux-tu détailler ce que tu as vérifié ? Tu peux aller directement à ce que tu souhaites savoir.")
         case .availability:
             return result("Indéterminée", quote, "Tu peux proposer un horaire sans t’engager à changer tes plans. Garde cette offre si tu le souhaites.")
         case .uncertainty:
@@ -479,8 +470,7 @@ enum LocalReview {
         case .boundary:
             return result("Faible", "Limite · " + quote, "Conserver · Tu peux poser cette limite sans ajouter d’excuse.")
         case .reciprocity:
-            let wasAsked = invited || (context.last?.speaker == .other &&
-                ["et toi, tu as ressenti quoi", "qu’est-ce que tu as ressenti", "tu as aimé notre soirée"].contains(where: last.hasPrefix))
+            let wasAsked = invited || ReceivedPrompt.asksFeeling(context.last)
             if wasAsked {
                 return result("Indéterminée", "Réciprocité · " + quote,
                               "Conserver · On te demande ton ressenti. Tu peux le dire franchement et poser ta question si elle compte pour toi.")
