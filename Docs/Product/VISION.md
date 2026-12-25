@@ -15,6 +15,7 @@ La réserve s’applique aussi aux émotions positives. Un message joyeux peut d
 | Cinq piliers et seize signaux | Familles validées, seuils à évaluer | [Critères](DETECTION_CRITERIA.md) |
 | L04c · Confidence choisie et surexposition émotionnelle | Quatre dimensions validées selon le contexte, évaluation du moteur à poursuivre | [98 cas et 31 principes](L04c/README.md) |
 | L04e · Repérage, intention et lien avec la réserve | Trois composants validés au niveau produit. Vigilance renforcée aussi pour les informations privées indirectement identifiables | [110 cas et 29 principes](L04e/README.md) · [Évaluation proposée](../AI/L04E_EVALUATION.md) |
+| L04g · Temporalité, changements d’avis et intentions multiples | Six ateliers validés selon le contexte. Implémentation et mesures à poursuivre | [342 cas et 72 principes](L04g/README.md) |
 | Protections et conflits entre signaux | Priorités à tester | [Arbitrages](PROTECTIONS.md) |
 | Coût sur iPhone | Protocole proposé | [Évaluation](../AI/IOS_EVALUATION.md) |
 | C01 à C12, dont cumul des confidences | Décisions produit validées | [Intelligence contextuelle](CONTEXT.md) |
