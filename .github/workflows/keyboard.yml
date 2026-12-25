@@ -39,9 +39,13 @@ jobs:
           xcrun simctl io booted screenshot "$RUNNER_TEMP/last.png" || true
           # Include first activation, even when the rest of the scenario lasts several minutes.
           xcrun simctl spawn booted log show --last 22m --style compact --predicate \
-            '(process == "NuanceKeyboard" OR process == "NuanceQwerty") AND (category == "ViewServices" OR category == "ViewServiceSessionActivityTracking" OR category == "lifecycle" OR messageType == error)' |
+            '(process == "NuanceKeyboard" OR process == "NuanceQwerty") AND (subsystem == "nuance.simulator" OR category == "ViewServices" OR category == "ViewServiceSessionActivityTracking" OR category == "lifecycle" OR messageType == error)' |
             awk '/NuanceKeyboard\[|NuanceQwerty\[/ {
               layout = /NuanceQwerty\[/ ? "QWERTY" : "AZERTY"
+              if ($(NF-2) == "NUANCE_STAGE" && $(NF-1) ~ /^(load|grid|appear|document|active|leaving|closed)$/ && $NF ~ /^[0-9]+$/) {
+                print "SIM_STAGE", layout, $(NF-1), $NF
+                next
+              }
               if (/Prepare for disconnection/) event = "disconnect"
               else if (/Adding session/) event = "attach"
               else if (/Removing session/) event = "detach"

@@ -8,6 +8,16 @@ private func closeKeyboardSettings(_ settings: XCUIApplication) {
     print("KEYBOARD_SETTINGS_CLOSED")
 }
 
+private var uptimeMS: Int { Int(ProcessInfo.processInfo.systemUptime * 1000) }
+
+@MainActor
+private func requestLayout(_ option: XCUIElement, layout: String, attempt: Int) {
+    let began = uptimeMS
+    print("SWITCH_TAP", layout, attempt, began)
+    option.tap()
+    print("LAYOUT_REQUESTED", layout, attempt, "tap_ms", uptimeMS - began)
+}
+
 @MainActor
 private func waitForLayout(_ layout: String, attempt: Int, ready: () -> Bool) {
     let start = ProcessInfo.processInfo.systemUptime
@@ -248,10 +258,7 @@ final class KeyboardLaunch: XCTestCase {
                         let option = app.descendants(matching: .any).matching(NSPredicate(format:
                             "label CONTAINS[c] 'Nuance' AND label CONTAINS[c] %@", layout)).firstMatch
                         if option.waitForExistence(timeout: 5), option.isHittable {
-                            let began = ProcessInfo.processInfo.systemUptime
-                            option.tap()
-                            let milliseconds = Int((ProcessInfo.processInfo.systemUptime - began) * 1000)
-                            print("LAYOUT_REQUESTED", layout, attempt, "tap_ms", milliseconds)
+                            requestLayout(option, layout: layout, attempt: attempt)
                         } else if !ready() && !selected() {
                             // A cold simulator can finish the press after the menu closes.
                             // Retry only after confirming a different active keyboard.
@@ -276,7 +283,7 @@ final class KeyboardLaunch: XCTestCase {
                 }
                 return
             }
-            print("LAYOUT_READY", layout)
+            print("LAYOUT_READY", layout, uptimeMS)
         }
         func verifyText(_ expected: String) {
             let inserted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value ==[c] %@", expected), object: editor)
@@ -286,12 +293,14 @@ final class KeyboardLaunch: XCTestCase {
         select("QWERTY")
         letter("q").tap()
         verifyText("q")
+        print("SWITCH_CONFIRMED QWERTY", uptimeMS)
         app.buttons["Effacer"].firstMatch.tap()
         verifyText("")
         select("AZERTY")
         let first = letter("a")
         first.tap()
         verifyText("a")
+        print("SWITCH_CONFIRMED AZERTY", uptimeMS)
         // A third-party keyboard exposes its controls without an XCUI keyboard container.
         let baseline = review.frame.minY
         let visibleArea = CGRect(x: app.frame.minX, y: baseline, width: app.frame.width, height: app.frame.maxY - baseline)

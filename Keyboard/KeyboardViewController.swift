@@ -54,6 +54,7 @@ final class KeyboardViewController: UIInputViewController {
     private lazy var apply = button("Copier sur cet iPhone", .primary) { [weak self] in self?.copyProposal() }
 
     override func viewDidLoad() {
+        KeyboardStage.load.mark()
         super.viewDidLoad()
         view.backgroundColor = .clear
         surface.locations = [0, 0.2, 0.58, 1]
@@ -146,6 +147,7 @@ final class KeyboardViewController: UIInputViewController {
         keys.axis = .vertical; keys.spacing = 6; keys.distribution = .fillEqually
         reading.isHidden = true
         buildKeys()
+        KeyboardStage.grid.mark()
     }
 
     @objc private func refreshPalette() {
@@ -220,14 +222,17 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     override func viewDidAppear(_ animated: Bool) {
+        KeyboardStage.appear.mark()
         super.viewDidAppear(animated)
         showLetterPreview = !UserDefaults.standard.bool(forKey: "hideLetters")
         attached = true
         view.setNeedsLayout()
         if keys.arrangedSubviews.isEmpty { buildKeys() }
         checkDocument()
+        KeyboardStage.document.mark()
         automaticShift()
         refreshCue()
+        KeyboardStage.active.mark()
     }
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
@@ -306,6 +311,7 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
     override func viewWillDisappear(_ animated: Bool) {
+        KeyboardStage.leaving.mark()
         attached = false
         let discardGrid = numeric || editingContext || pendingKey != nil || activeHold != nil || repeatTask?.isCancelled == false
         stopTypingEffects()
@@ -324,6 +330,7 @@ final class KeyboardViewController: UIInputViewController {
             review.setTitle("✦  Nuance", for: .normal)
             status.text = nil
         }
+        KeyboardStage.closed.mark()
     }
     private func checkDocument() {
         let current = textDocumentProxy.documentIdentifier

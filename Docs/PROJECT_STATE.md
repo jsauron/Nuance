@@ -74,4 +74,6 @@ Le [parcours après montage différé](https://github.com/jsauron/Nuance/actions
 
 La [bascule suivante](https://github.com/jsauron/Nuance/actions/runs/51785796563) a bloqué près de 46 s dans le geste de sélection AZERTY avant la vérification de la grille. Surveiller la durée du geste séparément de la boucle de disponibilité. La grille alphabétique inactive reste attachée au contrôleur à sa fermeture avec casse réinitialisée. Le changement de session continue à effacer les gestes, les propositions et le contexte. Les pages de chiffres, symboles et émojis et les grilles en édition privée sont démontées. L’index de développement est désactivé pour les deux simulateurs jetables.
 
+Comparer les horodatages monotones en millisecondes de `SWITCH_TAP`, `SIM_STAGE` (chargement, grille, apparition, document, activation, fermeture), `LAYOUT_READY` et `SWITCH_CONFIRMED` sur le même simulateur. Les étapes internes sont émises uniquement par la compilation de diagnostic du scénario clavier. Une étape manquante ne prouve pas un blocage. Seules les assertions de frappe prouvent l’insertion dans le champ fictif.
+
 Réserver KeyboardViewController.swift à une seule branche à la fois. Préparer les nouveaux cas de Nuance Lab sans retoucher les règles sur le jeu indépendant. Mettre à jour les preuves et les blocages à chaque fin de lot.

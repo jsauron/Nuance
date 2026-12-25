@@ -31,6 +31,10 @@ options=(-scheme KeyboardSimulator -project Nuance.xcodeproj
     -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO COMPILER_INDEX_STORE_ENABLE=NO
     -derivedDataPath "$RUNNER_TEMP/NuanceDerivedData" NUANCE_EPHEMERAL_SIM=1)
 
+if [[ "$1" == keyboard ]]; then
+    options+=('OTHER_SWIFT_FLAGS=$(inherited) -DNUANCE_SWITCH_TRACE')
+fi
+
 # Compile before boot so the simulator's first start doesn't compete with the compiler.
 echo "SIM_BUILD $1"
 xcodebuild build-for-testing "${options[@]}"

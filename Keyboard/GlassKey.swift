@@ -1,4 +1,20 @@
 import UIKit
+#if targetEnvironment(simulator) && NUANCE_SWITCH_TRACE
+    import os
+#endif
+
+// Closed vocabulary. Only the disposable keyboard test emits these events.
+enum KeyboardStage: String {
+    case load, grid, appear, document, active, leaving, closed
+
+    func mark() {
+        #if targetEnvironment(simulator) && NUANCE_SWITCH_TRACE
+            let ticks = Int(ProcessInfo.processInfo.systemUptime * 1000)
+            let logger = Logger(subsystem: "nuance.simulator", category: "KeyboardStartup")
+            logger.notice("NUANCE_STAGE \(self.rawValue, privacy: .public) \(ticks, privacy: .public)")
+        #endif
+    }
+}
 
 final class GlassKey: UIButton {
     static let accentText = UIColor { traits in

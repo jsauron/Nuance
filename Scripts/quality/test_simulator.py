@@ -52,6 +52,7 @@ if [[ "$*" == *"$FAIL_AT"* ]]; then exit 9; fi
                 self.assertIn("id=wanted ", invocation)
                 self.assertIn("NUANCE_EPHEMERAL_SIM=1", invocation)
                 self.assertIn("-parallel-testing-enabled NO", invocation)
+                self.assertEqual("-DNUANCE_SWITCH_TRACE" in invocation, suite == "keyboard")
             self.assertIn(f"-{selector}-testing:{FIXTURE} ", test)
             self.assertEqual(sum(line.startswith("xcodebuild ") for line in calls), 2)
 
