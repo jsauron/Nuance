@@ -18,7 +18,7 @@ Chaque résultat se rattache à la version du brouillon examinée. Utiliser des 
 | Étape | Sortie attendue pour le banc | Contre-exemple à rejouer |
 |---|---|---|
 | 01 · Repérer | Zéro, un ou plusieurs passages, source, négation, hypothèse et incertitude de découpage. Rechercher séparément détail et indice de volonté sans exiger leur lien à l’entrée. | 01-F2 contient une citation et une réaction personnelle. W43 montre le coût d’écarter le brouillon entier. |
-| 02 · Interpréter | Pour chaque détail, volonté exprimée ou inconnue, indices, conditions, moment, destinataire et canal connus. Préserver les limites et demandes d’aide. | 02-B1 et 02-B2 isolent le rôle du choix explicite. La difficulté à parler seule ne suffit pas. |
+| 02 · Interpréter | Pour chaque détail, volonté exprimée ou inconnue, indices, conditions, moment, destinataire et canal connus. Préserver les limites et demandes d’aide. | 02-B1 et 02-B2 illustrent la difficulté de se confier. Pour isoler l’effet du choix explicite au prochain test, garder le fait raconté identique et varier uniquement les mots qui expriment ce choix. |
 | 03 · Relier | Pour chaque rapprochement envisagé, portée de la préférence, objet du détail, compatibilité des personnes et des moments, lien direct, indirect, distinct ou incertain. Distinguer divulgation effective et concession annoncée. | 03-C3 et 03-C4 inversent le sens de la confidence. W32 sépare existence et contenu des lettres. |
 | Décider | Distinguer silence justifié, abstention, invitation étayée et panne. Donner la raison et les extraits utiles au contrôle. | W06 exprime le regret d’un coup d’échecs. Une émotion exprimée ensuite n’établit aucun regret de se confier. |
 
