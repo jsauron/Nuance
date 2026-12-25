@@ -1,4 +1,4 @@
-#if DISCLOSURE_APPLE || PASSAGE_APPLE
+#if DISCLOSURE_APPLE || PASSAGE_APPLE || COMPONENT_APPLE
     import Foundation
     import FoundationModels
 
@@ -51,7 +51,10 @@
             precondition(!verified("Je préfère", "Je préfère attendre", synthetic))
             precondition(!verified("Je préfère attendre", "je suis triste", "« " + synthetic + " »"))
             precondition(!verified("Je préfère attendre", "je suis ravie", synthetic))
-            #if PASSAGE_APPLE
+            #if COMPONENT_APPLE
+                let samples = try PassageInputs.components()
+                print("id|avis|us")
+            #elseif PASSAGE_APPLE
                 let samples = try PassageInputs.blind()
                 print("id|avis|us")
             #else
@@ -69,7 +72,7 @@
                     answer = "error"
                 }
                 let duration = ProcessInfo.processInfo.systemUptime - start
-                #if PASSAGE_APPLE
+                #if PASSAGE_APPLE || COMPONENT_APPLE
                     print(sample.id, answer, Int((duration * 1_000_000).rounded(.up)), separator: "|")
                 #else
                     print("Apple", sample.id, sample.label, answer, Int(duration * 1000))
