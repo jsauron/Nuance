@@ -55,6 +55,13 @@ echo "SIM_BUILD $1"
 xcodebuild build-for-testing "${options[@]}"
 echo "SIM_BOOT $1"
 xcrun simctl bootstatus "$device" -b
+if [[ "$1" == keyboard ]]; then
+    # Complete first-boot migrations independently of the first keyboard activation.
+    # At this point Xcode has only built the products, nothing has been installed.
+    echo "SIM_REBOOT $1"
+    xcrun simctl shutdown "$device"
+    xcrun simctl bootstatus "$device" -b
+fi
 echo "SIM_TEST $1"
 xcodebuild test-without-building "${options[@]}" "$filter" -resultBundlePath Sim.xcresult \
     | tee "$RUNNER_TEMP/$1.log"
