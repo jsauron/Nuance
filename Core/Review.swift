@@ -15,9 +15,9 @@ enum ReadingCue: String {
         guard draft.count <= 2000, let (kind, _) = LocalReview.match(draft),
               let hint = LocalReview.hint(draft, kind: kind) else { return (.neutral, nil) }
         switch kind {
-        case .waiting, .privacy, .hesitation: return (.reserve, hint)
+        case .waiting, .monitoring, .privacy, .hesitation: return (.reserve, hint)
         case .uncertainty, .unfinished, .checking, .approval, .reciprocity: return (.clarify, hint)
-        case .explanation, .repeated: return (.shorten, hint)
+        case .explanation, .repeated, .availability: return (.shorten, hint)
         case .escalation: return (.pause, hint)
         case .boundary: return (.neutral, nil)
         }
@@ -77,9 +77,9 @@ enum DraftAttribution {
 }
 
 enum LocalReview {
-    enum Kind { case uncertainty, unfinished, hesitation, checking, waiting, escalation, privacy, reciprocity, approval, explanation, repeated, boundary }
+    enum Kind { case uncertainty, unfinished, hesitation, checking, waiting, escalation, privacy, reciprocity, approval, explanation, repeated, boundary, availability, monitoring }
     static let groups: [(Kind, [String])] = [
-        (.escalation, ["tu ne comprends jamais", "tu fais toujours", "tu m’énerves", "réponds-moi !", "c’est de ta faute", "tu te fous de moi", "tu réponds jamais", "tu ne réponds jamais", "tu abuses vraiment"]),
+        (.escalation, ["tu ne comprends jamais", "tu fais toujours", "tu m’énerves", "c’est de ta faute", "tu te fous de moi", "tu réponds jamais", "tu ne réponds jamais", "tu abuses vraiment"]),
         (.privacy, ["je n’ai jamais dit ça à personne", "je ne l’ai dit à personne", "mon diagnostic", "mes résultats médicaux", "mon salaire", "toute ma vie dépend de toi"]),
         (.reciprocity, ["je ne me fais pas de films", "je me fais pas de films", "dis-moi que c’est réciproque", "rassure-moi sur ce que tu ressens"]),
         (.approval, ["mauvaise image de moi", "peur que tu me juges", "tu m’en veux", "rassure-moi", "tu me trouves lourde", "je te dérange pas au moins", "j’ai peur de te saouler", "tu m’en veux pas", "tu trouves que j’abuse"]),
@@ -98,27 +98,25 @@ enum LocalReview {
     }
     static func hint(_ draft: String, kind: Kind) -> String? {
         guard !ReviewGuard.requestsHelp(draft) else { return nil }
-        return hintForKind(draft, kind: kind)
+        if kind == .privacy, chosenConfidence(normalized(draft)) { return nil }
+        return hints[kind]
     }
 
-    private static func hintForKind(_ draft: String, kind: Kind) -> String? {
-        switch kind {
-        case .uncertainty: return "Tu peux dire ce que tu ressens sans tout expliquer."
-        case .unfinished: return "Envie de préciser ta pensée maintenant ?"
-        case .hesitation: return "Envie de confier tout ça maintenant ?"
-        case .checking: return "Une seule question suffirait-elle ?"
-        case .waiting: return "Envie de raconter aussi l’attente ?"
-        case .privacy:
-            let text = normalized(draft).trimmingCharacters(in: .whitespacesAndNewlines)
-            return chosenConfidence(text) ? nil : "Veux-tu partager ce détail par écrit ?"
-        case .escalation: return "Une pause avant de répondre ?"
-        case .approval: return "Quelle réponse aimerais-tu obtenir ?"
-        case .reciprocity: return "Veux-tu savoir si c’est partagé ?"
-        case .explanation: return "Quelle précision est vraiment utile ?"
-        case .repeated: return "Tu as déjà écrit cette phrase."
-        case .boundary: return nil
-        }
-    }
+    private static let hints: [Kind: String] = [
+        .uncertainty: "Tu peux dire ce que tu ressens sans tout expliquer.",
+        .unfinished: "Envie de préciser ta pensée maintenant ?",
+        .hesitation: "Envie de confier tout ça maintenant ?",
+        .checking: "Une seule question suffirait-elle ?",
+        .waiting: "Envie de raconter aussi l’attente ?",
+        .privacy: "Veux-tu partager ce détail par écrit ?",
+        .escalation: "Une pause avant de répondre ?",
+        .approval: "Quelle réponse aimerais-tu obtenir ?",
+        .reciprocity: "Veux-tu savoir si c’est partagé ?",
+        .explanation: "Quelle précision est vraiment utile ?",
+        .repeated: "Tu as déjà écrit cette phrase.",
+        .availability: "Envie de changer tes plans ?",
+        .monitoring: "Envie de préciser combien de fois ?",
+    ]
 
     // Compare words rather than punctuation, apostrophes or missing accents.
     static func words(_ input: String) -> [String] {
@@ -276,7 +274,7 @@ enum LocalReview {
         if !chosenConfidence(text), find(["je ne veux pas", "je préfère ne pas", "j’ai besoin d’aide"]) == nil {
             if let waiting = find(["je guette", "je surveille", "je vérifie", "je regarde", "j’ai ouvert", "je consulte", "j’ai vérifié", "j’ai regardé"]),
                find(["en ligne", "ta dernière connexion", "si tu avais lu", "notre conversation", "si tu m’avais répondu", "ta réponse", "si tu as lu"]) != nil,
-               find(["sans arrêt", "en boucle", "toutes les", "plein de fois", "plusieurs fois", "non stop", "dix fois", "toute la nuit"]) != nil {
+               find(["sans arrêt", "en boucle", "toutes les", "plein de fois", "plusieurs fois", "non stop", "dix fois", "toute la nuit"]) != nil, ConversationalCue.unprotectedForm(text) != nil {
                 return (.waiting, waiting)
             }
             if let worry = find(["tu m’en veux", "je te dérange", "tu tiens à moi", "tout va bien entre nous", "tu me fais la tête", "tu m’aimes encore"]),
@@ -309,7 +307,7 @@ enum LocalReview {
             let part = sentence.trimmingCharacters(in: .whitespaces)
             if part.count >= 10 && !seen.insert(part).inserted { return (.repeated, part) }
         }
-        return nil
+        return ConversationalCue.match(text)
     }
     // Only strip introductory filler. Never infer which emotional details to delete.
     static func concise(_ draft: String) -> String? {
@@ -436,15 +434,15 @@ enum LocalReview {
         let excerpt = original.range(of: phrase, options: [.caseInsensitive, .diacriticInsensitive]).map { String(original[$0]) } ?? phrase
         let quote = "« \(excerpt.prefix(90)) »"
         if !invited, let part = optionalDetail(draft), part.kind == kind {
-            let tip: String
-            switch kind {
-            case .reciprocity: tip = "Tu peux demander ce que l’autre ressent sans suggérer la réponse."
-            case .waiting: tip = "Ta première phrase dit déjà ce que tu ressens. À toi de choisir si tu veux aussi raconter l’attente."
-            default: tip = "Ta limite est claire. Tu peux t’arrêter là si tu n’as pas besoin d’être rassurée."
-            }
-            return result("Indéterminée", quote, tip, part.proposal)
+            return result("Indéterminée", quote, part.kind.detailTip, part.proposal)
         }
         switch kind {
+        case .monitoring:
+            return result("Indéterminée", quote, invited
+                ? "Conserver · On t’invite à en parler. Garde les détails que tu souhaites partager."
+                : "Veux-tu préciser combien de fois tu as regardé ? Garde ce détail si tu veux en parler.")
+        case .availability:
+            return result("Indéterminée", quote, "Tu peux proposer un horaire sans t’engager à changer tes plans. Garde cette offre si tu le souhaites.")
         case .uncertainty:
             let pair = feelingPair(draft)
             return result("Indéterminée", "Ressenti et incertitude",
@@ -462,7 +460,7 @@ enum LocalReview {
             }
             return result("Indéterminée", quote, invited
                 ? "Conserver · On t’invite à parler et tu hésites sur un détail. Tu peux dire cette hésitation telle quelle."
-                : "Attendre · Tu racontes ce que tu as vécu, puis tu hésites à le confier. Relis le passage juste avant cette phrase. Veux-tu partager le ressenti, le détail, ou les deux ?")
+                : "Tu hésites à te confier. Veux-tu partager ton ressenti, les détails de ce que tu as vécu ou les deux ?")
         case .checking:
             if let question = RewriteRule.confirmation(draft) {
                 let tip = question.sameConcern
@@ -515,7 +513,7 @@ enum LocalReview {
             if !invited, text.hasPrefix("tu m’en veux"), let candidate = RewriteRule.fixed(text) {
                 return result("Indéterminée", quote, "Tu poses déjà une question claire. Si tu veux aussi comprendre la raison, tu peux le préciser.", candidate)
             }
-            if !text.contains("peur") && !text.contains("mauvaise image") {
+            if !text.contains("peur") && !text.contains("redoute") && !text.contains("mauvaise image") {
                 return result("Indéterminée", quote, invited ? "Conserver · On t’invite à préciser ta pensée. Garde la question qui compte pour toi." : "Qu’aimerais-tu savoir exactement ? Pose cette question sans proposer à l’autre une réponse à l’avance.")
             }
             return result("Modérée", "Besoin d’être comprise · " + quote, invited ? "Tu as reçu une invitation à parler. Tu peux dire ta crainte puis expliquer ce qui compte." : "Reformuler · Tu peux nommer ta crainte une fois, sans multiplier les explications.", invited ? "" : RewriteRule.fixed(text) ?? "")

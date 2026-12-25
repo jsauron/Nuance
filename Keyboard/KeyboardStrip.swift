@@ -44,6 +44,48 @@ extension ReadingCue {
 }
 
 final class NuanceButton: UIButton {
+    // UX05 uses a distinct mark for the keyboard. Draw once per extension,
+    // independently of the host application's quotation-mark icon.
+    private static let keyboardMark: UIImage = {
+        let size = CGSize(width: 37, height: 37)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        return UIGraphicsImageRenderer(size: size, format: format).image { output in
+            let ctx = output.cgContext
+            ctx.addEllipse(in: CGRect(origin: .zero, size: size))
+            ctx.clip()
+            let colors = [UIColor(red: 0.74, green: 0.93, blue: 1, alpha: 1),
+                          UIColor(red: 0.15, green: 0.55, blue: 1, alpha: 1),
+                          UIColor(red: 0, green: 0.28, blue: 0.75, alpha: 1),
+                          UIColor(red: 0, green: 0.56, blue: 1, alpha: 1)]
+            let rgb = CGColorSpaceCreateDeviceRGB()
+            if let blue = CGGradient(colorsSpace: rgb, colors: colors.map(\.cgColor) as CFArray,
+                                     locations: [0, 0.35, 0.72, 1]) {
+                ctx.drawLinearGradient(blue, start: CGPoint(x: 10, y: -2), end: CGPoint(x: 26, y: 40),
+                                       options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+            }
+            let glow = UIColor(red: 0.47, green: 0.98, blue: 1, alpha: 1)
+            if let light = CGGradient(colorsSpace: rgb, colors: [glow.cgColor, glow.withAlphaComponent(0).cgColor] as CFArray,
+                                      locations: [0, 1]) {
+                let center = CGPoint(x: 15.5, y: 41)
+                ctx.drawRadialGradient(light, startCenter: center, startRadius: 2, endCenter: center, endRadius: 20, options: .drawsBeforeStartLocation)
+            }
+            ctx.translateBy(x: 7, y: 7)
+            ctx.scaleBy(x: 23.0 / 24, y: 23.0 / 24)
+            ctx.setStrokeColor(UIColor.white.cgColor)
+            ctx.setLineWidth(2.2)
+            ctx.setLineJoin(.round)
+            ctx.setLineCap(.round)
+            ctx.move(to: CGPoint(x: 3, y: 21))
+            ctx.addArc(center: CGPoint(x: 11.6, y: 11.7), radius: 9, startAngle: 2.55, endAngle: 8.15, clockwise: false)
+            ctx.closePath()
+            for y in [10, 14] {
+                ctx.move(to: CGPoint(x: 8, y: y))
+                ctx.addLine(to: CGPoint(x: 16, y: y))
+            }
+            ctx.strokePath()
+        }
+    }()
     private let disc = UIImageView()
     private let badge = UIImageView()
     private(set) var signal = ReadingCue.neutral
@@ -54,20 +96,21 @@ final class NuanceButton: UIButton {
         super.init(frame: .zero)
         accessibilityLabel = "Nuance"
         accessibilityHint = "Relire le passage sélectionné ou le texte visible"
-        disc.image = UIImage(named: "Mark", in: Bundle(for: NuanceButton.self), compatibleWith: nil)
-        disc.clipsToBounds = true
+        disc.image = Self.keyboardMark
+        disc.contentMode = .center
+        disc.isUserInteractionEnabled = false
         badge.contentMode = .center
         badge.tintColor = .white
-        badge.layer.borderWidth = 1.5
+        badge.layer.borderWidth = 2
         badge.layer.borderColor = UIColor.white.cgColor
-        badge.layer.cornerRadius = 9
+        badge.layer.cornerRadius = 11
         addSubview(disc)
         addSubview(badge)
         titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
         titleLabel?.adjustsFontSizeToFitWidth = true
         titleLabel?.minimumScaleFactor = 0.74
         setTitleColor(GlassKey.accentText, for: .normal)
-        narrow = widthAnchor.constraint(equalToConstant: 48)
+        narrow = widthAnchor.constraint(equalToConstant: 52)
         wide = widthAnchor.constraint(equalToConstant: 136)
         narrow.isActive = true
         markForReview(.neutral)
@@ -88,10 +131,11 @@ final class NuanceButton: UIButton {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let size = min(38, max(0, bounds.height - 9))
+        let size = min(43, max(0, bounds.height - 2))
         disc.frame = CGRect(x: (bounds.width - size) / 2, y: (bounds.height - size) / 2, width: size, height: size)
-        disc.layer.cornerRadius = size * 0.45
-        badge.frame = CGRect(x: disc.frame.maxX - 13, y: max(0, disc.frame.minY - 5), width: 18, height: 18)
+        disc.layer.cornerRadius = size / 2
+        badge.frame = CGRect(x: min(bounds.width - 22, disc.frame.maxX - 16),
+                             y: max(0, disc.frame.minY - 6), width: 22, height: 22)
         layer.shadowPath = disc.isHidden ? nil : UIBezierPath(ovalIn: disc.frame).cgPath
     }
 
@@ -103,18 +147,19 @@ final class NuanceButton: UIButton {
         let important = cue == .reserve || cue == .clarify || cue == .pause
         let color = cue.badgeColor
         badge.backgroundColor = color
-        badge.image = UIImage(systemName: cue.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 9, weight: .bold))
-        disc.layer.borderColor = color.cgColor
-        disc.layer.borderWidth = important ? 1.8 : 0
-        layer.shadowOffset = CGSize(width: 0, height: 2)
-        layer.shadowColor = color.cgColor
-        layer.shadowOpacity = important ? 0.35 : 0
-        layer.shadowRadius = 5
+        badge.image = UIImage(systemName: cue.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .bold))
+        let ring = cue == .pause ? UIColor(red: 1, green: 0.19, blue: 0.33, alpha: 1) : UIColor.systemOrange
+        disc.layer.borderColor = ring.cgColor
+        disc.layer.borderWidth = important ? 2 : 0
+        layer.shadowOffset = CGSize(width: 0, height: important ? 0 : 2)
+        layer.shadowColor = (important ? ring : UIColor.systemBlue).cgColor
+        layer.shadowOpacity = important ? 0.52 : 0.16
+        layer.shadowRadius = important ? 5 : 2
         guard changed else { return }
         layer.removeAnimation(forKey: "signal")
         guard important, !UIAccessibility.isReduceMotionEnabled, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
         let pulse = CABasicAnimation(keyPath: "shadowOpacity")
-        pulse.fromValue = 0.35
+        pulse.fromValue = layer.shadowOpacity
         pulse.toValue = 0.74
         pulse.duration = 0.3
         pulse.autoreverses = true
@@ -138,6 +183,7 @@ final class KeyboardStrip: UIStackView {
     let settings = UIButton(type: .system)
     let undo = UIButton(type: .system)
     private let middle = UIView()
+    private let cueLabel = UILabel()
     private var ink = UIColor.label
     private var accent = GlassKey.accentText
 
@@ -213,6 +259,36 @@ final class KeyboardStrip: UIStackView {
                 child.bottomAnchor.constraint(equalTo: middle.bottomAnchor)
             ])
         }
+        cueLabel.font = .systemFont(ofSize: 12, weight: .semibold)
+        cueLabel.accessibilityIdentifier = "NuanceSignalCaption"
+        cueLabel.textAlignment = .center
+        cueLabel.isAccessibilityElement = false // The button already speaks the full cue.
+        cueLabel.isHidden = true
+        cueLabel.translatesAutoresizingMaskIntoConstraints = false
+        middle.addSubview(cueLabel)
+        NSLayoutConstraint.activate([
+            cueLabel.leadingAnchor.constraint(equalTo: middle.leadingAnchor),
+            cueLabel.trailingAnchor.constraint(equalTo: middle.trailingAnchor),
+            cueLabel.topAnchor.constraint(equalTo: middle.topAnchor, constant: 2)
+        ])
+    }
+
+    // A completion can cover the longer question. Keep a short, visible
+    // action above the words without moving their touch targets.
+    func showSignal(_ signal: ReadingCue) {
+        review.markForReview(signal)
+        refreshCaption()
+    }
+
+    private func refreshCaption() {
+        let signal = review.signal
+        let visible = signal != .neutral && !suggestions.isHidden && undo.isHidden
+        cueLabel.isHidden = !visible
+        cueLabel.text = visible ? signal.bannerTitle : nil
+        cueLabel.textColor = signal.ink
+        for case let option as UIButton in suggestions.arrangedSubviews {
+            option.titleLabel?.transform = visible ? CGAffineTransform(translationX: 0, y: 7) : .identity
+        }
     }
 
     required init(coder: NSCoder) { fatalError() }
@@ -246,6 +322,7 @@ final class KeyboardStrip: UIStackView {
         guard !suggestions.isHidden || !suggestions.arrangedSubviews.isEmpty else { return }
         suggestions.arrangedSubviews.forEach { $0.removeFromSuperview() }
         suggestions.isHidden = true
+        cueLabel.isHidden = true
         status.isHidden = status.text?.isEmpty != false || !undo.isHidden
     }
 
@@ -276,6 +353,7 @@ final class KeyboardStrip: UIStackView {
             suggestions.addArrangedSubview(button)
         }
         suggestions.isHidden = suggestions.arrangedSubviews.isEmpty
+        refreshCaption()
         status.isHidden = !suggestions.isHidden || status.text?.isEmpty != false
     }
 }

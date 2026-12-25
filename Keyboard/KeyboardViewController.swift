@@ -394,7 +394,7 @@ final class KeyboardViewController: UIInputViewController {
             lastImpact = now
         }
         lastIndicator = indicator
-        review.markForReview(indicator)
+        strip.showSignal(indicator)
         review.accessibilityLabel = "Nuance"
         review.accessibilityValue = hint.map { indicator.bannerTitle + ". " + $0 + " " + source }
         status.textColor = indicator.ink.resolvedColor(with: traitCollection)
