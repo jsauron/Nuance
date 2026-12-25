@@ -52,6 +52,8 @@ Pour chaque lot, consulter les [correctifs UX et critères de sortie L01–L08](
 
 [L04c · Référentiel produit consolidé](Product/L04c/README.md). Les quatre ateliers valident 31 principes et 98 cas fictifs sur l’intimité, la volonté, la contradiction et la nécessité du détail. Ils couvrent 88 brouillons distincts. Réserver ces cas au développement. La vigilance et la réserve ont chacune leur propre règle C par défaut. Aucune modification du moteur installé.
 
-**Suite L04** · Annoter les passages et leurs liens sur de nouvelles familles fictives, puis comparer un candidat local aux références sur des cas indépendants. Distinguer les omissions, les alertes indues et les abstentions. Réserver les intentions et échanges confirmés à L05, puis vérifier la fidélité des propositions en L06.
+[L04d · Comparaison par passages](AI/L04D_PASSAGES.md). Sur 33 brouillons fictifs de 11 familles nouvelles, le prototype repère 1 conflit sur 11, les règles et le classifieur Apple de L04c sur Mac aucun. Les vecteurs ne changent aucune des 48 décisions. Une fausse alerte sur une confidence choisie dans les 15 textes complémentaires interdit toute intégration. Le diagnostic sans filtre repère 4 conflits sur 11 et interrompt deux confidences à préserver. Aucun changement du clavier.
+
+**Suite L04** · Séparer la recherche de passages du classement de leur lien. Mesurer les deux étapes sur des familles inédites après arbitrage humain. La série W est désormais réservée au développement. Réserver les intentions et échanges confirmés à L05, puis vérifier la fidélité des propositions en L06.
 
 Réserver KeyboardViewController.swift à une seule branche à la fois. Préparer les nouveaux cas de Nuance Lab sans retoucher les règles sur le jeu indépendant. Mettre à jour les preuves et les blocages à chaque fin de lot.

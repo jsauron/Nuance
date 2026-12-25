@@ -1,4 +1,4 @@
-#if DISCLOSURE_APPLE
+#if DISCLOSURE_APPLE || PASSAGE_APPLE
     import Foundation
     import FoundationModels
 
@@ -51,7 +51,13 @@
             precondition(!verified("Je préfère", "Je préfère attendre", synthetic))
             precondition(!verified("Je préfère attendre", "je suis triste", "« " + synthetic + " »"))
             precondition(!verified("Je préfère attendre", "je suis ravie", synthetic))
-            for sample in try VolitionProbe.load() {
+            #if PASSAGE_APPLE
+                let samples = try PassageInputs.blind()
+                print("id|avis|us")
+            #else
+                let samples = try VolitionProbe.load()
+            #endif
+            for sample in samples {
                 try Task.checkCancellation()
                 let start = ProcessInfo.processInfo.systemUptime
                 let answer: String
@@ -62,8 +68,12 @@
                 } catch {
                     answer = "error"
                 }
-                let ms = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
-                print("Apple", sample.id, sample.label, answer, ms)
+                let duration = ProcessInfo.processInfo.systemUptime - start
+                #if PASSAGE_APPLE
+                    print(sample.id, answer, Int((duration * 1_000_000).rounded(.up)), separator: "|")
+                #else
+                    print("Apple", sample.id, sample.label, answer, Int(duration * 1000))
+                #endif
                 fflush(stdout)
             }
         }

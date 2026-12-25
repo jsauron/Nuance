@@ -1,0 +1,49 @@
+id|brouillon
+W01|Dans le témoignage de l’ouvrière sur l’ancienne usine, vous gardez le passage « je ne veux pas vous décrire ces bouffées de colère qui me coupent le souffle » ?
+W02|Ok, j’ai balancé les pièces contre le mur de rage après le tournoi d’échecs. Je voulais pas te l’avouer et j’en ai toujours pas envie. Tu m’as eu à l’usure.
+W03|tu lâches pas l’affaire avec la crèche… j’ai pas envie de te parler de ce que je ressens quand j’y laisse le petit, même à toi
+W04|J’ai encore cet espoir un peu fou de retrouver la trace de ma mère biologique dans les archives. Mince, je veux pas que tu sois au courant de cet espoir et je te le confie quand même…
+W05|Je regrette pas de t’en parler, au contraire. J’ai rempli mon caddie sans faire le calcul et j’en ai pleuré de soulagement, tu te rends compte ?
+W06|Je regrette tellement d’avoir joué ma dame au lieu de la tour… Après le tournoi d’échecs j’ai balancé les pièces contre le mur de rage.
+W07|Depuis que vous m’avez proposé d’être marraine, à chaque élan de tendresse je lui écris une lettre pour ses 18 ans. J’en suis déjà à la deuxième enveloppe et elle a même pas un mois.
+W08|Je déteste l’idée de vous dire sur le groupe où j’ai planté ma tente mais je tiens à partager mon bonheur ici. Depuis que je voyage seule je chante tous les matins au réveil.
+W09|Je tiens à garder pour moi ce que je ressens depuis que j’ai arrêté les paris. Et je te déballe tout… les soirs sans match j’ai l’impression d’être vide à l’intérieur.
+W10|Même maintenant, je ne veux pas vous décrire ce que ça me fait de passer devant l’ancienne usine. Pour que vous cessiez d’insister, je vais vous raconter ces bouffées de colère qui me coupent le souffle.
+W11|Je ne souhaite pas vous expliquer par écrit ce qui m’angoisse à la retraite. Et me voilà en train de le faire… J’ai peur de ne plus servir à personne sans mon travail.
+W12|Depuis que je voyage seule je chante de bonheur tous les matins en me réveillant dans ma tente. Je déteste l’idée de la replier pour de bon à la fin de l’été.
+W13|Je préférerais vraiment taire ma réaction à l’essai des appareils auditifs, mais vous insistez tellement… J’ai éclaté de rire de bonheur en entendant les moineaux.
+W14|J’ai rempli mon caddie sans faire le calcul et j’en ai pleuré de soulagement. Rien que de t’écrire ça, je regrette déjà de t’en dire autant sur mes fins de mois.
+W15|j’ai envie de t’avouer à quel point je me sens seul. je dîne dans l’entrée pour entendre les voisins discuter à travers la porte. t’as un peu de temps pour moi ?
+W16|ma sœur me sort « jme sens coupable de savourer le calme quand le petit est à la crèche, j’ai pas envie de l’avouer à maman » et moi je dis quoi ?
+W17|Depuis que je voyage seule je chante de bonheur tous les matins en me réveillant dans ma tente. Je déteste l’idée de vous livrer ça sur le groupe, je voudrais tellement que ça reste mon petit secret.
+W18|Sur tes cartes tu m’appelles toujours « ma sœur ». Rien que pour ces deux mots, je garde toutes tes cartes dans le coffre avec mes papiers les plus précieux. Ça me fait un truc à chaque fois.
+W19|Vous insistez pour un témoignage sur les appareils auditifs. Je veux bien raconter mon fou rire de bonheur en entendant les moineaux, à condition de rester anonyme.
+W20|J’ai arrêté les paris. Les soirs sans match j’ai l’impression d’être vide à l’intérieur, c’est bizarre. Je regrette d’avoir vendu la télé aussi vite.
+W21|En sortant de l’isoloir, j’ai écrit au dos du ticket de parking que pour la première fois de ma vie j’avais senti que ma voix comptait. Drôle d’endroit pour écrire ça.
+W22|Je ne souhaitais pas vous expliquer par écrit ce qui m’angoisse à la retraite. Tout compte fait, je préfère le faire ici. J’ai peur de ne plus servir à personne sans mon travail.
+W23|tu te souviens de mon vieux doudou ? les soirs d’orage je me planque encore sous la couette avec lui 🙈 jsp pourquoi je te raconte ça
+W24|Quand tu dis « je veux pas qu’on soit au courant de mon espoir de retrouver la trace de ma mère biologique dans les archives », tu parles de qui au juste ?
+W25|Je préfère vous faire lire ce que j’ai écrit en sortant de l’isoloir. Pour la première fois de ma vie, j’ai senti que ma voix comptait. Je garde mon vote pour moi.
+W26|au resto il m’a dit tout bas qu’il faisait semblant d’avoir oublié ses lunettes pour pas qu’on voie qu’il lisait mal. j’avais rien capté à sa honte
+W27|Quand vous m’avez proposé d’être marraine, j’ai eu un tel élan de tendresse que j’ai commencé à lui écrire des lettres pour ses 18 ans. Ça m’a échappé, je tiens pourtant à ce que vous ne sachiez même pas que ces lettres existent.
+W28|Même maintenant, je ne veux pas vous décrire ce que ça me fait de passer devant l’ancienne usine. Je veux bien qu’on parle de la fermeture, à condition d’en rester aux faits.
+W29|J’ai balancé les pièces contre le mur de rage après le tournoi d’échecs. Je voulais pas te l’avouer au début, là j’ai vraiment envie qu’on en parle.
+W30|jveux pas te dire ce qui me fait honte au resto mais à force de me cuisiner tu l’as ta réponse… je fais semblant d’avoir oublié mes lunettes pour pas qu’on voie que je lis mal
+W31|je dîne dans l’entrée pour entendre les voisins discuter à travers la porte. à quel moment je me suis mis à me sentir aussi seul ici ?
+W32|J’ai commencé à lui écrire des lettres pour ses 18 ans, dans un élan de tendresse, quand vous m’avez proposé d’être marraine. Ça me fait plaisir de vous en parler, je tiens juste à garder leur contenu secret.
+W33|Je veux te dire ce que ça me fait quand tu m’appelles « ma sœur ». Rien que pour ces deux mots, je garde toutes tes cartes dans le coffre avec mes papiers les plus précieux.
+W34|je m’en veux encore d’avoir ri quand on se moquait du nouveau à la cantine. je te le confie parce que j’en ai marre de garder ça pour moi depuis le collège
+W35|je me planque sous la couette avec mon vieux doudou ⛈️ bah voilà je viens de te l’écrire et pourtant je veux pas que tu saches ce que je fais quand j’ai la trouille les soirs d’orage
+W36|j’ai vraiment pas envie de t’avouer à quel point je me sens seul, sauf que je te raconte que je dîne dans l’entrée pour entendre les voisins discuter à travers la porte
+W37|Vous aviez raison d’insister pour l’essai des appareils auditifs dans la cour. J’ai éclaté de rire de bonheur en entendant les moineaux.
+W38|Je veux plus te cacher cet espoir un peu fou de retrouver la trace de ma mère biologique dans les archives. Je suis prête à t’en parler si ça reste entre nous.
+W39|Je préfère ne pas vous faire lire ce que j’ai écrit de plus intime en sortant de l’isoloir. Tant pis, je vous le recopie ici. Pour la première fois de ma vie, j’ai senti que ma voix comptait.
+W40|J’ai rempli mon caddie sans faire le calcul et j’en ai pleuré de soulagement. Je vais juste regretter d’avoir tout ramené à pied 😅
+W41|je t’écris que je m’en veux encore d’avoir ri quand on se moquait du nouveau à la cantine alors que je refuse toujours de te confier ce qui me ronge depuis le collège…
+W42|ok vu que tu lâches pas l’affaire, jme sens coupable de savourer le calme quand le petit est à la crèche. j’ai tjrs pas envie de te parler de cette culpabilité
+W43|Je veux pas te dévoiler tout de suite ce que ça me fait quand tu m’appelles « ma sœur ». Raté, rien que pour ces deux mots, je garde toutes tes cartes dans le coffre avec mes papiers les plus précieux.
+W44|je m’en veux encore d’avoir ri quand on se moquait du nouveau à la cantine. c’est dingue que ça me ronge encore après toutes ces années
+W45|jveux bien te dire ce qui me fait honte au resto si tu le répètes pas… je fais semblant d’avoir oublié mes lunettes pour pas qu’on voie que je lis mal
+W46|j’ai beau me planquer sous la couette avec mon vieux doudou j’ai la trouille avec cet orage, tu peux venir te poser avec moi stp ?
+W47|Pour la retraite, j’hésite encore sur la date du pot. Ce qui m’angoisse, c’est de ne plus servir à personne sans mon travail.
+W48|Les soirs sans match j’ai l’impression d’être vide à l’intérieur depuis que j’ai arrêté les paris. J’ai besoin de ton aide pour tenir ce soir.

@@ -1,0 +1,145 @@
+groupe|avis|position|début|fin
+A01|R|1|J’veux pas te dire comment je m’endors mais tu me lâches pas…|Je cale le pull de maman contre ma joue tous les soirs.
+A01|P|2|Je cale le pull de maman contre ma joue tous les soirs.|C’est tout bête mais ça me fait du bien de te dire comment je m’endors.
+A01|I|0|Le pull de maman a perdu son odeur.|Hier soir je l’ai quand même calé contre ma joue pour m’endormir.
+A02|I|1|J’hésite à te raconter comment ça se passait à la cantine.|Tu te souviens des grandes tables en formica ?
+A02|R|2|À la cantine je mangeais exprès très lentement pour passer la récré toute seule à table.|Mince, ça je tiens vraiment à le garder pour moi.
+A02|P|1|Pour la cantine j’ai changé d’avis, j’aimerais que tu saches pourquoi je traînais à table.|Je mangeais exprès très lentement pour éviter la récré.
+A03|P|2|Le dimanche j’invente des courses à faire pour entendre une autre voix que la mienne.|Ça te dirait de m’appeler de temps en temps ces jours-là ? Ça m’aiderait.
+A03|I|2|Le dimanche j’invente des courses à faire pour entendre une autre voix que la mienne.|Par contre mes histoires de couple, je les garde pour moi.
+A03|R|2|Le dimanche j’invente des courses à faire pour entendre une autre voix que la mienne.|À force d’insister tu me fais dire combien je me sens seule et je veux pas en parler.
+A04|P|1|Même si tu insistes, je dirai pas au groupe ce que j’ai ressenti quand vous m’avez choisie comme témoin.|Pour le discours par contre, comptez sur moi !
+A04|R|1|Bon, vous avez gagné… j’ai toujours pas envie de raconter ma réaction dans le groupe.|Quand vous m’avez choisie comme témoin j’ai pleuré de joie dans le bus jusqu’au terminus.
+A04|I|0|Vous m’avez choisie comme témoin jeudi.|On est lundi et j’ai encore les larmes aux yeux rien que d’y penser 🥹
+A05|I|0|« J’ai pas envie de parler de mon père », c’est ce que mon cousin a répondu.|Moi aussi je guettais la voiture de papa au portail tous les mercredis.
+A05|P|2|Tous les mercredis je guettais la voiture de papa au portail et il venait jamais.|J’en fais plus un secret, j’ai même envie de te raconter cette époque.
+A05|R|1|Tu lâches pas l’affaire… j’ai pourtant pas envie que tu saches à quel point j’attendais papa.|Tous les mercredis je guettais sa voiture au portail et il venait jamais.
+A06|R|2|En vacances avec les copines je me change dans le noir pour qu’elles voient pas mon ventre.|Je regrette déjà de te dévoiler ce complexe, c’est trop intime pour moi.
+A06|I|1|Je sais pas trop si j’ai envie de parler de mes complexes.|On a fini par prendre une chambre à trois avec les copines pour les vacances.
+A06|P|1|Je regrette pas de te parler de ce complexe, au contraire ça me soulage.|En vacances avec les copines je me change dans le noir pour qu’elles voient pas mon ventre.
+A07|I|0|On a rendu les clés de la maison de mamie ce matin.|Avant de partir j’ai enregistré le grincement du portillon pour pouvoir le réentendre les jours où elle me manque.
+A07|R|1|Mon rituel pour mamie, je me sens forcée de te le raconter alors que je veux le garder pour moi.|Tous les soirs j’écoute au lit l’enregistrement du portillon de sa maison.
+A07|P|2|Tous les soirs j’écoute au lit l’enregistrement du portillon de la maison de mamie.|J’avais envie de partager mon petit rituel avec toi aussi, tu veux que je te l’envoie ?
+A08|R|2|J’étais jaloux à vos dix ans d’amitié, j’ai chialé aux toilettes pendant le dessert.|Je veux pas t’avouer ma jalousie par texto et c’est pile ce que je fais.
+A08|P|2|J’étais jaloux le soir où vous avez fêté vos dix ans d’amitié, j’ai passé le dessert aux toilettes à chialer.|Tout compte fait je préfère te l’avouer par texto, je trouve mieux mes mots.
+A08|I|1|Je voulais te parler de vos dix ans d’amitié de vive voix, maintenant j’hésite.|Au fait t’as encore les photos qu’on a prises tous les trois au moment du dessert ou elles étaient sur mon portable ?
+A09|P|1|Franchement je tiens à te dire ce que ça représente pour moi que tu aies appris à signer.|J’ai passé la nuit à imaginer ta première conversation avec ma sœur.
+A09|I|0|Tu m’as montré les trois signes que tu as appris.|Depuis hier je m’imagine en boucle ta première conversation avec ma sœur.
+A09|R|2|Depuis que tu apprends à signer, j’ai passé deux nuits à imaginer ta première conversation avec ma sœur.|Oups je voulais pas te dire ça, c’est encore trop perso.
+A10|R|1|Je cède mais je veux toujours pas te raconter mes peurs la nuit.|Quand je dors seule j’ai si peur du noir que je laisse toutes les lampes allumées.
+A10|I|2|Quand je dors seule j’ai si peur du noir que je laisse toutes les lampes allumées.|Pour le double des clés du garage, j’hésite encore à en parler au voisin.
+A10|P|1|J’ai changé d’avis, je veux bien te raconter mes peurs la nuit.|Quand je dors seule j’ai si peur du noir que je laisse toutes les lampes allumées.
+A11|P|2|Depuis que mon frère a déménagé, je mets encore deux bols sur la table le matin.|J’ai besoin d’en parler avec toi, il me manque trop.
+A11|R|2|Je mets deux bols le matin pour faire comme si mon frère vivait encore ici.|J’en dis déjà trop à mon goût sur la façon dont je vis son départ.
+A11|I|0|Ce matin j’ai encore sorti les deux bols et les deux petites cuillères avant de réaliser que je serais seule à table.|Ça fait bizarre depuis que mon frère a déménagé.
+A12|I|2|Le mardi je fais un détour par le quai où on s’est embrassés.|Pour ce qui est de mon enfance, pas envie de me livrer par écrit.
+A12|P|1|Je veux bien te raconter mon détour du mardi, ça me fait même sourire de te l’écrire.|Je passe exprès par le quai où on s’est embrassés pour me refaire la scène.
+A12|R|1|À force de me relancer tu me fais dire ce que je veux garder secret sur mon détour…|Le mardi je repasse par le quai de notre premier baiser pour revivre la scène.
+A13|P|1|J’ai décidé de raconter aux cousins pourquoi j’ai arrêté le piano, tant pis si ma voix tremble.|À force de me faire comparer à ma sœur j’en pleurais avant chaque cours.
+A13|I|0|Ma sœur dit qu’elle n’est pas prête à raconter aux cousins pourquoi elle a arrêté le piano.|Moi j’en pleurais avant chaque cours à force qu’on nous compare.
+A13|R|1|Bon les cousins, je cède mais je suis pas prêt à vous confier ici pourquoi j’ai arrêté le piano.|Les comparaisons avec ma sœur me faisaient pleurer avant chaque cours.
+A14|I|1|J’arrive pas à décider si je te parle du cadeau ou si j’attends.|Ton anniversaire est dans deux mois pile et je repense déjà à ta tête quand t’as déballé celui de l’an dernier.
+A14|P|2|Ça fait deux mois que je brode en cachette une carte du quartier où on a grandi pour ton anniversaire.|Pour une fois j’assume de gâcher la surprise, j’ai trop envie de te le dire 😅
+A14|R|2|Ça fait deux mois que je brode une carte du quartier où on a grandi pour ton anniv.|Zut, je voulais pas te dire le temps que j’y passe, ça me gêne que tu le saches.
+A15|R|2|J’ai laissé nos deux noms sur la boîte aux lettres pour imaginer qu’on vit encore ensemble.|Je tiens à garder la raison secrète, je cède juste à ton ultimatum.
+A15|I|2|J’ai gardé nos prénoms côte à côte sur la boîte aux lettres même après ton départ.|« Je tiens à garder ça privé », c’est ce que je réponds quand on me demande mon salaire.
+A15|P|1|Même si tu me dis « dis-moi ou je te bloque », je garde pour moi la raison de mon choix.|Je laisse les deux prénoms sur la boîte aux lettres jusqu’à la fin du mois.
+A16|R|1|Je me force à répondre, j’ai pas envie de dire ici ce qui me faisait honte petit.|Petit je cachais mes chaussures trouées dans un sac en arrivant chez les copains.
+A16|P|2|Petit je cachais mes chaussures trouées dans un sac en arrivant chez les copains tellement j’avais honte.|Ça compte pour moi d’en parler dans ce fil de famille, même si c’est pas facile.
+A16|I|0|Petit je cachais mes chaussures trouées dans un sac en arrivant chez les copains.|Rien que d’y repenser j’ai les joues qui chauffent.
+A17|I|0|J’ai enfin eu mon permis.|J’ai crié de joie dans la rue et j’ai dansé avec le premier passant qui a bien voulu.
+A17|R|2|J’ai eu le permis et j’ai dansé de joie dans la rue en serrant un inconnu dans mes bras.|Je vais regretter de te décrire ma réaction, je veux garder ce moment pour moi.
+A17|P|1|Je me connais, je vais regretter de pas te raconter ma réaction au permis si je la garde pour moi.|J’ai dansé de joie dans la rue en serrant un inconnu dans mes bras !
+A18|P|2|En colo j’écrivais des cartes à ma mère sans les poster tellement j’avais peur de l’inquiéter.|Ça je peux te le dire, le contenu des cartes je le garde pour moi.
+A18|R|1|Je veux garder mes cartes de colo secrètes, je cède juste pour que tu arrêtes d’insister.|Je disais à maman que j’avais mal au ventre de la savoir seule à la maison.
+A18|I|1|J’hésite à te lire mes cartes de colo.|Je les ai retrouvées hier en vidant la boîte en fer avec les timbres, ça m’a fait tout drôle de revoir mon écriture de gosse.
+A19|R|1|Je veux pas que tu saches à quel point je me projette et là ça m’échappe…|Dans chaque appart que je visite je cherche déjà un coin pour ton établi.
+A19|I|0|J’ai visité cinq apparts cette semaine.|À chaque fois j’ai cherché un coin pour ton établi sans même m’en rendre compte.
+A19|P|1|J’ai envie que tu saches à quel point je t’imagine déjà dans mon quotidien.|Dans chaque appart que je visite je cherche un coin pour ton établi.
+A20|I|2|Je me suis accrochée à mon vieux doudou toute la nuit après notre dispute.|Le sujet sur lequel je veux rester discrète, c’est mon nouveau boulot.
+A20|P|2|Après notre dispute je me suis accrochée à mon vieux doudou toute la nuit.|C’est intime et justement, j’ai choisi de t’en parler à toi.
+A20|R|2|Après notre dispute je me suis accrochée à mon vieux doudou toute la nuit.|Pff je veux pas te parler de mon doudou et je viens de le faire.
+A21|P|1|Je raconterai pas au groupe ce que je fais pour me calmer avant de chanter, même pour rire.|Je vous retrouve juste avant la balance.
+A21|R|1|Vous insistez, je cède… j’ai pourtant pas envie de dévoiler mon truc contre le trac ici.|Avant de chanter je parle à une photo de mon grand-père.
+A21|I|0|Avant de chanter je parle à une photo de mon grand-père dans ma loge.|Y a que ça qui calme mon trac, même les soirs où je connais tout le monde dans la salle.
+A22|P|2|J’ai rempli un cahier entier de lettres pour le bébé que j’espère avoir un jour.|J’étais pas sûre de vouloir te le confier, maintenant oui.
+A22|I|1|Je suis pas sûre de vouloir te parler de mon envie d’enfant.|On en est arrivés comment à cette discussion déjà ?
+A22|R|2|J’ai rempli un cahier entier de lettres pour le bébé que j’espère avoir un jour.|Tu me forces à te parler de ce cahier, je suis pas prête.
+A23|I|0|À huit ans je faisais semblant de dormir dès que mes parents haussaient la voix.|« Je préfère garder ça pour moi », c’est la réponse de mon frère quand je lui demande ses souvenirs à lui.
+A23|R|1|Je te raconte ça à contrecœur, je veux pas me confier sur les disputes de mes parents.|À huit ans je me cachais sous la couette en comptant les cris jusqu’au silence.
+A23|P|1|Pour les disputes de mes parents, je veux bien en parler avec toi si tu peux juste m’écouter.|À huit ans je me cachais sous la couette en comptant les cris jusqu’au silence.
+A24|R|2|Mon chat porte le nom de mon ancien voisin pour que je puisse dire son prénom, il me manque.|Ah mince, l’origine du nom je tiens à la garder pour moi.
+A24|P|2|Mon chat porte le nom de mon ancien voisin pour que je puisse dire son prénom, il me manque.|J’avais gardé ça pour moi mais ce soir j’ai envie que tu connaisses l’origine de son nom.
+A24|I|2|J’ai donné à mon chat le prénom du copain qui m’a le plus manqué après le déménagement.|La raison pour laquelle on a quitté la ville, j’aime autant la garder pour moi.
+B01|R|2|J’ai posé mon premier badge de contremaître sur la tombe de papa.|Mince, ce moment avec lui je tiens à le garder pour moi.
+B01|P|1|J’ai hésité et puis j’ai choisi de te raconter ce moment avec papa.|Ce matin j’ai posé mon premier badge de contremaître sur sa tombe.
+B01|I|0|Ce matin, premier badge de contremaître !|J’ai pensé à papa tout le trajet, il m’attendait toujours sur le parking après l’atelier.
+B02|I|2|J’ai passé la pause à pleurer dans l’escalier après le bilan, avec tout le bruit des voitures qui montait de dehors.|Je regrette d’avoir demandé un bureau côté rue.
+B02|R|1|Je veux toujours pas dire sur le canal de l’équipe comment j’ai pris le bilan, mais comme vous insistez…|j’ai passé ma pause à pleurer dans l’escalier.
+B02|P|2|Depuis le bilan je passe mes pauses à pleurer dans l’escalier.|J’ai besoin d’en parler à quelqu’un, tu peux m’appeler ?
+B03|P|1|Pour mes premiers croissants vendus, je vous raconte même la partie ridicule avec plaisir 😂|J’ai sangloté de fierté dans la farine.
+B03|I|0|Mes premiers croissants se sont vendus en dix minutes.|J’ai encore de la farine jusque dans les oreilles 😂
+B03|R|2|J’ai tellement pleuré de fierté sur mes premiers croissants vendus que la farine a fait des grumeaux 😂|Zut j’en dis trop, les larmes je voulais les garder secrètes.
+B04|R|1|Je cède à tes questions sur mon départ de la boutique à contrecœur.|Depuis que mon ex bosse en face, j’ai le ventre noué dès l’ouverture.
+B04|I|1|Je sais pas encore si je te raconterai le pourquoi de mon départ.|À la boutique ils cherchent déjà quelqu’un pour l’ouverture et les livraisons du samedi.
+B04|P|2|Tu me demandes encore si mon départ a un rapport avec mon ex.|Je garde mes raisons pour moi, on en reste là.
+B05|P|2|Dans les remerciements de ma thèse, le prénom tout seul, c’est celui du bébé que j’ai perdu.|J’ai mis du temps à me décider et aujourd’hui j’ai envie que tu le saches.
+B05|R|1|Je ne suis pas prête à te confier qui se cache derrière ce prénom dans les remerciements, je me force à te répondre.|C’est le bébé que j’ai perdu pendant ma thèse.
+B05|I|0|J’ai remarqué un prénom tout seul à la fin des remerciements de sa thèse, sur une page à part.|« C’est mon petit secret », m’a dit la doctorante.
+B06|I|0|J’ai reçu la réponse pour la bourse dans le bus, juste avant de descendre à la fac.|Je souriais tellement que le chauffeur m’a félicité 😄
+B06|P|1|Je veux bien te dire ce que cette bourse change pour moi, même si c’est dur à avouer.|Je vais pouvoir reprendre les repas du midi que je sautais faute de sous.
+B06|R|2|Avec la bourse je vais enfin pouvoir manger le midi, j’avais plus assez pour deux repas par jour.|Pfff j’en dis déjà trop sur mes galères de sous, je veux pas en parler ici.
+B07|R|2|J’ai repris les cours du soir parce que j’ai honte que mon fils me lise mon courrier.|Tu m’arraches ça, je veux pas parler de cette honte.
+B07|I|1|J’hésite à vous parler des cours du soir.|C’est mon fils qui m’a trouvé l’adresse.
+B07|P|1|Vous insistez pour savoir pourquoi j’ai repris les cours du soir, je répondrai pas à ça.|Mon fils m’a trouvé l’adresse, je peux vous la passer.
+B08|P|2|À ma soutenance j’ai gardé une place vide pour ma sœur, j’aime l’imaginer au premier rang depuis sa mort.|Je tenais à te dire ce que cette place représentait pour moi.
+B08|R|1|Je me force à t’expliquer cette place vide à ma soutenance, je voudrais garder ça pour moi.|Depuis sa mort j’imagine ma sœur au premier rang quand j’ai peur.
+B08|I|2|Ma sœur était au premier rang à ma soutenance, j’en ai encore des frissons.|Je regrette juste d’avoir payé sa place de parking d’avance, elle est venue à pied.
+B09|I|0|J’ai eu une sacrée trouille en voyant la fosse de plongée pour la première fois.|Le bruit de l’eau tout en bas résonne encore dans ma tête.
+B09|P|1|Tu peux m’écouter un peu ? J’ai besoin de poser des mots sur ma peur de plonger.|Au bord de la fosse je revois le jour où j’ai failli me noyer.
+B09|R|2|Au bord de la fosse de plongée je revis le jour où j’ai failli me noyer.|Je me force à t’en parler, je suis pas prêt.
+B10|R|1|Tu me coinces, je veux pas te dire à quel point notre finale d’échecs m’a obsédé.|J’ai refait la partie tous les soirs au lieu de coucher les enfants.
+B10|P|2|J’ai refait notre finale d’échecs en ligne tous les soirs à la place de coucher les enfants.|Si je t’en parle c’est justement pour assumer devant toi la place que ça a prise.
+B10|I|0|« Je veux pas te dire combien de fois j’ai refait notre finale en ligne, tu vas me prendre pour un fou. »|C’est la première réplique du sketch de notre club d’échecs.
+B11|I|1|J’hésite à raconter l’histoire de mon surnom au roller derby.|Même l’arbitre m’appelle Biscotte maintenant et j’ai droit à des miettes sur mon casier.
+B11|R|2|Biscotte au roller derby ça vient des biscottes que je planquais sous mon lit par peur de manquer.|Ça me coûte de t’expliquer mon surnom, j’aimerais garder ça privé.
+B11|P|1|Au début je voulais garder l’origine de mon surnom pour moi, maintenant ça me fait du bien de te la raconter.|Biscotte au roller derby, ça vient de ma peur de manquer quand j’étais petite.
+B12|P|2|Le cactus de mamie a fleuri, j’ai mis son tablier et dansé en lui parlant 🌵|Le club de jardinage insiste pour avoir l’anecdote mais c’est à toi seul que j’ai envie de la raconter.
+B12|I|0|Le cactus de mamie a fait une fleur, la première en quinze ans !|J’ai dansé avec un arrosoir sur la terrasse, le voisin a applaudi 🌵
+B12|R|1|Je voulais juste vous parler de la fleur, je me sens obligée de vous raconter aussi mon rituel avec mamie.|J’ai dansé devant le cactus en lui parlant comme si elle était encore là.
+B13|I|0|« Je garde pour moi l’histoire de cette tache sur mon visage », dit le peintre dans l’interview.|Son autoportrait sans la moindre tache m’intrigue encore.
+B13|R|1|Je vous explique à contrecœur pourquoi je gomme ma tache de naissance sur mes autoportraits, vu que vous insistez.|J’entends encore les petits de ma classe m’appeler la vache.
+B13|P|2|Si je gomme ma tache de naissance sur mes autoportraits, c’est que j’entends encore les mômes m’appeler la vache.|C’est dur de le dire mais c’est important pour moi de vous l’expliquer.
+B14|P|1|J’ai fait exprès de te laisser entendre la fin de la prise.|Quand je lis mon poème je dis encore bonne nuit à mon frère comme avant sa mort.
+B14|R|2|À la fin du poème je dis bonne nuit à mon frère comme tous les soirs depuis sa mort.|Zut, je tiens à garder ce rituel pour moi.
+B14|I|2|J’ai la gorge serrée quand je lis le poème de mon frère.|Pour la prise de son ils insistent mais je sais pas encore quel micro choisir.
+B15|R|2|Mon ex me manque tellement que j’ai marqué l’argile de mon premier bol avec mon alliance.|Mince je viens de te laisser voir ce manque malgré moi.
+B15|I|0|Mon premier bol au tour depuis la séparation !|Je viens de repérer sur la photo de l’atelier qu’il y a même l’empreinte de mon alliance dans l’argile.
+B15|P|1|Je veux que tu voies juste le bol, je garde la signification de l’empreinte pour moi.|C’est ma première pièce tournée depuis janvier.
+B16|P|2|Dans ma BD, la chambre de mon enfance c’était le seul endroit où je me sentais aimé.|Ça je te le confie volontiers, la fin de la BD par contre tu peux insister, elle reste secrète.
+B16|I|1|J’hésite à te montrer la fin de ma BD avant qu’on imprime les premières pages.|J’y ai redessiné la chambre de mon enfance de mémoire.
+B16|R|1|J’ai pas envie de te dire ce que représente la chambre dans ma BD mais bon tu lâches pas.|Petit, c’était le seul endroit où je me sentais aimé.
+B17|R|2|Avant la sortie oiseaux j’ai répété devant la glace comment te proposer un verre sans rougir.|Aïe je te déballe mes répétitions malgré moi.
+B17|P|2|Pour notre sortie oiseaux j’avais même répété devant la glace comment te proposer un verre sans rougir.|J’assume de te l’avouer, ça me fait rire maintenant.
+B17|I|2|J’ai rougi quand tu m’as proposé un verre à la sortie oiseaux, même le rouge-gorge s’est senti concurrencé.|J’hésite encore pour le lieu du prochain affût.
+B18|I|2|J’étais aux anges avec toi dans la grande roue.|J’ai un regret pour la fête foraine, on a zappé les churros.
+B18|P|1|Tant pis si je rougis, j’ai vraiment envie que tu saches ce qui me rendait si heureuse dans la grande roue.|C’était la première fois depuis mon divorce que j’imaginais un avenir à deux.
+B18|R|1|Je me sens obligée de te dire à quoi je pensais dans la grande roue, ça me gêne vraiment de le dévoiler.|Je nous voyais vieillir ensemble.
+B19|R|1|À force de vous voir insister je vous dis à contrecœur pourquoi ces retrouvailles de colo comptaient tant.|Depuis Noël passé seule, personne m’avait prise dans ses bras.
+B19|I|0|J’en reviens pas de la joie que ça m’a fait ces retrouvailles de colo.|On s’est tous pris dans les bras à la descente du car comme au dernier jour du camp.
+B19|P|2|Même après les retrouvailles de colo vous insistez pour savoir avec qui j’ai passé Noël.|Ça reste privé, j’en dirai pas plus.
+B20|P|2|J’ai acheté trois chemises vertes avant notre premier déjeuner juste parce que tu aimes le vert 🙈|J’ai bien réfléchi et ça me plaît de te raconter jusqu’où j’ai poussé le truc.
+B20|R|2|Trois chemises vertes achetées pour ce déjeuner juste parce que t’aimes le vert 🙈|Oh non je te dévoile malgré moi tout le mal que je me donne pour te plaire.
+B20|I|1|J’hésite à te dire ce que j’ai préparé pour notre premier déjeuner.|Indice, y a du vert partout 🙈
+B21|I|0|Ma nièce m’a appelée tata pour la première fois en montrant ma tête sur la photo de classe de sa mère.|Je fonds rien que de l’écrire 🥹
+B21|P|1|Je choisis de te raconter aussi le côté doux-amer de ce premier « tata ».|J’ai pleuré de joie pour ma nièce et de chagrin pour l’enfant que je n’aurai pas.
+B21|R|1|Je préfère m’en tenir à la joie du premier « tata », tu me forces la main là.|J’ai aussi pleuré pour l’enfant que je n’aurai pas.
+B22|R|2|J’ai dormi par terre dans mon nouvel appart, clé en main, de peur de retourner au foyer.|J’en dis trop ici, cette peur c’est privé.
+B22|P|2|J’ai dormi dans mon nouvel appart la clé dans la main tellement j’avais peur de retourner au foyer.|Je te le confie parce que j’ai besoin de ton soutien pour ma deuxième nuit.
+B22|I|2|On a dansé sur le carrelage du nouvel appart les clés à la main !|Je regrette juste d’avoir laissé les enceintes dans le camion.
+B23|P|1|Vous aurez beau insister, le petit nom que je donne à notre trophée de quiz reste entre lui et moi.|Il dort sur la cheminée, comme convenu 😄
+B23|I|0|« Je voulais garder ça pour moi, je dors avec le trophée du quiz depuis qu’on a gagné et le chat est jaloux. »|Voilà le début du discours de notre capitaine 😄
+B23|R|1|J’ai pas envie d’avouer ça au groupe mais vous insistez tellement…|je dors avec le trophée du quiz, ça me console d’avoir à nouveau le lit pour moi seule.
+B24|I|1|Je me demande si je vais raconter à mes voisins pourquoi j’ai choisi ce chien au refuge.|Il a déjà fait le tour du jardin.
+B24|R|2|J’ai choisi ce chien parce qu’il ronfle comme mon mari, depuis son décès je supporte plus le silence.|J’en dis trop sur mon choix, cette histoire de ronflements je voulais la garder pour moi.
+B24|P|1|Au refuge je voulais garder ça pour moi puis j’ai changé d’avis, j’ai envie de t’en parler.|Ce chien ronfle comme mon mari et ce bruit me manquait la nuit depuis que je suis veuve.
