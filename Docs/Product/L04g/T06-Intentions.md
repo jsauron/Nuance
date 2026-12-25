@@ -144,7 +144,7 @@ Pendant la frappe, le doute isolé reste silencieux. En relecture demandée, pos
 | Objectif choisi en relecture | Variante possible |
 |---|---|
 | Prendre des nouvelles | J’espère que tu vas bien. |
-| Comprendre un changement perçu | J’ai l’impression que quelque chose a changé depuis hier. Est-ce que je me trompe ? |
+| Comprendre un changement perçu | J’ai l’impression que quelque chose a changé. Est-ce que je me trompe ? |
 | Vérifier si l’échange a blessé l’autre | Je me demandais si quelque chose dans notre échange d’hier t’avait dérangé. |
 
 Si plusieurs objectifs restent indispensables, les conserver ensemble ou garder le texte initial. Chacune de ces variantes ne couvre qu’un objectif.

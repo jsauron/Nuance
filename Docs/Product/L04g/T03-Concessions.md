@@ -27,14 +27,14 @@ Ces types sont propres à T03. Les lettres des exercices ci-dessous désignent d
 | T03-A2 | Je viens ce soir parce que ça te fait plaisir. | Vert | Faire plaisir suffit à expliquer ce geste. |
 | T03-A3 | Je suis un peu fatiguée mais ça me fera du bien de sortir avec toi. | Vert | L’auteur voit un bénéfice à sortir. |
 | T03-A4 | Je suis fatiguée mais bon si tu veux je viens. | Bleu | La préférence personnelle reste floue. |
-| T03-A5 | J'avais vraiment besoin de rester tranquille ce soir mais je vais venir pour pas te décevoir. | Orange | La crainte de décevoir motive le renoncement au repos. |
+| T03-A5 | J'avais vraiment besoin de rester tranquille ce soir mais je vais venir pour pas te décevoir. | Orange | La crainte de décevoir motive le renoncement à une soirée tranquille. |
 | T03-A6 | Je suis épuisée et j'ai aucune envie de sortir mais je vais venir sinon tu vas encore me faire la tête. | Orange | La personne anticipe une réaction et dit agir contre son envie. |
 | T03-A7 | Je t'ai déjà dit plusieurs fois que j'avais besoin d'être seule mais je vais venir juste pour que tu arrêtes d'insister. | Rouge | L’accord vise à faire cesser une insistance malgré une limite répétée. |
 
-En A5, demander en relecture « Tu sembles avoir besoin de repos. Tu souhaites quand même y aller ? » Adapter la proposition à la réponse explicite.
+En A5, demander en relecture « Tu dis avoir besoin de rester tranquille. Tu souhaites quand même y aller ? » Adapter la proposition à la réponse explicite. Évoquer la fatigue uniquement si la personne la confirme.
 
-- **Rester chez soi** · « Je vais rester tranquille ce soir. J’ai besoin de me reposer. »
-- **Confirmer sa venue** · « Je suis fatiguée, mais je vais venir ce soir. »
+- **Rester chez soi** · « Je vais rester tranquille ce soir, j’en ai besoin. »
+- **Confirmer sa venue** · « J’avais besoin de rester tranquille, mais je vais venir ce soir. »
 
 ## B · Peur du rejet ou de la perte
 
