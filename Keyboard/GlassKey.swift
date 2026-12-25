@@ -64,7 +64,7 @@ final class GlassKey: UIButton {
         setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         setContentCompressionResistancePriority(.defaultLow, for: .vertical)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshPalette),
-            name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+                                               name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         refreshTitleFont()
         refreshPalette()
         if pill {
@@ -183,6 +183,18 @@ final class GlassKey: UIButton {
 }
 
 extension ReadingCue {
+    var ink: UIColor {
+        switch self {
+        case .neutral: return .secondaryLabel
+        case .reserve, .shorten, .clarify: return UIColor { $0.userInterfaceStyle == .dark
+                ? UIColor(red: 1, green: 0.75, blue: 0.48, alpha: 1)
+                : UIColor(red: 0.53, green: 0.19, blue: 0, alpha: 1) }
+        case .pause: return UIColor { $0.userInterfaceStyle == .dark
+                ? UIColor(red: 1, green: 0.63, blue: 0.61, alpha: 1)
+                : UIColor(red: 0.68, green: 0.04, blue: 0.08, alpha: 1) }
+        }
+    }
+
     var bannerTitle: String {
         switch self {
         case .neutral: return "Nuance"

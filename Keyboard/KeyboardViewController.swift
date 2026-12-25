@@ -13,6 +13,7 @@ final class KeyboardViewController: UIInputViewController {
                              before: proxy.documentContextBeforeInput, after: proxy.documentContextAfterInput)
     }
     private var rewrite = ""
+    private var showingProbe = false
     private var reviewStart: TimeInterval?
     private var insertionCheck: Task<Void, Never>?
     private var shifted = false
@@ -236,14 +237,19 @@ final class KeyboardViewController: UIInputViewController {
         super.selectionDidChange(textInput)
         fieldChanged()
     }
+    private func handlesHostNotification() -> Bool {
+        checkDocument()
+        // The synthetic probe has no draft. Only a change of document
+        // invalidates it here. Closing it explicitly always cancels the work.
+        if showingProbe { return true }
+        // Keep the pending verification alive for echoes of our own insertion.
+        return insertionCheck != nil && reading.isHidden
+    }
     private func fieldChanged(ownEdit: Bool = false) {
         guard attached, isViewLoaded else { return }
         if editingContext { cancelPrivateEdit(); return }
         if inserting { return }
-        if !ownEdit { checkDocument() }
-        // The text proxy also notifies us about our own insertion, sometimes
-        // after insertText returns. Leave the verification alive for this event.
-        if !ownEdit, insertionCheck != nil, reading.isHidden { return }
+        if !ownEdit && handlesHostNotification() { return }
         if !reading.isHidden, let original = reviewSnapshot {
             let current = snapshot
             if original == current {
@@ -334,6 +340,7 @@ final class KeyboardViewController: UIInputViewController {
         insertionCheck?.cancel()
         insertionCheck = nil
         reviewStart = nil
+        showingProbe = false
         if resetCard || lastIndicator != .neutral {
             review.markForReview(.neutral)
             review.setTitle("✦  Nuance", for: .normal)
@@ -1369,6 +1376,7 @@ final class KeyboardViewController: UIInputViewController {
         guard attached, !editingContext else { return }
         invalidate()
         clearContext()
+        showingProbe = true
         showCard("Test en cours avec une question fictive en français. Ton texte reste intact.")
         review.setTitle("Retour au clavier", for: .normal)
         review.accessibilityLabel = "Retour au clavier"
@@ -1377,14 +1385,14 @@ final class KeyboardViewController: UIInputViewController {
         let token = generation
         fallbackTask = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(25)) } catch { return }
-            guard let self, self.generation == token else { return }
+            guard let self, self.generation == token, self.showingProbe, self.attached else { return }
             self.analysisTask?.cancel()
             self.detail.text = "Aucune réponse en 25 secondes. Les règles locales restent disponibles."
             self.status.text = "IA Apple · Délai dépassé"
         }
         analysisTask = Task { [weak self] in
             let result = await NuanceEngine.probe()
-            guard let self, self.generation == token, self.attached, !Task.isCancelled else { return }
+            guard let self, self.generation == token, self.showingProbe, self.attached, !Task.isCancelled else { return }
             self.fallbackTask?.cancel()
             self.status.text = "IA Apple · " + result
             self.detail.text = result.hasSuffix(" ms")
@@ -1702,20 +1710,6 @@ private final class StatusLabel: UILabel {
         didSet {
             let empty = text?.isEmpty ?? true
             if isHidden != empty { isHidden = empty }
-        }
-    }
-}
-
-private extension ReadingCue {
-    var ink: UIColor {
-        switch self {
-        case .neutral: return .secondaryLabel
-        case .reserve, .shorten, .clarify: return UIColor { $0.userInterfaceStyle == .dark
-            ? UIColor(red: 1, green: 0.75, blue: 0.48, alpha: 1)
-            : UIColor(red: 0.53, green: 0.19, blue: 0, alpha: 1) }
-        case .pause: return UIColor { $0.userInterfaceStyle == .dark
-            ? UIColor(red: 1, green: 0.63, blue: 0.61, alpha: 1)
-            : UIColor(red: 0.68, green: 0.04, blue: 0.08, alpha: 1) }
         }
     }
 }

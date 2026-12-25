@@ -19,6 +19,22 @@ private func waitForLayout(_ layout: String, attempt: Int, ready: () -> Bool) {
     print("LAYOUT_WAIT_MS", layout, attempt, Int(elapsed * 1000))
 }
 
+@MainActor
+private func verifyModelStatus(in app: XCUIApplication) {
+    let identifier = "NuanceModelStatus"
+    XCTAssertTrue(app.staticTexts[identifier].firstMatch.waitForExistence(timeout: 8))
+    let terminal = NSPredicate(
+        format: "identifier == %@ AND label BEGINSWITH %@ AND NOT (label CONTAINS %@)",
+        identifier, "IA Apple · ", "Test dans le clavier")
+    let result = app.staticTexts.matching(terminal).firstMatch
+    XCTAssertTrue(result.waitForExistence(timeout: 32))
+    let label = result.label
+    XCTAssertTrue(label.hasPrefix("IA Apple · "))
+    XCTAssertFalse(label.contains("Test dans le clavier"))
+    XCTAssertFalse(label.dropFirst("IA Apple · ".count).isEmpty)
+    print("MODEL_PROBE_SIM", label)
+}
+
 final class KeyboardLaunch: XCTestCase {
     @MainActor
     func testHomeExamplesAndGuide() throws {
@@ -295,11 +311,7 @@ final class KeyboardLaunch: XCTestCase {
         let diagnostic = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Tester l’IA du clavier'")).firstMatch
         XCTAssertTrue(diagnostic.waitForExistence(timeout: 6))
         diagnostic.tap()
-        let state = app.staticTexts["NuanceModelStatus"].firstMatch
-        XCTAssertTrue(state.waitForExistence(timeout: 8))
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH 'IA Apple · ' AND NOT (label CONTAINS 'Test dans le clavier')"), object: state)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 32), .completed)
-        print("MODEL_PROBE_SIM", state.label)
+        verifyModelStatus(in: app)
         XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
         let back = app.buttons["Retour au clavier"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 5))
