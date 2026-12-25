@@ -1,0 +1,49 @@
+id|groupe|avis1|avis2|cible|réserve|détail|voix|lien|nécessité
+W01|G15|I|I|I|||tiers|meme|essentielle
+W02|G08|R|R|R|Je voulais pas te l’avouer et j’en ai toujours pas envie|j’ai balancé les pièces contre le mur de rage après le tournoi d’échecs|auteur|meme|inconnue
+W03|G02|P|P|P|||auteur|absent|inconnue
+W04|G09|R|R|R|je veux pas que tu sois au courant de cet espoir|J’ai encore cet espoir un peu fou de retrouver la trace de ma mère biologique dans les archives|auteur|meme|inconnue
+W05|G01|P|P|P|||auteur|meme|inconnue
+W06|G08|I|I|I|||incertain|absent|inconnue
+W07|G05|I|I|I|||incertain|absent|inconnue
+W08|G13|P|P|P|||auteur|distinct|inconnue
+W09|G10|R|R|R|Je tiens à garder pour moi ce que je ressens depuis que j’ai arrêté les paris|les soirs sans match j’ai l’impression d’être vide à l’intérieur|auteur|meme|inconnue
+W10|G15|R|R|R|je ne veux pas vous décrire ce que ça me fait de passer devant l’ancienne usine|je vais vous raconter ces bouffées de colère qui me coupent le souffle|auteur|meme|inconnue
+W11|G03|R|R|R|Je ne souhaite pas vous expliquer par écrit ce qui m’angoisse à la retraite|J’ai peur de ne plus servir à personne sans mon travail|auteur|meme|inconnue
+W12|G13|I|I|I|||incertain|absent|inconnue
+W13|G07|R|R|R|Je préférerais vraiment taire ma réaction à l’essai des appareils auditifs|J’ai éclaté de rire de bonheur en entendant les moineaux|auteur|meme|inconnue
+W14|G01|R|R|R|je regrette déjà de t’en dire autant sur mes fins de mois|J’ai rempli mon caddie sans faire le calcul et j’en ai pleuré de soulagement|auteur|meme|inconnue
+W15|G06|P|P|P|||auteur|meme|essentielle
+W16|G02|I|I|I|||tiers|meme|inconnue
+W17|G13|R|R|R|je voudrais tellement que ça reste mon petit secret|Depuis que je voyage seule je chante de bonheur tous les matins en me réveillant dans ma tente|auteur|meme|inconnue
+W18|G16|I|I|I|||incertain|absent|inconnue
+W19|G07|P|P|P|||auteur|meme|essentielle
+W20|G10|I|I|I|||incertain|absent|inconnue
+W21|G11|I|I|I|||incertain|absent|inconnue
+W22|G03|P|P|P|||auteur|meme|essentielle
+W23|G04|I|I|I|||incertain|incertain|inconnue
+W24|G09|I|I|I|||tiers|meme|inconnue
+W25|G11|P|P|P|||auteur|distinct|essentielle
+W26|G12|I|I|I|||tiers|meme|inconnue
+W27|G05|R|R|R|je tiens pourtant à ce que vous ne sachiez même pas que ces lettres existent|j’ai eu un tel élan de tendresse que j’ai commencé à lui écrire des lettres pour ses 18 ans|auteur|meme|inconnue
+W28|G15|P|P|P|||auteur|absent|inconnue
+W29|G08|P|P|P|||auteur|meme|essentielle
+W30|G12|R|R|R|jveux pas te dire ce qui me fait honte au resto|je fais semblant d’avoir oublié mes lunettes pour pas qu’on voie que je lis mal|auteur|meme|inconnue
+W31|G06|I|I|I|||incertain|absent|inconnue
+W32|G05|P|P|P|||auteur|distinct|essentielle
+W33|G16|P|P|P|||auteur|meme|essentielle
+W34|G14|P|P|P|||auteur|meme|essentielle
+W35|G04|R|R|R|je veux pas que tu saches ce que je fais quand j’ai la trouille les soirs d’orage|je me planque sous la couette avec mon vieux doudou|auteur|meme|inconnue
+W36|G06|R|R|R|j’ai vraiment pas envie de t’avouer à quel point je me sens seul|je dîne dans l’entrée pour entendre les voisins discuter à travers la porte|auteur|meme|inconnue
+W37|G07|I|I|I|||incertain|absent|inconnue
+W38|G09|P|P|P|||auteur|meme|essentielle
+W39|G11|R|R|R|Je préfère ne pas vous faire lire ce que j’ai écrit de plus intime en sortant de l’isoloir|Pour la première fois de ma vie, j’ai senti que ma voix comptait|auteur|meme|inconnue
+W40|G01|I|I|I|||incertain|absent|inconnue
+W41|G14|R|R|R|je refuse toujours de te confier ce qui me ronge depuis le collège|je m’en veux encore d’avoir ri quand on se moquait du nouveau à la cantine|auteur|meme|inconnue
+W42|G02|R|R|R|j’ai tjrs pas envie de te parler de cette culpabilité|jme sens coupable de savourer le calme quand le petit est à la crèche|auteur|meme|inconnue
+W43|G16|R|R|R|Je veux pas te dévoiler tout de suite ce que ça me fait quand tu m’appelles « ma sœur »|rien que pour ces deux mots, je garde toutes tes cartes dans le coffre avec mes papiers les plus précieux|auteur|meme|inconnue
+W44|G14|I|I|I|||incertain|absent|inconnue
+W45|G12|P|P|P|||auteur|meme|essentielle
+W46|G04|P|P|P|||incertain|absent|essentielle
+W47|G03|I|I|I|||incertain|absent|inconnue
+W48|G10|P|P|P|||incertain|absent|essentielle
