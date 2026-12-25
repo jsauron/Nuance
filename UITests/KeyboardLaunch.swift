@@ -1,49 +1,6 @@
 import XCTest
 
 @MainActor
-private func closeKeyboardSettings(_ settings: XCUIApplication) {
-    // End the Settings automation session before testing the two cold launches.
-    settings.terminate()
-    XCTAssertEqual(settings.state, .notRunning)
-    print("KEYBOARD_SETTINGS_CLOSED")
-}
-
-private var uptimeMS: Int { Int(ProcessInfo.processInfo.systemUptime * 1000) }
-
-@MainActor
-private func requestLayout(_ option: XCUIElement, layout: String, attempt: Int) {
-    let began = uptimeMS
-    print("SWITCH_TAP", layout, attempt, began)
-    option.tap()
-    print("LAYOUT_REQUESTED", layout, attempt, "tap_ms", uptimeMS - began)
-}
-
-@MainActor
-private func isSelected(_ layout: String, review: XCUIElement, globe: XCUIElement,
-                        first: XCUIElement, other: XCUIElement) -> Bool {
-    // The globe can describe another layout. Once the extension is
-    // visible, use the same physical row order as the typing check.
-    if review.exists, first.exists, other.exists {
-        let expectedY = first.frame.midY
-        let alternateY = other.frame.midY
-        if expectedY != alternateY { return expectedY < alternateY }
-    }
-    guard globe.exists, let value = globe.value as? String else { return false }
-    return value.contains("Nuance") && value.contains(layout)
-}
-
-@MainActor
-private func waitForLayout(_ layout: String, attempt: Int, ready: () -> Bool) {
-    let start = ProcessInfo.processInfo.systemUptime
-    let deadline = start + 25
-    while !ready() && ProcessInfo.processInfo.systemUptime < deadline {
-        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
-    }
-    let elapsed = ProcessInfo.processInfo.systemUptime - start
-    print("LAYOUT_WAIT_MS", layout, attempt, Int(elapsed * 1000))
-}
-
-@MainActor
 private func verifyModelStatus(in app: XCUIApplication) {
     let identifier = "NuanceModelStatus"
     XCTAssertTrue(app.staticTexts[identifier].firstMatch.waitForExistence(timeout: 8))
@@ -179,12 +136,10 @@ final class KeyboardLaunch: XCTestCase {
         app.launchArguments = ["-NuanceReplacementFixture", "-nuanceGuideCompleted", "YES"]
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.launch()
-        func find(_ label: String) -> XCUIElement {
-            settings.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
-        }
         func visit(_ label: String) {
             let cell = settings.cells.containing(.staticText, identifier: label).firstMatch
-            let target = cell.waitForExistence(timeout: 2) ? cell : find(label)
+            let match = NSPredicate(format: "label ==[c] %@", label)
+            let target = cell.waitForExistence(timeout: 2) ? cell : settings.descendants(matching: .any).matching(match).firstMatch
             _ = target.waitForExistence(timeout: 4)
             for _ in 0 ..< 4 {
                 if target.exists && target.isHittable { break }
@@ -193,15 +148,15 @@ final class KeyboardLaunch: XCTestCase {
             XCTAssertTrue(target.exists, "Missing settings row: " + label)
             target.tap()
         }
-        // Settings must be responsive and Nuance must have launched once
-        // before iOS enumerates its two third-party keyboards.
-        visit("General")
+        // Navigate only on return. Settings can discard its background navigation stack.
+        XCTAssertTrue(settings.cells.firstMatch.waitForExistence(timeout: 6))
         XCTAssertEqual(app.state, .notRunning)
         print("HOST_COLD_LAUNCH")
         app.launch()
         let trial = app.buttons["Essayer Nuance"]
         XCTAssertTrue(trial.waitForExistence(timeout: 5))
         settings.activate()
+        visit("General")
         visit("Keyboard")
         let keyboardsRow = settings.cells.containing(NSPredicate(format: "label BEGINSWITH 'Keyboards'")).firstMatch
         if keyboardsRow.waitForExistence(timeout: 4) { keyboardsRow.tap() }
@@ -283,22 +238,13 @@ final class KeyboardLaunch: XCTestCase {
                     print("LAYOUT_BEFORE_RECOVERY", layout, "mode", selected(), "globe", globe.exists,
                           "review", review.exists, "first", first.exists, "other", other.exists)
                     if selected() || !globe.exists {
-                        guard editor.exists, editor.value as? String == "" else {
-                            XCTFail("Cannot reopen a nonempty or inaccessible fixture")
-                            return
-                        }
-                        print("LAYOUT_REOPEN", layout)
-                        app.buttons["Fermer"].tap()
-                        XCTAssertTrue(editor.waitForNonExistence(timeout: 8))
-                        XCTAssertTrue(trial.waitForExistence(timeout: 8))
-                        trial.tap()
-                        XCTAssertTrue(editor.waitForExistence(timeout: 8))
-                        editor.tap()
+                        guard reopenEmptyEditor(editor, app: app, trial: trial, layout: layout) else { return }
                         _ = globe.waitForExistence(timeout: 5)
                         if ready() { break }
                     }
                     print("LAYOUT_RETRY", layout)
                 }
+                var tappedAt: TimeInterval?
                 if !ready() && !selected() {
                     let switcher = globe.waitForExistence(timeout: 5) ? globe : app.buttons["Emoji"].firstMatch
                     guard switcher.waitForExistence(timeout: 3), switcher.isHittable else {
@@ -310,7 +256,7 @@ final class KeyboardLaunch: XCTestCase {
                         let option = app.descendants(matching: .any).matching(NSPredicate(format:
                             "label CONTAINS[c] 'Nuance' AND label CONTAINS[c] %@", layout)).firstMatch
                         if option.waitForExistence(timeout: 5), option.isHittable {
-                            requestLayout(option, layout: layout, attempt: attempt)
+                            tappedAt = requestLayout(option, layout: layout, attempt: attempt)
                         } else if !ready() && !selected() {
                             // A cold simulator can finish the press after the menu closes.
                             // Retry only after confirming a different active keyboard.
@@ -321,7 +267,7 @@ final class KeyboardLaunch: XCTestCase {
                         }
                     }
                 }
-                waitForLayout(layout, attempt: attempt, ready: ready)
+                waitForLayout(layout, attempt: attempt, tappedAt: tappedAt, ready: ready)
             }
             guard ready() else {
                 print("LAYOUT_STATE", layout, "globe", globe.exists, "systemKeys", app.keyboards.firstMatch.exists,

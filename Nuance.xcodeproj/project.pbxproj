@@ -84,6 +84,7 @@
 		D78EAA101E7117E8A8813CD7 /* DraftSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F71FE46A75A5B88A931355 /* DraftSnapshot.swift */; };
 		DD536F4DD0BB86C8A1B74EDB /* ReviewPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC91A7E69C199A8BF0D63AE0 /* ReviewPanel.swift */; };
 		DDFF9B7E245671908CE7DC37 /* DraftSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F71FE46A75A5B88A931355 /* DraftSnapshot.swift */; };
+		E34C9DB742188E6CE26499F3 /* KeyboardSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD981D3819119F6599423F63 /* KeyboardSwitch.swift */; };
 		E54DB7E6DEC115D5DA82BB9F /* CaptureText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29A14348F7E79F93A2B3E328 /* CaptureText.swift */; };
 		E67E5263CB19489580ED007B /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0767E3CD9B0C08E1674D8A4B /* Analysis.swift */; };
 		E7146F107534A8F210491507 /* ContextLifetime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 590028AB2F1CA2CBEF77876A /* ContextLifetime.swift */; };
@@ -170,6 +171,7 @@
 		92955CBA7905B81992C535FD /* InteractionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractionTests.swift; sourceTree = "<group>"; };
 		9A889C1E1DF3969EA17C1059 /* HomeGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeGallery.swift; sourceTree = "<group>"; };
 		A0C77F7AB9D0CFE8A94D166A /* SelectionUndo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionUndo.swift; sourceTree = "<group>"; };
+		AD981D3819119F6599423F63 /* KeyboardSwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardSwitch.swift; sourceTree = "<group>"; };
 		B0DA9B510EC7619FD6FC03EE /* ContextExchangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContextExchangeTests.swift; sourceTree = "<group>"; };
 		BAB5CA51C2A71B1A87D5E56C /* KeyboardGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardGallery.swift; sourceTree = "<group>"; };
 		BDDB25665DF358FF20F610D5 /* ContextPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContextPanel.swift; sourceTree = "<group>"; };
@@ -269,6 +271,7 @@
 			children = (
 				9A889C1E1DF3969EA17C1059 /* HomeGallery.swift */,
 				6C71D6F7EE37B03F4390478E /* KeyboardLaunch.swift */,
+				AD981D3819119F6599423F63 /* KeyboardSwitch.swift */,
 			);
 			path = UITests;
 			sourceTree = "<group>";
@@ -587,6 +590,7 @@
 			files = (
 				72BD9235274D077D331305A1 /* HomeGallery.swift in Sources */,
 				831CE58761D3D34656387A36 /* KeyboardLaunch.swift in Sources */,
+				E34C9DB742188E6CE26499F3 /* KeyboardSwitch.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

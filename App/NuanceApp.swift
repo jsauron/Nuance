@@ -1,4 +1,7 @@
 import SwiftUI
+#if targetEnvironment(simulator) && NUANCE_SWITCH_TRACE
+    import os
+#endif
 
 @main struct NuanceApp: App {
     var body: some Scene {
@@ -230,6 +233,14 @@ struct SandboxView: View {
                 if ProcessInfo.processInfo.arguments.contains("-NuanceHostFixture") {
                     draft = "Tu m’en veux ? Promis ?"
                 }
+            }
+            #endif
+            #if targetEnvironment(simulator) && NUANCE_SWITCH_TRACE
+            .onChange(of: focused) {
+                let logger = Logger(subsystem: "nuance.simulator", category: "EditorFocus")
+                let ticks = Int(ProcessInfo.processInfo.systemUptime * 1000)
+                let state = focused ? "gained" : "lost"
+                logger.notice("NUANCE_FOCUS \(state, privacy: .public) \(ticks, privacy: .public)")
             }
             #endif
             .onDisappear { reset() }

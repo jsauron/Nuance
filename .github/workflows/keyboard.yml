@@ -46,10 +46,14 @@ jobs:
           xcrun simctl io booted screenshot "$RUNNER_TEMP/last.png" || true
           # Include first activation, even when the rest of the scenario lasts several minutes.
           xcrun simctl spawn booted log show --last 22m --style compact --predicate \
-            '(process == "NuanceKeyboard" OR process == "NuanceQwerty") AND (subsystem == "nuance.simulator" OR category == "ViewServices" OR category == "ViewServiceSessionActivityTracking" OR category == "lifecycle" OR messageType == error)' |
-            awk '/NuanceKeyboard\[|NuanceQwerty\[/ {
+            '(subsystem == "nuance.simulator" AND category == "EditorFocus") OR (process == "NuanceKeyboard" OR process == "NuanceQwerty") AND (subsystem == "nuance.simulator" OR category == "ViewServices" OR category == "ViewServiceSessionActivityTracking" OR category == "lifecycle" OR messageType == error)' |
+            awk 'NF >= 3 && $(NF-2) == "NUANCE_FOCUS" && $(NF-1) ~ /^(gained|lost)$/ && $NF ~ /^[0-9]+$/ {
+              print "SIM_FOCUS", $(NF-1), $NF
+              next
+            }
+            /NuanceKeyboard\[|NuanceQwerty\[/ {
               layout = /NuanceQwerty\[/ ? "QWERTY" : "AZERTY"
-              if ($(NF-2) == "NUANCE_STAGE" && $(NF-1) ~ /^(load|grid|appear|document|active|leaving|closed)$/ && $NF ~ /^[0-9]+$/) {
+              if ($(NF-2) == "NUANCE_STAGE" && $(NF-1) ~ /^(load|grid|presenting|appear|document|active|leaving|closed)$/ && $NF ~ /^[0-9]+$/) {
                 print "SIM_STAGE", layout, $(NF-1), $NF
                 next
               }
