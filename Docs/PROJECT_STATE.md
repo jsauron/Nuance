@@ -76,4 +76,6 @@ La [bascule suivante](https://github.com/jsauron/Nuance/actions/runs/51785796563
 
 Comparer les horodatages monotones en millisecondes de `SWITCH_TAP`, `SIM_STAGE` (chargement, grille, apparition, document, activation, fermeture), `LAYOUT_READY` et `SWITCH_CONFIRMED` sur le même simulateur. Les étapes internes sont émises uniquement par la compilation de diagnostic du scénario clavier. Une étape manquante ne prouve pas un blocage. Seules les assertions de frappe prouvent l’insertion dans le champ fictif.
 
+[Diagnostic isolé](https://github.com/jsauron/Nuance/actions/runs/51789472325) · Sur iPhone 17 Pro simulé iOS 26.5, 11 018 ms avant le chargement QWERTY, 38 464 ms avant AZERTY, puis montage du clavier en 139 et 266 ms. Déconnexion avant apparition. Fermeture QWERTY en 2 ms. Après reprise, frappe, contexte et remplacement réussis, service Apple inaccessible. Cette exécution reste insuffisante pour livrer. Isoler la charge de simulation en changeant uniquement le profil du clavier sur le même runtime et en observant les compteurs de pagination du Mac. Ne pas déduire une cause mémoire de ces seuls compteurs.
+
 Réserver KeyboardViewController.swift à une seule branche à la fois. Préparer les nouveaux cas de Nuance Lab sans retoucher les règles sur le jeu indépendant. Mettre à jour les preuves et les blocages à chaque fin de lot.

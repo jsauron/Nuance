@@ -9,7 +9,8 @@ case "${1:-}" in
 esac
 
 device=$(xcrun simctl list devices available -j | python3 -c '
-import json, re, sys
+import json, re, subprocess, sys
+keyboard = sys.argv[1] == "keyboard"
 phones = []
 for key, devices in json.load(sys.stdin)["devices"].items():
     match = re.search(r"\.iOS-(26(?:-\d+)*)$", key)
@@ -17,13 +18,27 @@ for key, devices in json.load(sys.stdin)["devices"].items():
         version = tuple(map(int, match[1].split("-")))
         for device in devices:
             if device["name"].startswith("iPhone") and device["state"] == "Shutdown":
-                phones.append((version, device["name"] == "iPhone 17 Pro", device["name"], device["udid"]))
+                name = device["name"]
+                phones.append((version, keyboard and name == "iPhone 11", name == "iPhone 17 Pro",
+                               name, device["udid"], key))
 if not phones:
     sys.exit("No unused iOS 26 iPhone simulator")
-version, _, name, udid = max(phones)
+version, compact, _, name, udid, runtime = max(phones)
+# Same runtime, full-screen globe, fewer pixels for the virtual display.
+if keyboard and not compact:
+    types = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devicetypes", "-j"]))
+    target = next((d for d in types["devicetypes"] if d["name"] == "iPhone 11"), None)
+    if target:
+        name = target["name"]
+        udid = subprocess.check_output(["xcrun", "simctl", "create", name, target["identifier"], runtime],
+                                       text=True).strip()
+        if not udid:
+            sys.exit("Missing simulator identifier")
+    else:
+        print("SIM_PROFILE_UNAVAILABLE iPhone 11", file=sys.stderr)
 print("SIMULATOR", name, ".".join(map(str, version)), file=sys.stderr)
 print(udid)
-')
+' "$1")
 if [[ "$1" == keyboard ]]; then
     defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 fi

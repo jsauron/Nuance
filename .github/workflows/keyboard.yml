@@ -20,6 +20,13 @@ jobs:
         run: |
           set -euo pipefail
           echo "SIM_MACHINE $(uname -m) $(sysctl -n hw.memsize)"
+          # Compare runner paging to cold-start events without inspecting processes.
+          while true; do
+            vm_stat | awk '/^Swapins:/ {i=$2} /^Swapouts:/ {print "SIM_PAGING", i+0, $2+0}'
+            sleep 15
+          done &
+          sampler=$!
+          trap 'kill "$sampler" 2>/dev/null || true' EXIT
           bash Scripts/simulator.sh keyboard
           grep -E 'Test Case .*KeyboardLaunch.*testEnableAndTypeOnFreshSimulator.* passed' "$RUNNER_TEMP/keyboard.log"
       - name: Record keyboard recovery
