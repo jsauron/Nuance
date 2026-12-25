@@ -22,7 +22,7 @@ func requestLayout(_ option: XCUIElement, layout: String, attempt: Int) -> TimeI
 
 @MainActor
 func isSelected(_ layout: String, review: XCUIElement, globe: XCUIElement,
-                        first: XCUIElement, other: XCUIElement) -> Bool {
+                first: XCUIElement, other: XCUIElement) -> Bool {
     // The globe can describe another layout. Once the extension is
     // visible, use the same physical row order as the typing check.
     if review.exists, first.exists, other.exists {
