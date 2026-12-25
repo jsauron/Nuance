@@ -61,6 +61,19 @@ Le script échoue si la structure, l’attribution, la source, le témoin de dem
 
 La correction, le retrait et l’inversion d’un tour, la consommation unique du tampon et les bornes de [durée de session](../../Keyboard/ContextLifetime.swift) à 119/120 et 599/600 secondes passent en isolation. Les essais de saisie, collage, OCR, annulation, retour au clavier, changement de fil et réponse tardive restent à vérifier dans l’extension. Aucun modèle Apple testé, aucune mesure sur iPhone. La suite ne couvre qu’une partie des [contrats C01 à C12](CONTEXT_EVALUATION.md).
 
-## L05b · Prochain test proposé
+## L05b · Relecture ciblée
 
 Garder le brouillon fictif « Je me demande si je dois encore t’expliquer mon retard. » et changer uniquement le sujet de la question reçue. Avec « Tu peux m’expliquer ton retard ? », préserver la réponse sollicitée. Avec « Tu peux m’expliquer les règles du jeu ? », vérifier que le conseil ne présente pas le retard comme une explication demandée. Rejouer aussi la première question entre guillemets pour isoler l’effet de la citation.
+
+Rejeu local sur la branche issue de `9357eaa` avec le même banc et uniquement des exemples fictifs.
+
+| Dernier tour | Avant | Après |
+|---|---|---|
+| Demande reçue sur le même sujet | Maintien | Maintien |
+| Même texte attribué à « Moi » | Proposition | Proposition |
+| Question reçue hors sujet | Maintien | Proposition |
+| Demande citée | Proposition avec commentaire sur la question | Même conseil que sans la citation |
+
+La relecture examine une demande directe et attribuée à l’autre. Elle vérifie un groupe nominal ou certaines formes verbales et inverse les possessifs simples. Une demande pertinente protège le détail jusque dans le filtre des variantes. Les consignes incorporées ne modifient aucune des trois sorties témoins. Aucune donnée importée n’entre dans le signal de frappe.
+
+Ce contrôle lexical ne résout ni les références indirectes ni les questions en plusieurs phrases. Sur les situations libres, les règles distinguent toujours 0/16 paires. Inverser l’auteur des six tours 03-H n’a toujours aucun effet. Prochaine mesure sur des formulations inédites, en distinguant réponse sollicitée, contexte incertain et changement d’avis.

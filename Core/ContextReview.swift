@@ -1,6 +1,80 @@
 import Foundation
 
+// Interpret only a single, attributed request. A quoted question or an
+// unrelated subject must not make an explanation appear to have been requested.
+enum ReceivedPrompt {
+    static func direct(_ last: Turn?) -> String? {
+        guard let last, last.speaker == .other, last.text.count <= 1000,
+              ReviewGuard.eligibleInput(last.text), DraftAttribution.authoredParts(last.text) == nil else { return nil }
+        let text = LocalReview.normalized(last.text).trimmingCharacters(in: .whitespacesAndNewlines)
+        let body = text.trimmingCharacters(in: CharacterSet(charactersIn: ".?!").union(.whitespaces))
+        guard !body.isEmpty, !body.contains(where: { $0.isNewline || ".?!;:<>…“”«»".contains($0) }) else { return nil }
+        return body
+    }
+
+    static func invites(_ draft: String, from last: Turn?) -> Bool {
+        guard let body = direct(last) else { return false }
+        let open = ["peux-tu m’expliquer", "tu peux m’expliquer", "pourquoi", "je t’écoute",
+                    "tu peux m’en parler", "tu veux en parler", "tu veux m’en parler", "raconte-moi",
+                    "qu’est-ce qui s’est passé", "comment tu te sens"]
+        if open.contains(body) { return true }
+        guard let start = ["peux-tu m’expliquer ", "tu peux m’expliquer ", "pourquoi ", "raconte-moi "]
+            .first(where: body.hasPrefix) else { return false }
+        let request = String(body.dropFirst(start.count))
+        guard request.allSatisfy({ $0.isLetter || $0.isWhitespace || "’‑-".contains($0) }) else { return false }
+        var subject = LocalReview.words(request)
+        if subject.first == "pourquoi" { subject.removeFirst() }
+        let answer = " " + LocalReview.words(draft).joined(separator: " ") + " "
+        return replies(to: subject).contains { answer.contains(" " + $0 + " ") }
+    }
+
+    private static let ownership = ["ton": "mon", "ta": "ma", "tes": "mes", "mon": "ton", "ma": "ta", "mes": "tes"]
+
+    private static func replies(to subject: [String]) -> [String] {
+        guard (2 ... 8).contains(subject.count), let first = subject.first else { return [] }
+        let replacements = ["tu as": "j ai", "tu es": "je suis", "tu etais": "j etais",
+                            "tu avais": "j avais", "tu veux": "je veux", "tu peux": "je peux"]
+        if first == "tu", subject.count > 2, let stem = replacements[subject.prefix(2).joined(separator: " ")] {
+            let complement = subject.dropFirst(2).map { ownership[$0] ?? $0 }.joined(separator: " ")
+            var variants = [stem + " " + complement]
+            if ["tu es", "tu etais"].contains(subject.prefix(2).joined(separator: " ")) {
+                if ["absent", "absente"].contains(complement) { variants.append("mon absence") }
+                if complement == "en retard" { variants.append("mon retard") }
+            }
+            return variants
+        }
+        let forms = ["ce": ["ce", "le", "mon"], "cet": ["cet", "l", "mon"],
+                     "cette": ["cette", "la", "ma", "mon"], "ces": ["ces", "les", "mes"]]
+        let noun = subject.dropFirst().map { ownership[$0] ?? $0 }.joined(separator: " ")
+        if let reply = ownership[first] { return [reply + " " + noun] }
+        if let articles = forms[first] { return articles.map { $0 + " " + noun } }
+        guard ["le", "la", "les", "l"].contains(first) else { return [] }
+        return [first + " " + noun]
+    }
+
+    static func asksFeeling(_ last: Turn?) -> Bool {
+        guard let body = direct(last) else { return false }
+        return ["et toi, tu as ressenti quoi", "qu’est-ce que tu as ressenti", "tu as aimé notre soirée"].contains(body)
+    }
+}
+
 extension ReviewContext {
+    var allowsReserve: Bool {
+        situation.isEmpty && [.unspecified, .reserve, .interestAndReserve].contains(intention)
+    }
+
+    private func thoughtAdvice(_ advice: Advice, turns: [Turn]) -> Advice {
+        if turns.isEmpty && allowsReserve { return advice }
+        let tip: String
+        switch intention {
+        case .feeling: tip = "Tu veux dire ce que tu ressens. Garde les mots qui expriment l’intensité de ta pensée."
+        case .boundary: tip = "Quelle limite veux-tu exprimer ? Garde les mots qui la rendent claire."
+        default: tip = "Si le temps passé à y penser compte dans cet échange, tu peux le préciser."
+        }
+        return Advice(exposure: advice.exposure, signal: advice.signal, counsel: "Conserver · " + tip,
+                      rewrite: "", source: advice.source)
+    }
+
     // The action drives both the card badge and the permission to show a rewrite.
     private static func combined(_ counsel: String, insight: String) -> String {
         guard !insight.isEmpty else { return counsel }
@@ -26,23 +100,26 @@ extension ReviewContext {
         return Advice(exposure: advice.exposure, signal: advice.signal, counsel: tip, rewrite: advice.rewrite, source: advice.source)
     }
 
-    func contextualize(_ advice: Advice, draft: String, turns: [Turn]) -> Advice {
-        if advice.signal == "Ressenti et incertitude" { return feelingAdvice(advice) }
-        if advice.counsel.hasPrefix("Conserver") && intention == .unspecified { return advice }
+    private func turnInsight(for kind: LocalReview.Kind?, turns: [Turn]) -> String {
         let last = turns.last
-        let incoming = last?.speaker == .other ? LocalReview.normalized(last?.text ?? "") : ""
-        let question = incoming.contains("?")
-        let kind = LocalReview.match(draft)?.0
-        var insight = ""
-        var rewrite = advice.rewrite
         if last?.speaker == .me, turns.suffix(2).count == 2,
            turns.suffix(2).allSatisfy({ $0.speaker == .me }), kind == .checking || kind == .approval {
-            insight = "Les deux derniers extraits sont de toi. Quelle question reste ouverte ?"
-        } else if question && (kind == .explanation || kind == .repeated) {
-            insight = "Le dernier message reçu contient une question. Garde les détails qui y répondent."
-        } else if !incoming.isEmpty && !question && (kind == .waiting || kind == .hesitation) {
-            insight = "Veux-tu répondre au dernier message ou aussi raconter ce que tu as vécu entre les deux ?"
+            return "Les deux derniers extraits sont de toi. Quelle question reste ouverte ?"
+        } else if (kind == .waiting || kind == .hesitation), ReceivedPrompt.direct(last) != nil, last?.text.contains("?") == false {
+            return "Veux-tu répondre au dernier message ou aussi raconter ce que tu as vécu entre les deux ?"
         }
+        return ""
+    }
+
+    func contextualize(_ advice: Advice, draft: String, turns: [Turn]) -> Advice {
+        if isEmpty && turns.isEmpty { return advice }
+        if advice.signal == "Ressenti et incertitude" { return feelingAdvice(advice) }
+        if advice.counsel.hasPrefix("Conserver") && intention == .unspecified { return advice }
+        let kind = LocalReview.match(draft)?.0
+        if kind == .thought && !advice.counsel.hasPrefix("Attendre · ") { return thoughtAdvice(advice, turns: turns) }
+        if kind == .directAttack { return advice }
+        var insight = turnInsight(for: kind, turns: turns)
+        var rewrite = advice.rewrite
         switch intention {
         case .boundary:
             if kind != .boundary { insight = "Quelle limite veux-tu rendre explicite ? Dis ce que tu acceptes et ce que tu refuses." }

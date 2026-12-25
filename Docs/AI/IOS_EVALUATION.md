@@ -4,7 +4,7 @@
 
 Les cibles de [project.yml](../../project.yml) utilisent App et Core ou Keyboard et Core. Les fiches, annotations et outils de développement restent hors du projet compilé. Ne pas injecter le référentiel entier dans chaque requête. Vérifier la composition de l’archive après toute modification des cibles.
 
-[Typing.swift](../../Core/Typing.swift) et le [contrôleur](../../Keyboard/KeyboardViewController.swift) définissent une pause initiale de 85 ms, une attente supplémentaire de 465 ms avant la tentative Apple éligible, un délai de 1 500 ms pour l’indice automatique et un budget de 6 s pour la relecture. Ce sont des paramètres de planification. La classification Apple différée ne peut donc pas assurer le premier signal en 150 ms. Les [essais Mac](../ROADMAP.md) ne prédisent pas la vitesse sur iPhone.
+[Typing.swift](../../Core/Typing.swift) et le [contrôleur](../../Keyboard/KeyboardViewController.swift) définissent une pause initiale de 85 ms, une attente supplémentaire de 465 ms avant la tentative Apple éligible, un délai de 1 500 ms pour l’indice automatique et une échéance de 2,5 s pour la relecture, calcul local et attente du modèle compris. Une réponse Apple tardive est écartée même si le minuteur n’a pas encore repris. Cette échéance n’arrête pas nécessairement le calcul du modèle. Ce sont des paramètres de planification. La classification Apple différée ne peut donc pas assurer le premier signal en 150 ms. Les [essais Mac](../ROADMAP.md) ne prédisent pas la vitesse sur iPhone.
 
 ## Contrôles de développement
 

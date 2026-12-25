@@ -71,6 +71,7 @@ struct SandboxView: View {
         let snapshot = draft
         let options = details
         let token = generation
+        let window = ReviewWindow()
         loading = true
         task = Task {
             let local = await NuanceEngine.initialReview(snapshot, details: options)
@@ -84,12 +85,12 @@ struct SandboxView: View {
             }
             hint = local.counsel
             timeout = Task {
-                do { try await Task.sleep(for: .seconds(Typing.reviewBudget)) } catch { return }
+                do { try await Task.sleep(until: window.deadline, clock: .continuous) } catch { return }
                 guard !Task.isCancelled, generation == token, loading, details == options,
                       draft.utf8.elementsEqual(snapshot.utf8) else { return }
                 task?.cancel()
                 reviewed = snapshot
-                advice = local.withReason("Délai IA dépassé")
+                advice = local.afterRejectedResponse("Délai IA dépassé")
                 loading = false
             }
 
@@ -99,7 +100,7 @@ struct SandboxView: View {
             reviewed = snapshot
             timeout?.cancel()
             timeout = nil
-            advice = result
+            advice = window.resolve(result, local: local)
             loading = false
         }
     }

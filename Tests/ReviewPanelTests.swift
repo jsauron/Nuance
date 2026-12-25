@@ -6,6 +6,26 @@ final class ReviewPanelTests: XCTestCase {
     private let first = "M’en veux-tu ?"
 
     @MainActor
+    func testLocalRewritesSurvivePanelValidationButStillRequireAnUnchangedSelection() {
+        for draft in ["J’aimerais te revoir vendredi. Je pense à toi chaque jour.", "Tu es ignoble. Ça m’a fait mal."] {
+            let panel = ReviewPanel()
+            let advice = NuanceEngine.fallback(draft)
+            let proposal = panel.display(advice, alternative: nil, draft: draft, options: .init(), passage: nil)
+            XCTAssertFalse(proposal.isEmpty)
+            XCTAssertEqual(proposal, advice.rewrite)
+            XCTAssertFalse(panel.proposal.isHidden)
+            XCTAssertFalse(panel.proposal.isEnabled)
+            let selection = DraftSnapshot(document: UUID(), selected: draft, before: "", after: "")
+            let edited = DraftSnapshot(document: selection.document, selected: draft + "…", before: "", after: "")
+            XCTAssertFalse(selection.canReplace(edited, with: proposal))
+            XCTAssertTrue(selection.canReplace(selection, with: proposal))
+            panel.enableReplacement()
+            XCTAssertTrue(panel.proposal.isEnabled)
+            XCTAssertEqual(panel.proposal.accessibilityLabel, proposal)
+        }
+    }
+
+    @MainActor
     func testCompletionAfterLocalSignalKeepsCaptionAndTouchTarget() throws {
         let strip = KeyboardStrip()
         strip.frame = CGRect(x: 0, y: 0, width: 310, height: 46)

@@ -1,13 +1,27 @@
 import Foundation
 import NaturalLanguage
 
+// One clock per manual review. The computation can finish before the timer
+// task is resumed, so check the deadline again at the point of presentation.
+struct ReviewWindow {
+    let start = ContinuousClock.now
+    var deadline: ContinuousClock.Instant { start.advanced(by: .milliseconds(2500)) }
+    var elapsed: TimeInterval {
+        let duration = start.duration(to: .now).components
+        return Double(duration.seconds) + Double(duration.attoseconds) / 1e18
+    }
+
+    func resolve(_ result: Advice, local: Advice, now: ContinuousClock.Instant = .now) -> Advice {
+        now < deadline ? result : local.afterRejectedResponse("Délai IA dépassé")
+    }
+}
+
 enum Typing {
     static let azerty = ["azertyuiop", "qsdfghjklm", "wxcvbn’"]
     static let qwerty = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
     static let localPause = 85
     static let modelPause = 550
     static let automaticBudget = 1500
-    static let reviewBudget = 6
     static func detectLanguage(_ sample: String, preference: String) async -> String {
         guard !Task.isCancelled else { return "fr_FR" }
         return language(sample, preference: preference)

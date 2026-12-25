@@ -165,7 +165,7 @@ enum NuanceEngine {
                     }
                     await ModelGate.shared.release()
                     guard !Task.isCancelled else { return local }
-                    guard !result.source.contains("sans IA") else { return local.withReason("Réponse écartée") }
+                    guard !result.source.contains("sans IA") else { return local.afterRejectedResponse() }
                     return result
                 }
                 do { try await Task.sleep(for: .milliseconds(40)) } catch { return local }
