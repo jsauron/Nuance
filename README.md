@@ -90,7 +90,7 @@ Le protocole distingue **200 cas de non-régression**, **32 formulations contras
 
 Un [essai de classification locale](Docs/AI/L04_CLASSIFIER.md) compare quatre approches sur les mêmes brouillons fictifs. Sur les 32 cas à relire du test, la combinaison des règles et du modèle en repère 13, contre 4 avec les règles seules. Elle déclenche aussi une fausse alerte sur une réponse sollicitée. Le modèle reste dans Nuance Lab.
 
-[Quand faut-il laisser une confidence intacte ?](Docs/Product/L04c/README.md) Les quatre ateliers L04c décrivent le comportement attendu sur 98 cas fictifs. Les [essais de détection](Docs/AI/L04C_VOLITION.md) restent au laboratoire.
+[Quand faut-il laisser une confidence intacte ?](Docs/Product/L04c/README.md) Les quatre ateliers L04c décrivent le comportement attendu sur 98 cas fictifs. Les [essais de détection](Docs/AI/L04C_VOLITION.md) et le [comparatif des règles, du prototype local et de l’IA Apple sur Mac](Docs/AI/L04D_PASSAGES.md) restent au laboratoire.
 
 **Prototype iOS 26+ · TestFlight interne.** SwiftUI, UIKit, Vision, XCTest et GitHub Actions. L’intégration de Foundation Models est expérimentale. Sa disponibilité dans le clavier reste à confirmer sur iPhone.
 

@@ -155,24 +155,31 @@
         }
 
         func decide(_ draft: String) throws -> Decision {
+            try inspect(draft, requireLink: true).decision
+        }
+
+        // Post-hoc diagnostic only. No refitting, including the calibration threshold.
+        func inspect(_ draft: String, requireLink: Bool) throws -> (decision: Decision, pairs: Int) {
             guard (20 ... 2000).contains(draft.count), ReviewGuard.eligibleInput(draft),
-                  DraftAttribution.authoredParts(draft) == nil else { return .abstain }
+                  DraftAttribution.authoredParts(draft) == nil else { return (.abstain, 0) }
             let words = LocalReview.words(draft).joined(separator: " ")
-            if Self.protected(words) { return .protect }
-            guard !Self.disconnected(words) else { return .abstain }
+            if Self.protected(words) { return (.protect, 0) }
+            guard !Self.disconnected(words) else { return (.abstain, 0) }
+            var pairs = 0
             var best: Evidence?
             for (first, second) in Self.splits(draft) {
                 let left = fragment(String(first))
                 let right = fragment(String(second))
                 for (stance, detail, source, target) in [(left, right, first, second), (right, left, second, first)] {
-                    guard detail.personal, Self.linked(stance, detail, follows: source.startIndex > target.startIndex) else { continue }
+                    guard detail.personal, !requireLink || Self.linked(stance, detail, follows: source.startIndex > target.startIndex) else { continue }
+                    pairs += 1
                     let margin = Self.dot(weights, try features(stance, detail))
                     if margin > (best?.margin ?? threshold) {
                         best = Evidence(stance: source, detail: target, margin: margin)
                     }
                 }
             }
-            return best.map(Decision.review) ?? .abstain
+            return (best.map(Decision.review) ?? .abstain, pairs)
         }
 
         private static func protected(_ words: String) -> Bool {

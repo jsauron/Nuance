@@ -5,6 +5,37 @@
     enum PassageProbe {
         static let header = "id|règles|us|lexical|us|vecteurs|us|réserve|détail"
 
+        static let audit = "id|paires|avis|pairesLibres|lexicalLibre|vecteursLibres|usVecteursLibres"
+
+        private static func label(_ decision: PassageModel.Decision) -> String {
+            switch decision {
+            case .review: return "R"
+            case .protect: return "P"
+            case .abstain: return "I"
+            }
+        }
+
+        static func diagnose() throws {
+            guard let encoder = NLEmbedding.sentenceEmbedding(for: .french) else {
+                diagnostic("Vecteurs français indisponibles. Diagnostic interrompu.")
+                exit(3)
+            }
+            let data = try PassageExample.load()
+            let model = try PassageModel(data, encoder: encoder)
+            let lexical = try PassageModel(data, encoder: nil)
+            print(audit)
+            for (id, draft) in try PassageInputs.blind() {
+                let frozen = try model.inspect(draft, requireLink: true)
+                let control = try lexical.inspect(draft, requireLink: false)
+                let start = DispatchTime.now().uptimeNanoseconds
+                let relaxed = try model.inspect(draft, requireLink: false)
+                let duration = elapsed(start)
+                precondition(relaxed.pairs == control.pairs)
+                print(id, frozen.pairs, label(frozen.decision), relaxed.pairs, label(control.decision),
+                      label(relaxed.decision), duration, separator: "|")
+            }
+        }
+
         static func run() throws {
             let start = DispatchTime.now().uptimeNanoseconds
             let data = try PassageExample.load()
