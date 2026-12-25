@@ -191,3 +191,30 @@ extension ReadingCue {
         }
     }
 }
+
+// Keep the visual spacing, but split the gaps between neighbouring keys.
+final class KeyGrid: UIStackView {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        guard arrangedSubviews.count == 4, !isHidden, isUserInteractionEnabled,
+              alpha > 0.01, bounds.contains(point),
+              hit == nil || hit === self || hit is UIStackView else { return hit }
+        var closest: GlassKey?
+        var distance = CGFloat.infinity
+        for case let row as UIStackView in arrangedSubviews where !row.isHidden {
+            let local = row.convert(point, from: self)
+            for case let key as GlassKey in row.arrangedSubviews where !key.isHidden && key.isEnabled {
+                let frame = key.frame
+                let dx = max(0, frame.minX - local.x, local.x - frame.maxX)
+                let dy = max(0, frame.minY - local.y, local.y - frame.maxY)
+                let squared = dx * dx + dy * dy
+                if squared < distance {
+                    closest = key
+                    distance = squared
+                }
+            }
+        }
+        guard let closest, closest.acceptsTypingGap else { return hit }
+        return closest
+    }
+}

@@ -246,6 +246,9 @@ final class KeyboardStartupTests: XCTestCase {
                           ink.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))
     }
 
+}
+
+extension KeyboardStartupTests {
     @MainActor
     func testContextCannotCollapseKeyboard() throws {
         let controller = KeyboardViewController()
@@ -258,6 +261,9 @@ final class KeyboardStartupTests: XCTestCase {
             }
             return nil
         }
+        XCTAssertNil(find("NuanceReviewPanel", in: view))
+        XCTAssertNil(find("NuanceProposal", in: view))
+        var firstPanel: UIView?
         for size in [CGSize(width: 393, height: 260), CGSize(width: 440, height: 302), CGSize(width: 844, height: 180)] {
             view.frame = CGRect(origin: .zero, size: size)
             view.layoutIfNeeded()
@@ -267,6 +273,8 @@ final class KeyboardStartupTests: XCTestCase {
             open.sendActions(for: .touchUpInside)
             view.layoutIfNeeded()
             let panel = try XCTUnwrap(find("NuanceReviewPanel", in: view))
+            if let firstPanel { XCTAssertTrue(firstPanel === panel) }
+            firstPanel = panel
             XCTAssertNotNil(find("Annuler", in: panel))
             XCTAssertNotNil(find("Coller une capture", in: panel))
             XCTAssertNotNil(find("Coller le texte", in: panel))

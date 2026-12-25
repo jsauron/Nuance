@@ -10,9 +10,7 @@ permissions:
   contents: read
 jobs:
   keyboard:
-    # More memory for the simulator, Settings, XCTest and two extension processes.
-    # The host suite, iPhone build and signed archive still run on Apple silicon.
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v6
