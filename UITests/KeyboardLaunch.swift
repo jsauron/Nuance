@@ -177,8 +177,6 @@ final class KeyboardLaunch: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-NuanceReplacementFixture", "-nuanceGuideCompleted", "YES"]
-        // The test target is installed by Xcode. Keep Nuance cold until
-        // the keyboard settings have been verified and dismissed.
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.launch()
         func find(_ label: String) -> XCUIElement {
@@ -195,7 +193,15 @@ final class KeyboardLaunch: XCTestCase {
             XCTAssertTrue(target.exists, "Missing settings row: " + label)
             target.tap()
         }
+        // Settings must be responsive and Nuance must have launched once
+        // before iOS enumerates its two third-party keyboards.
         visit("General")
+        XCTAssertEqual(app.state, .notRunning)
+        print("HOST_COLD_LAUNCH")
+        app.launch()
+        let trial = app.buttons["Essayer Nuance"]
+        XCTAssertTrue(trial.waitForExistence(timeout: 5))
+        settings.activate()
         visit("Keyboard")
         let keyboardsRow = settings.cells.containing(NSPredicate(format: "label BEGINSWITH 'Keyboards'")).firstMatch
         if keyboardsRow.waitForExistence(timeout: 4) { keyboardsRow.tap() }
@@ -247,10 +253,7 @@ final class KeyboardLaunch: XCTestCase {
         XCTAssertTrue(settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Nuance'")).firstMatch.waitForExistence(timeout: 4))
         print("UI_STATE", settings.debugDescription.split(separator: "\n").filter { $0.contains("Nuance") })
         closeKeyboardSettings(settings)
-        XCTAssertEqual(app.state, .notRunning)
-        print("HOST_COLD_LAUNCH")
-        app.launch()
-        let trial = app.buttons["Essayer Nuance"]
+        app.activate()
         XCTAssertTrue(trial.waitForExistence(timeout: 5))
         trial.tap()
         let editor = app.textViews.firstMatch
