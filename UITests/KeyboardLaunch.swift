@@ -177,7 +177,8 @@ final class KeyboardLaunch: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-NuanceReplacementFixture", "-nuanceGuideCompleted", "YES"]
-        app.launch()
+        // The test target is installed by Xcode. Keep Nuance cold until
+        // the keyboard settings have been verified and dismissed.
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.launch()
         func find(_ label: String) -> XCUIElement {
@@ -245,8 +246,9 @@ final class KeyboardLaunch: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 6))
         XCTAssertTrue(settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Nuance'")).firstMatch.waitForExistence(timeout: 4))
         print("UI_STATE", settings.debugDescription.split(separator: "\n").filter { $0.contains("Nuance") })
-        app.terminate()
         closeKeyboardSettings(settings)
+        XCTAssertEqual(app.state, .notRunning)
+        print("HOST_COLD_LAUNCH")
         app.launch()
         let trial = app.buttons["Essayer Nuance"]
         XCTAssertTrue(trial.waitForExistence(timeout: 5))
