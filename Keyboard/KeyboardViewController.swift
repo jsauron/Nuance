@@ -1385,7 +1385,7 @@ final class KeyboardViewController: UIInputViewController {
         let token = generation
         fallbackTask = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(25)) } catch { return }
-            guard let self, self.generation == token, self.showingProbe, self.attached else { return }
+            guard !Task.isCancelled, let self, self.generation == token, self.showingProbe, self.attached else { return }
             self.analysisTask?.cancel()
             self.detail.text = "Aucune réponse en 25 secondes. Les règles locales restent disponibles."
             self.status.text = "IA Apple · Délai dépassé"
