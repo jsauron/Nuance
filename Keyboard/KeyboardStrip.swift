@@ -88,6 +88,8 @@ final class NuanceButton: UIButton {
     }()
     private let disc = UIImageView()
     private let badge = UIImageView()
+    private let halo = CAShapeLayer()
+    private let badgeFill = CAShapeLayer()
     private(set) var signal = ReadingCue.neutral
     private var narrow: NSLayoutConstraint!
     private var wide: NSLayoutConstraint!
@@ -101,10 +103,14 @@ final class NuanceButton: UIButton {
         disc.isUserInteractionEnabled = false
         badge.contentMode = .center
         badge.tintColor = .white
-        badge.layer.borderWidth = 2
-        badge.layer.borderColor = UIColor.white.cgColor
-        badge.layer.cornerRadius = 11
+        halo.lineWidth = 2
+        halo.fillColor = nil
+        disc.layer.addSublayer(halo)
+        badgeFill.lineWidth = 2
+        badgeFill.strokeColor = UIColor.white.cgColor
+        badgeFill.path = UIBezierPath(ovalIn: CGRect(x: 1, y: 1, width: 20, height: 20)).cgPath
         addSubview(disc)
+        layer.addSublayer(badgeFill)
         addSubview(badge)
         titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
         titleLabel?.adjustsFontSizeToFitWidth = true
@@ -124,6 +130,7 @@ final class NuanceButton: UIButton {
         let expanded = title?.isEmpty == false
         disc.isHidden = expanded
         badge.isHidden = expanded
+        badgeFill.isHidden = expanded
         if expanded { narrow.isActive = false; wide.isActive = true }
         else { wide.isActive = false; narrow.isActive = true }
         setNeedsLayout()
@@ -133,9 +140,16 @@ final class NuanceButton: UIButton {
         super.layoutSubviews()
         let size = min(43, max(0, bounds.height - 2))
         disc.frame = CGRect(x: (bounds.width - size) / 2, y: (bounds.height - size) / 2, width: size, height: size)
-        disc.layer.cornerRadius = size / 2
         badge.frame = CGRect(x: min(bounds.width - 22, disc.frame.maxX - 16),
                              y: max(0, disc.frame.minY - 6), width: 22, height: 22)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if halo.bounds != disc.bounds {
+            halo.frame = disc.bounds
+            halo.path = UIBezierPath(ovalIn: disc.bounds.insetBy(dx: 1, dy: 1)).cgPath
+        }
+        badgeFill.frame = badge.frame
+        CATransaction.commit()
         layer.shadowPath = disc.isHidden ? nil : UIBezierPath(ovalIn: disc.frame).cgPath
     }
 
@@ -146,11 +160,13 @@ final class NuanceButton: UIButton {
         signal = cue
         let important = cue == .reserve || cue == .clarify || cue == .pause
         let color = cue.badgeColor
-        badge.backgroundColor = color
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        badgeFill.fillColor = color.cgColor
         badge.image = UIImage(systemName: cue.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .bold))
         let ring = cue == .pause ? UIColor(red: 1, green: 0.19, blue: 0.33, alpha: 1) : UIColor.systemOrange
-        disc.layer.borderColor = ring.cgColor
-        disc.layer.borderWidth = important ? 2 : 0
+        halo.strokeColor = important ? ring.cgColor : nil
+        CATransaction.commit()
         layer.shadowOffset = CGSize(width: 0, height: important ? 0 : 2)
         layer.shadowColor = (important ? ring : UIColor.systemBlue).cgColor
         layer.shadowOpacity = important ? 0.52 : 0.16
@@ -186,6 +202,7 @@ final class KeyboardStrip: UIStackView {
     private let cueLabel = UILabel()
     private var ink = UIColor.label
     private var accent = GlassKey.accentText
+    private var palette = UITraitCollection()
 
     init() {
         super.init(frame: .zero)
@@ -211,6 +228,8 @@ final class KeyboardStrip: UIStackView {
     }
 
     func applyPalette(_ traits: UITraitCollection) {
+        palette = traits
+        cueLabel.textColor = review.signal.ink.resolvedColor(with: traits)
         ink = UIColor.label.resolvedColor(with: traits)
         accent = GlassKey.accentText.resolvedColor(with: traits)
         for button in [history, keyboard, settings, undo] {
@@ -285,7 +304,7 @@ final class KeyboardStrip: UIStackView {
         let visible = signal != .neutral && !suggestions.isHidden && undo.isHidden
         cueLabel.isHidden = !visible
         cueLabel.text = visible ? signal.bannerTitle : nil
-        cueLabel.textColor = signal.ink
+        cueLabel.textColor = signal.ink.resolvedColor(with: palette)
         for case let option as UIButton in suggestions.arrangedSubviews {
             option.contentVerticalAlignment = visible ? .bottom : .center
         }

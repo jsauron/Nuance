@@ -23,6 +23,11 @@ final class ReviewPanelTests: XCTestCase {
         XCTAssertFalse(caption.isHidden)
         XCTAssertEqual(caption.text, "Pause")
         XCTAssertFalse(caption.isUserInteractionEnabled)
+        for mode in [UIUserInterfaceStyle.dark, .light] {
+            let traits = UITraitCollection(userInterfaceStyle: mode)
+            strip.applyPalette(traits)
+            XCTAssertEqual(caption.textColor, signal.ink.resolvedColor(with: traits))
+        }
         let title = try XCTUnwrap(word.titleLabel)
         XCTAssertGreaterThanOrEqual(title.convert(title.bounds, to: strip).minY, caption.convert(caption.bounds, to: strip).maxY)
         XCTAssertGreaterThanOrEqual(word.bounds.height, 44)
