@@ -19,6 +19,20 @@ private func requestLayout(_ option: XCUIElement, layout: String, attempt: Int) 
 }
 
 @MainActor
+private func isSelected(_ layout: String, review: XCUIElement, globe: XCUIElement,
+                        first: XCUIElement, other: XCUIElement) -> Bool {
+    // The globe can describe another layout. Once the extension is
+    // visible, use the same physical row order as the typing check.
+    if review.exists, first.exists, other.exists {
+        let expectedY = first.frame.midY
+        let alternateY = other.frame.midY
+        if expectedY != alternateY { return expectedY < alternateY }
+    }
+    guard globe.exists, let value = globe.value as? String else { return false }
+    return value.contains("Nuance") && value.contains(layout)
+}
+
+@MainActor
 private func waitForLayout(_ layout: String, attempt: Int, ready: () -> Bool) {
     let start = ProcessInfo.processInfo.systemUptime
     let deadline = start + 25
@@ -45,6 +59,39 @@ private func verifyModelStatus(in app: XCUIApplication) {
     print("MODEL_PROBE_SIM", label)
 }
 
+@MainActor
+private func verifyContext(in app: XCUIApplication, first: XCUIElement, editor: XCUIElement) {
+    func choose(_ identifier: String, _ choice: String) {
+        let menu = app.buttons[identifier].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        menu.tap()
+        let option = app.buttons[choice].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
+        option.tap()
+        XCTAssertEqual(menu.value as? String, choice)
+    }
+    let context = app.buttons["NuanceHistory"].firstMatch
+    XCTAssertEqual(context.label, "Contexte")
+    context.tap()
+    choose("NuanceRelationship", "Amitié")
+    choose("NuanceIntention", "Garder ma réserve")
+    let commit = app.buttons["NuanceApplyContext"].firstMatch
+    XCTAssertTrue(commit.waitForExistence(timeout: 5))
+    XCTAssertEqual(commit.label, "Appliquer le contexte")
+    XCTAssertTrue(commit.isEnabled && commit.isHittable)
+    commit.tap()
+    XCTAssertTrue(first.waitForExistence(timeout: 5))
+    XCTAssertEqual(context.value as? String, "Amitié · Garder ma réserve")
+    context.tap()
+    choose("NuanceRelationship", "Travail")
+    let cancel = app.buttons["Annuler"].firstMatch
+    XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+    cancel.tap()
+    XCTAssertTrue(first.waitForExistence(timeout: 5))
+    XCTAssertEqual(context.value as? String, "Amitié · Garder ma réserve")
+    XCTAssertEqual(editor.value as? String, "Avant Tu m’en veux ? Promis ? Après")
+}
+
 final class KeyboardLaunch: XCTestCase {
     @MainActor
     func testHomeExamplesAndGuide() throws {
@@ -55,6 +102,7 @@ final class KeyboardLaunch: XCTestCase {
         let action = app.buttons["ExampleAction"]
         let message = app.staticTexts["ExampleMessage"]
         XCTAssertTrue(action.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Emotionally Intelligent Keyboard"].exists)
         for prefix in ["Désolée", "Je suis épuisée", "J’ai écouté"] {
             let initial = message.label
             XCTAssertTrue(initial.hasPrefix(prefix))
@@ -129,7 +177,6 @@ final class KeyboardLaunch: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-NuanceReplacementFixture", "-nuanceGuideCompleted", "YES"]
-        app.launch()
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.launch()
         func find(_ label: String) -> XCUIElement {
@@ -139,16 +186,24 @@ final class KeyboardLaunch: XCTestCase {
             let cell = settings.cells.containing(.staticText, identifier: label).firstMatch
             let target = cell.waitForExistence(timeout: 2) ? cell : find(label)
             _ = target.waitForExistence(timeout: 4)
-            for _ in 0..<4 {
+            for _ in 0 ..< 4 {
                 if target.exists && target.isHittable { break }
                 settings.swipeUp()
             }
             XCTAssertTrue(target.exists, "Missing settings row: " + label)
             target.tap()
         }
+        // Settings must be responsive and Nuance must have launched once
+        // before iOS enumerates its two third-party keyboards.
         visit("General")
+        XCTAssertEqual(app.state, .notRunning)
+        print("HOST_COLD_LAUNCH")
+        app.launch()
+        let trial = app.buttons["Essayer Nuance"]
+        XCTAssertTrue(trial.waitForExistence(timeout: 5))
+        settings.activate()
         visit("Keyboard")
-        let keyboardsRow = settings.cells.containing(NSPredicate(format:"label BEGINSWITH 'Keyboards'")).firstMatch
+        let keyboardsRow = settings.cells.containing(NSPredicate(format: "label BEGINSWITH 'Keyboards'")).firstMatch
         if keyboardsRow.waitForExistence(timeout: 4) { keyboardsRow.tap() }
         else { visit("Keyboards") }
         let add = settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] 'Add New Keyboard' OR label == 'Add Keyboard'")).firstMatch
@@ -163,7 +218,7 @@ final class KeyboardLaunch: XCTestCase {
             for toggle in [azerty, qwerty] {
                 XCTAssertTrue(toggle.waitForExistence(timeout: 3))
                 let enabled = NSPredicate(format: "value == '1'")
-                for attempt in 0..<3 {
+                for attempt in 0 ..< 3 {
                     if enabled.evaluate(with: toggle) { break }
                     XCTAssertTrue(toggle.isHittable)
                     if attempt == 0 {
@@ -197,10 +252,8 @@ final class KeyboardLaunch: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 6))
         XCTAssertTrue(settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Nuance'")).firstMatch.waitForExistence(timeout: 4))
         print("UI_STATE", settings.debugDescription.split(separator: "\n").filter { $0.contains("Nuance") })
-        app.terminate()
         closeKeyboardSettings(settings)
-        app.launch()
-        let trial = app.buttons["Essayer Nuance"]
+        app.activate()
         XCTAssertTrue(trial.waitForExistence(timeout: 5))
         trial.tap()
         let editor = app.textViews.firstMatch
@@ -216,8 +269,7 @@ final class KeyboardLaunch: XCTestCase {
             let first = letter(layout == "AZERTY" ? "a" : "q")
             let other = letter(layout == "AZERTY" ? "q" : "a")
             func selected() -> Bool {
-                guard globe.exists, let value = globe.value as? String else { return false }
-                return value.contains("Nuance") && value.contains(layout)
+                isSelected(layout, review: review, globe: globe, first: first, other: other)
             }
             func ready() -> Bool {
                 review.exists && review.isHittable && first.exists && other.exists &&
@@ -225,7 +277,7 @@ final class KeyboardLaunch: XCTestCase {
             }
             // iOS may keep the requested mode selected while the input surface
             // is detached. Never cycle away from it or reset nonempty text.
-            for attempt in 1...2 {
+            for attempt in 1 ... 2 {
                 if ready() { break }
                 if attempt == 2 {
                     print("LAYOUT_BEFORE_RECOVERY", layout, "mode", selected(), "globe", globe.exists,
@@ -332,31 +384,7 @@ final class KeyboardLaunch: XCTestCase {
         fixture.tap()
         XCTAssertTrue(review.waitForExistence(timeout: 10))
         XCTAssertEqual(editor.value as? String, "Avant Tu m’en veux ? Promis ? Après")
-        let context = app.buttons["Contexte"].firstMatch
-        context.tap()
-        for (identifier, choice) in [("NuanceRelationship", "Amitié"), ("NuanceIntention", "Garder ma réserve")] {
-            let menu = app.buttons[identifier].firstMatch
-            XCTAssertTrue(menu.waitForExistence(timeout: 5))
-            menu.tap()
-            let option = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", choice)).firstMatch
-            XCTAssertTrue(option.waitForExistence(timeout: 5))
-            option.tap()
-        }
-        app.buttons["Clavier"].firstMatch.tap()
-        XCTAssertEqual(context.value as? String, "Amitié · Garder ma réserve")
-        context.tap()
-        let relation = app.buttons["NuanceRelationship"].firstMatch
-        XCTAssertTrue(relation.waitForExistence(timeout: 5))
-        relation.tap()
-        let work = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Travail'")).firstMatch
-        XCTAssertTrue(work.waitForExistence(timeout: 5))
-        work.tap()
-        let cancel = app.buttons["Annuler"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
-        cancel.tap()
-        XCTAssertTrue(first.waitForExistence(timeout: 5))
-        XCTAssertEqual(context.value as? String, "Amitié · Garder ma réserve")
-        XCTAssertEqual(editor.value as? String, "Avant Tu m’en veux ? Promis ? Après")
+        verifyContext(in: app, first: first, editor: editor)
         review.tap()
         let apply = app.buttons["NuanceProposal"].firstMatch
         guard apply.waitForExistence(timeout: 8) else {
@@ -364,6 +392,7 @@ final class KeyboardLaunch: XCTestCase {
             return
         }
         XCTAssertEqual(apply.label, "Tu m’en veux ?")
+        XCTAssertTrue(apply.isEnabled)
         apply.tap()
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Avant Tu m’en veux ? Après"), object: editor)
         XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 6), .completed)

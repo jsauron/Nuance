@@ -48,6 +48,8 @@ options=(-scheme KeyboardSimulator -project Nuance.xcodeproj
 
 if [[ "$1" == keyboard ]]; then
     options+=('OTHER_SWIFT_FLAGS=$(inherited) -DNUANCE_SWITCH_TRACE')
+elif [[ "${NATIVE_UX:-}" == true ]]; then
+    options+=('OTHER_SWIFT_FLAGS=$(inherited) -DNUANCE_GALLERY')
 fi
 
 # Compile before boot so the simulator's first start doesn't compete with the compiler.

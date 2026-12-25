@@ -15,6 +15,7 @@ enum Relationship: String, Codable, CaseIterable {
 }
 enum Intention: String, Codable, CaseIterable {
     case unspecified = "Intention"
+    case interestAndReserve = "Intérêt et réserve"
     case interest = "Montrer mon intérêt"
     case reserve = "Garder ma réserve"
     case boundary = "Poser une limite"

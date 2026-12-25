@@ -41,12 +41,11 @@ final class GlassKey: UIButton {
         return true
     }
     private var paintedBounds = CGRect.null
+    private(set) var symbolView: UIImageView?
     private let face = CAGradientLayer()
     private let rim: CAGradientLayer?
     var hasRim: Bool { rim != nil }
-    private var accented: Bool { style == .primary || style == .enter }
-    private var indicator = ReadingCue.neutral
-    private var flagged: Bool { indicator != .neutral }
+    private var accented: Bool { style == .primary }
 
     init(_ title: String, style: Style, symbol: String? = nil) {
         self.style = style
@@ -62,9 +61,19 @@ final class GlassKey: UIButton {
         layer.shadowRadius = accented ? 4 : 2
 
         accessibilityLabel = title
+        tintAdjustmentMode = .normal
         tintColor = accented ? .white : .label
         if let symbol {
-            setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)), for: .normal)
+            // Own the foreground view. UIButton can reorder its built-in image
+            // behind the glass when updating the system button configuration.
+            let glyph = UIImageView()
+            glyph.contentMode = .center
+            glyph.isUserInteractionEnabled = false
+            glyph.isAccessibilityElement = false
+            glyph.layer.zPosition = 1
+            addSubview(glyph)
+            symbolView = glyph
+            setSymbol(symbol)
         } else {
             setTitle(title, for: .normal)
             setTitleColor(accented ? .white : .label, for: .normal)
@@ -93,6 +102,11 @@ final class GlassKey: UIButton {
         }
     }
 
+    func setSymbol(_ name: String) {
+        let config = UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)
+        symbolView?.image = UIImage(systemName: name, withConfiguration: config)?.withRenderingMode(.alwaysTemplate)
+    }
+
     private static func makeRim() -> CAGradientLayer {
         let rim = CAGradientLayer()
         rim.colors = [0.9, 0.18, 0.04, 0.44].map { UIColor.white.withAlphaComponent($0).cgColor }
@@ -111,14 +125,8 @@ final class GlassKey: UIButton {
         CATransaction.setDisableActions(true)
         let colors: [UIColor]
         if accented {
-            let shades: [Int]
-            switch indicator {
-            case .neutral: shades = [0x6EAFFF, 0x226AD4, 0x1253B8, 0x104FB4, 0x1764CD, 0x63A2FA]
-            case .reserve, .shorten, .clarify:
-                shades = [0xFFDAAC, 0xFFB567, 0xFFA34E, 0xFF9F45, 0xFFB86B, 0xFFDEB5]
-            case .pause: shades = [0xFF96A1, 0xC12440, 0xAF1030, 0xA80F2E, 0xBD2441, 0xF58494]
-            }
-            setTitleColor(flagged && indicator != .pause ? .black : .white, for: .normal)
+            let shades = [0x669FFF, 0x2975EB, 0x1866DD, 0x125BD4, 0x1962DB, 0x478DF9]
+            setTitleColor(.white, for: .normal)
             colors = shades.map { rgb in
                 let red = CGFloat(rgb >> 16) / 255
                 let green = CGFloat((rgb >> 8) & 255) / 255
@@ -127,21 +135,22 @@ final class GlassKey: UIButton {
             }
         } else {
             let solid = traitCollection.accessibilityContrast == .high || UIAccessibility.isReduceTransparencyEnabled
-            let utility = style == .utility
+            let utility = style == .utility || style == .enter
             let shades: [CGFloat]
             if dark {
-                shades = utility ? [0.29, 0.24, 0.22, 0.22, 0.23, 0.26] : [0.39, 0.34, 0.31, 0.31, 0.32, 0.35]
+                shades = utility ? [0.20, 0.16, 0.14, 0.14, 0.15, 0.19] : [0.32, 0.26, 0.24, 0.23, 0.24, 0.28]
             } else {
                 shades = utility ? [0.88, 0.84, 0.80, 0.80, 0.81, 0.84] : [1, 1, 0.99, 0.98, 0.97, 0.98]
             }
             colors = shades.map { value in
-                UIColor(red: value, green: min(1, value + 0.015), blue: min(1, value + 0.045),
+                UIColor(red: value, green: min(1, value + (dark ? 0.055 : 0.022)), blue: min(1, value + (dark ? 0.12 : 0.075)),
                         alpha: solid ? 1 : 0.93)
             }
         }
         if accented { layer.shadowColor = colors[2].cgColor }
+        symbolView?.tintColor = dark ? .white : UIColor(red: 0.05, green: 0.09, blue: 0.16, alpha: 1)
         face.colors = colors.map(\.cgColor)
-        layer.shadowOpacity = accented ? (flagged ? 0.40 : 0.25) : (dark ? 0.42 : 0.15)
+        layer.shadowOpacity = accented ? 0.25 : (dark ? 0.42 : 0.15)
         titleLabel?.layer.shadowOpacity = 0
         CATransaction.commit()
     }
@@ -154,6 +163,7 @@ final class GlassKey: UIButton {
         let radius = (style == .pill || style == .primary) ? bounds.height / 2 : min(10, bounds.height * 0.25)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        symbolView?.frame = bounds
         face.frame = bounds
         face.cornerRadius = radius
         if let rim, let outline = rim.mask as? CAShapeLayer {
@@ -175,47 +185,6 @@ final class GlassKey: UIButton {
             if style != .letter && !UIAccessibility.isReduceMotionEnabled {
                 transform = isHighlighted ? CGAffineTransform(scaleX: 0.95, y: 0.95) : .identity
             }
-        }
-    }
-
-    func markForReview(_ cue: ReadingCue) {
-        guard indicator != cue else { return }
-        indicator = cue
-        refreshPalette()
-        let active = flagged
-        layer.removeAnimation(forKey: "review")
-        layer.shadowRadius = active ? 5 : 4
-        layer.shadowOpacity = active ? 0.4 : 0.25
-        accessibilityValue = active ? cue.bannerTitle : nil
-        guard active, !UIAccessibility.isReduceMotionEnabled else { return }
-        let pulse = CABasicAnimation(keyPath: "shadowOpacity")
-        pulse.fromValue = 0.28
-        pulse.toValue = 0.64
-        pulse.duration = 0.7
-        pulse.autoreverses = true
-        pulse.repeatCount = 2
-        layer.add(pulse, forKey: "review")
-    }
-}
-
-extension ReadingCue {
-    var ink: UIColor {
-        switch self {
-        case .neutral: return .secondaryLabel
-        case .reserve, .shorten, .clarify: return UIColor { $0.userInterfaceStyle == .dark
-                ? UIColor(red: 1, green: 0.75, blue: 0.48, alpha: 1)
-                : UIColor(red: 0.53, green: 0.19, blue: 0, alpha: 1) }
-        case .pause: return UIColor { $0.userInterfaceStyle == .dark
-                ? UIColor(red: 1, green: 0.63, blue: 0.61, alpha: 1)
-                : UIColor(red: 0.68, green: 0.04, blue: 0.08, alpha: 1) }
-        }
-    }
-
-    var bannerTitle: String {
-        switch self {
-        case .neutral: return "Nuance"
-        case .reserve, .shorten, .clarify: return "À relire"
-        case .pause: return "Pause"
         }
     }
 }

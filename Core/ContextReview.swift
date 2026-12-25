@@ -1,22 +1,33 @@
 import Foundation
 
 extension ReviewContext {
-    func contextualize(_ advice: Advice, draft: String, turns: [Turn]) -> Advice {
-        if advice.signal == "Ressenti et incertitude" {
-            let tip: String
-            switch intention {
-            case .feeling: tip = "Commence par ce que tu ressens. Tu peux le dire même si tu n’arrives pas encore à l’expliquer."
-            case .reserve: tip = "Tu peux nommer ton ressenti et garder les raisons pour toi. Rien ne t’oblige à raconter ce qui s’est passé."
-            case .boundary: tip = "Tu évoques ton ressenti. Y a-t-il aussi une limite que tu souhaites poser ?"
-            default:
-                switch relationship {
-                case .work: tip = "Si cela touche ton travail, quelle conséquence concrète veux-tu signaler ? Les raisons personnelles peuvent rester privées."
-                case .partner, .friend: tip = "Dire que tu vas mal peut suffire pour ouvrir la discussion. Si tu veux du soutien, tu peux préciser ce qui t’aiderait."
-                default: return advice
-                }
-            }
-            return Advice(exposure: advice.exposure, signal: advice.signal, counsel: tip, rewrite: advice.rewrite, source: advice.source)
+    // The action drives both the card badge and the permission to show a rewrite.
+    private static func combined(_ counsel: String, insight: String) -> String {
+        guard !insight.isEmpty else { return counsel }
+        if ["Conserver · ", "Attendre · ", "Reformuler · "].contains(where: counsel.hasPrefix) {
+            return counsel + " " + insight
         }
+        return insight + " " + counsel
+    }
+
+    private func feelingAdvice(_ advice: Advice) -> Advice {
+        let tip: String
+        switch intention {
+        case .feeling: tip = "Commence par ce que tu ressens. Tu peux le dire même si tu n’arrives pas encore à l’expliquer."
+        case .reserve, .interestAndReserve: tip = "Tu peux nommer ton ressenti et garder les raisons pour toi. Rien ne t’oblige à raconter ce qui s’est passé."
+        case .boundary: tip = "Tu évoques ton ressenti. Y a-t-il aussi une limite que tu souhaites poser ?"
+        default:
+            switch relationship {
+            case .work: tip = "Si cela touche ton travail, quelle conséquence concrète veux-tu signaler ? Les raisons personnelles peuvent rester privées."
+            case .partner, .friend: tip = "Dire que tu vas mal peut suffire pour ouvrir la discussion. Si tu veux du soutien, tu peux préciser ce qui t’aiderait."
+            default: return advice
+            }
+        }
+        return Advice(exposure: advice.exposure, signal: advice.signal, counsel: tip, rewrite: advice.rewrite, source: advice.source)
+    }
+
+    func contextualize(_ advice: Advice, draft: String, turns: [Turn]) -> Advice {
+        if advice.signal == "Ressenti et incertitude" { return feelingAdvice(advice) }
         if advice.counsel.hasPrefix("Conserver") && intention == .unspecified { return advice }
         let last = turns.last
         let incoming = last?.speaker == .other ? LocalReview.normalized(last?.text ?? "") : ""
@@ -41,6 +52,8 @@ extension ReviewContext {
             rewrite = ""
         case .reserve:
             if insight.isEmpty { insight = "Que veux-tu que l’autre sache aujourd’hui ? Le reste peut rester privé." }
+        case .interestAndReserve:
+            if insight.isEmpty { insight = "Garde ce qui t’a plu sans avoir à détailler l’attente ou les projets." }
         case .interest:
             if insight.isEmpty { insight = "Garde la phrase qui dit ce qui t’a plu ou ton envie de vous revoir." }
         case .clarify:
@@ -54,7 +67,7 @@ extension ReviewContext {
         }
         guard !insight.isEmpty || rewrite != advice.rewrite else { return advice }
         return Advice(exposure: advice.exposure, signal: advice.signal,
-                      counsel: [insight, advice.counsel].filter { !$0.isEmpty }.joined(separator: " "),
+                      counsel: Self.combined(advice.counsel, insight: insight),
                       rewrite: rewrite, source: advice.source)
     }
 }

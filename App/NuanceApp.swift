@@ -1,7 +1,24 @@
 import SwiftUI
 
 @main struct NuanceApp: App {
-    var body: some Scene { WindowGroup { NuanceHome() } }
+    var body: some Scene {
+        WindowGroup {
+            #if targetEnvironment(simulator) && NUANCE_GALLERY
+                NuanceHome().preferredColorScheme(Self.galleryScheme)
+            #else
+                NuanceHome()
+            #endif
+        }
+    }
+    #if targetEnvironment(simulator) && NUANCE_GALLERY
+        private static var galleryScheme: ColorScheme? {
+            switch UserDefaults.standard.string(forKey: "NuanceAppearance") {
+            case "dark": return .dark
+            case "light": return .light
+            default: return nil
+            }
+        }
+    #endif
 }
 struct SandboxView: View {
     @State private var draft = ""
@@ -121,7 +138,7 @@ struct SandboxView: View {
                     options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
                 copied = true
             }
-            Text("Copie locale pendant 2 minutes. Dans le clavier, ouvre la bulle puis touche Coller.").font(.caption)
+            Text("Copie locale pendant 2 minutes. Dans le clavier, ouvre Contexte puis touche Coller.").font(.caption)
         }
         #endif
         if details.situation.count > ReviewContext.limit {

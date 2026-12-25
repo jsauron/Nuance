@@ -3,6 +3,26 @@ import UIKit
 
 final class GlassKeyStartupTests: XCTestCase {
     @MainActor
+    func testUtilitySymbolsAlwaysDrawAboveGlass() throws {
+        for symbol in ["shift", "delete.left", "globe", "face.smiling"] {
+            let button = GlassKey("Commande", style: .utility, symbol: symbol)
+            button.frame = CGRect(x: 0, y: 0, width: 48, height: 44)
+            button.layoutIfNeeded()
+            let icon = try XCTUnwrap(button.symbolView)
+            XCTAssertNotNil(icon.image)
+            XCTAssertEqual(icon.frame, button.bounds)
+            XCTAssertFalse(icon.isUserInteractionEnabled)
+            let glass = try XCTUnwrap(button.layer.sublayers?.first { $0 is CAGradientLayer })
+            XCTAssertGreaterThan(icon.layer.zPosition, glass.zPosition)
+            let layers = try XCTUnwrap(button.layer.sublayers)
+            let symbolIndex = try XCTUnwrap(layers.firstIndex(of: icon.layer))
+            XCTAssertGreaterThan(symbolIndex, try XCTUnwrap(layers.firstIndex(of: glass)))
+            XCTAssertTrue(button.isEnabled)
+            XCTAssertEqual(button.tintAdjustmentMode, .normal)
+        }
+    }
+
+    @MainActor
     func testOnlyNonLetterKeysBuildAMaskedRim() throws {
         for style in [GlassKey.Style.letter, .utility, .pill, .primary, .enter] {
             let key = GlassKey("A", style: style)
@@ -25,7 +45,16 @@ final class GlassKeyStartupTests: XCTestCase {
     }
 }
 
-final class KeyboardStartupTests: XCTestCase {
+@MainActor
+private func find(_ name: String, _ parent: UIView) -> UIView? {
+    if parent.accessibilityLabel == name || parent.accessibilityIdentifier == name { return parent }
+    for child in parent.subviews {
+        if let result = find(name, child) { return result }
+    }
+    return nil
+}
+
+final class KeyboardStripTests: XCTestCase {
     @MainActor
     func testCuesAndCompletionsKeepGridStableAtLargeTextSizes() throws {
         let controller = KeyboardViewController()
@@ -33,19 +62,11 @@ final class KeyboardStartupTests: XCTestCase {
         controller.traitOverrides.accessibilityContrast = .high
         controller.loadViewIfNeeded()
         let view = controller.view!
-        func find(_ name: String, _ parent: UIView) -> UIView? {
-            if parent.accessibilityLabel == name || parent.accessibilityIdentifier == name { return parent }
-            for child in parent.subviews {
-                if let result = find(name, child) { return result }
-            }
-            return nil
-        }
-        let review = try XCTUnwrap(find("Nuance", view) as? GlassKey)
+        let review = try XCTUnwrap(find("Nuance", view) as? NuanceButton)
         let status = try XCTUnwrap(find("NuanceStatus", view) as? UILabel)
-        let words = try XCTUnwrap(find("NuanceSuggestions", view) as? UIStackView)
         let grid = try XCTUnwrap(find("NuanceKeyGrid", view))
         let cases: [(ReadingCue, String)] = [
-            (.reserve, "À relire"), (.shorten, "À relire"), (.clarify, "À relire"), (.pause, "Pause")
+            (.reserve, "À relire"), (.shorten, "Suggestion"), (.clarify, "À relire"), (.pause, "Pause")
         ]
         for size in [CGSize(width: 320, height: 216), CGSize(width: 440, height: 302), CGSize(width: 844, height: 180)] {
             view.frame = CGRect(origin: .zero, size: size)
@@ -53,29 +74,19 @@ final class KeyboardStartupTests: XCTestCase {
             view.layoutIfNeeded()
             let baseline = grid.convert(grid.bounds, to: view)
             for (cue, title) in cases {
-                let option = UIButton(type: .system)
-                option.setTitle("Oui", for: .normal)
-                controller.displaySuggestions([option])
-                view.layoutIfNeeded()
-                XCTAssertFalse(words.isHidden)
-                XCTAssertGreaterThanOrEqual(option.bounds.width, 44)
-                XCTAssertEqual(grid.convert(grid.bounds, to: view), baseline)
-                controller.displayCue("Une pause ?", indicator: cue, source: "Règles locales", sample: "Exemple")
-                view.layoutIfNeeded()
-                XCTAssertTrue(words.isHidden)
-                XCTAssertFalse(status.isHidden)
-                XCTAssertTrue(review.title(for: .normal)?.contains(title) == true)
-                XCTAssertTrue(review.accessibilityValue?.contains(title) == true)
-                XCTAssertTrue(review.accessibilityValue?.contains("Règles locales") == true)
-                XCTAssertEqual(grid.convert(grid.bounds, to: view), baseline)
+                try verifySuggestionWithCue(cue, title: title, in: controller, gridFrame: baseline)
                 controller.displayCue(nil, indicator: .neutral, source: "Règles locales", sample: "")
                 view.layoutIfNeeded()
+                XCTAssertEqual(review.signal, .neutral)
                 XCTAssertNil(review.accessibilityValue)
                 XCTAssertTrue(status.isHidden)
                 XCTAssertEqual(grid.convert(grid.bounds, to: view), baseline)
             }
         }
         controller.displayCue("Relire ?", indicator: .reserve, source: "IA Apple", sample: "Exemple")
+        XCTAssertFalse(status.isHidden)
+        XCTAssertEqual(status.text, "Relire ?")
+        XCTAssertTrue(review.accessibilityValue?.contains("IA Apple") == true)
         controller.viewWillDisappear(false)
         XCTAssertNil(review.accessibilityValue)
         controller.viewWillAppear(false)
@@ -85,6 +96,52 @@ final class KeyboardStartupTests: XCTestCase {
         XCTAssertTrue(status.isHidden)
     }
 
+    @MainActor
+    private func verifySuggestionWithCue(_ cue: ReadingCue, title: String, in controller: KeyboardViewController,
+                                         gridFrame baseline: CGRect) throws {
+        let view = controller.view!
+        let review = try XCTUnwrap(find("Nuance", view) as? NuanceButton)
+        let status = try XCTUnwrap(find("NuanceStatus", view) as? UILabel)
+        let words = try XCTUnwrap(find("NuanceSuggestions", view) as? UIStackView)
+        let grid = try XCTUnwrap(find("NuanceKeyGrid", view))
+        let option = UIButton(type: .system)
+        option.setTitle("Oui", for: .normal)
+        var accepted = 0
+        option.addAction(UIAction { _ in accepted += 1 }, for: .touchUpInside)
+        controller.displaySuggestions([option])
+        view.layoutIfNeeded()
+        XCTAssertFalse(words.isHidden)
+        XCTAssertGreaterThanOrEqual(option.bounds.width, 44)
+        XCTAssertGreaterThanOrEqual(option.bounds.height, 44)
+        XCTAssertEqual(grid.convert(grid.bounds, to: view), baseline)
+        controller.displayCue("Une pause ?", indicator: cue, source: "Règles locales", sample: "Exemple")
+        view.layoutIfNeeded()
+        XCTAssertFalse(words.isHidden)
+        XCTAssertTrue(status.isHidden)
+        XCTAssertEqual(review.signal, cue)
+        XCTAssertTrue(review.title(for: .normal)?.isEmpty ?? true)
+        XCTAssertTrue(review.accessibilityValue?.contains(title) == true)
+        XCTAssertTrue(review.accessibilityValue?.contains("Une pause ?") == true)
+        XCTAssertTrue(review.accessibilityValue?.contains("Règles locales") == true)
+        XCTAssertTrue(option.isEnabled)
+        XCTAssertTrue(option.isDescendant(of: words))
+        let center = option.convert(CGPoint(x: option.bounds.midX, y: option.bounds.midY), to: view)
+        let hit = try XCTUnwrap(view.hitTest(center, with: nil) as? UIButton)
+        XCTAssertTrue(hit === option)
+        hit.sendActions(for: .touchUpInside)
+        XCTAssertEqual(accepted, 1)
+        XCTAssertEqual(grid.convert(grid.bounds, to: view), baseline)
+        controller.displaySuggestions([])
+        view.layoutIfNeeded()
+        XCTAssertTrue(words.isHidden)
+        XCTAssertFalse(status.isHidden)
+        XCTAssertEqual(status.text, "Une pause ?")
+        XCTAssertEqual(review.signal, cue)
+        XCTAssertEqual(grid.convert(grid.bounds, to: view), baseline)
+    }
+}
+
+final class KeyboardStartupTests: XCTestCase {
     @MainActor
     func testOnlyQuoteTextPresentInTheDraft() {
         let draft = "Promis ? 🌙 À demain."
@@ -108,8 +165,8 @@ final class KeyboardStartupTests: XCTestCase {
         let a = keyboard.typingKey("a", hold: true) { output += "a" }
         let e = keyboard.typingKey("e", hold: true) { output += "e" }
         let t = keyboard.typingKey("t", hold: false) { output += "t" }
-        for key in [a,e,t] { grid.addSubview(key) }
-        for _ in 0..<40 {
+        for key in [a, e, t] { grid.addSubview(key) }
+        for _ in 0 ..< 40 {
             a.sendActions(for: .touchDown)
             e.sendActions(for: .touchDown)
             a.sendActions(for: .touchUpOutside)
@@ -128,7 +185,7 @@ final class KeyboardStartupTests: XCTestCase {
         let space = keyboard.typingKey("espace", hold: true) { output += " " }
         grid.addSubview(space)
         var durations = [Double]()
-        for _ in 0..<100 {
+        for _ in 0 ..< 100 {
             let start = ProcessInfo.processInfo.systemUptime
             e.sendActions(for: .touchDown)
             space.sendActions(for: .touchDown)
@@ -171,9 +228,19 @@ final class KeyboardStartupTests: XCTestCase {
             return view.subviews.flatMap { visible($0) }
         }
         let controls = visible(view)
-        for label in ["Nuance", "Contexte", "Clavier", "a", "z", "espace", "Changer de clavier"] {
+        for label in ["Nuance", "Contexte", "Réglages", "a", "z", "espace", "Changer de clavier"] {
             XCTAssertTrue(controls.contains(label), label)
         }
+        XCTAssertFalse(controls.contains("Clavier"))
+    }
+
+    @MainActor
+    private func verifyLogo(in view: UIView) throws {
+        let logo = try XCTUnwrap(find("Nuance", view) as? NuanceButton)
+        XCTAssertFalse(logo.isHidden)
+        XCTAssertTrue(view.bounds.contains(logo.convert(logo.bounds, to: view)))
+        XCTAssertGreaterThanOrEqual(logo.bounds.width, 44)
+        XCTAssertGreaterThanOrEqual(logo.bounds.height, 44)
     }
 
     @MainActor
@@ -199,7 +266,7 @@ final class KeyboardStartupTests: XCTestCase {
                     view.setNeedsLayout()
                     view.layoutIfNeeded()
                     let visible = keys(view)
-                    XCTAssertTrue(visible.contains { $0.accessibilityLabel == "Nuance" })
+                    try verifyLogo(in: view)
                     for key in visible {
                         let rect = key.convert(key.bounds, to: view)
                         XCTAssertTrue(view.bounds.contains(rect), "Outside keyboard: \(rect)")
@@ -219,7 +286,7 @@ final class KeyboardStartupTests: XCTestCase {
                             XCTAssertGreaterThan(gap, 0)
                             for (fraction, expected) in [(CGFloat(0.2), left), (CGFloat(0.8), right)] {
                                 let point = rows[0].convert(CGPoint(x: left.frame.maxX + gap * fraction,
-                                                                   y: left.frame.midY), to: grid)
+                                                                    y: left.frame.midY), to: grid)
                                 XCTAssertTrue(grid.hitTest(point, with: nil) === expected)
                             }
                         }
@@ -232,7 +299,7 @@ final class KeyboardStartupTests: XCTestCase {
                         XCTAssertEqual(rows.map { row in row.arrangedSubviews.compactMap { ($0 as? GlassKey)?.accessibilityLabel }.filter { $0.count == 1 }.joined() }, ["azertyuiop", "qsdfghjklm", "wxcvbn’"])
                     }
                     if page == 5 { XCTAssertTrue(visible.contains { $0.accessibilityLabel == "😊" }) }
-                    if (1...3).contains(page) {
+                    if (1 ... 3).contains(page) {
                         let question = try XCTUnwrap(visible.first { $0.accessibilityLabel == "?" })
                         XCTAssertEqual(question.convert(question.bounds, to: view).midX, view.bounds.midX, accuracy: 1)
                     }
@@ -289,39 +356,40 @@ extension KeyboardStartupTests {
         let controller = KeyboardViewController()
         controller.loadViewIfNeeded()
         let view = controller.view!
-        func find(_ tag: String, in parent: UIView) -> UIView? {
-            if parent.accessibilityIdentifier == tag || parent.accessibilityLabel == tag { return parent }
-            for child in parent.subviews {
-                if let found = find(tag, in: child) { return found }
-            }
-            return nil
-        }
-        XCTAssertNil(find("NuanceReviewPanel", in: view))
-        XCTAssertNil(find("NuanceProposal", in: view))
+        XCTAssertNil(find("NuanceReviewPanel", view))
+        XCTAssertNil(find("NuanceProposal", view))
         var firstPanel: UIView?
         for size in [CGSize(width: 393, height: 260), CGSize(width: 440, height: 302), CGSize(width: 844, height: 180)] {
             view.frame = CGRect(origin: .zero, size: size)
             view.layoutIfNeeded()
-            let grid = try XCTUnwrap(find("NuanceKeyGrid", in: view))
+            let grid = try XCTUnwrap(find("NuanceKeyGrid", view))
             let initial = grid.bounds.height
-            let open = try XCTUnwrap(find("Contexte", in: view) as? UIButton)
+            let open = try XCTUnwrap(find("NuanceHistory", view) as? UIButton)
+            XCTAssertEqual(open.accessibilityLabel, "Contexte")
             open.sendActions(for: .touchUpInside)
             view.layoutIfNeeded()
-            let panel = try XCTUnwrap(find("NuanceReviewPanel", in: view))
+            let panel = try XCTUnwrap(find("NuanceReviewPanel", view))
             if let firstPanel { XCTAssertTrue(firstPanel === panel) }
             firstPanel = panel
-            XCTAssertNotNil(find("Annuler", in: panel))
-            XCTAssertNotNil(find("Coller une capture", in: panel))
-            XCTAssertNotNil(find("Coller le texte", in: panel))
-            XCTAssertNil(find("+ Reçu", in: panel))
+            XCTAssertNotNil(find("NuanceContextPanel", panel))
+            XCTAssertNotNil(find("Annuler", panel))
+            XCTAssertNotNil(find("Coller une capture", panel))
+            XCTAssertNotNil(find("Coller le texte", panel))
+            XCTAssertNil(find("+ Reçu", panel))
+            let apply = try XCTUnwrap(find("NuanceApplyContext", panel) as? UIButton)
+            XCTAssertEqual(apply.accessibilityLabel, "Appliquer le contexte")
+            XCTAssertFalse(apply.isEnabled)
             XCTAssertTrue(grid.isHidden)
             XCTAssertFalse(grid.subviews.isEmpty)
             XCTAssertGreaterThan(panel.bounds.height, 90)
             XCTAssertEqual(panel.bounds.height, initial, accuracy: 1)
-            let close = try XCTUnwrap(find("Clavier", in: view) as? UIButton)
+            let close = try XCTUnwrap(find("Clavier", view) as? UIButton)
+            XCTAssertFalse(close.isHidden)
             close.sendActions(for: .touchUpInside)
             view.layoutIfNeeded()
             XCTAssertFalse(grid.isHidden)
+            XCTAssertTrue(close.isHidden)
+            XCTAssertNil(find("NuanceContextPanel", view))
         }
     }
 }
