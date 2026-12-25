@@ -11,20 +11,64 @@ enum ReviewGuard {
     }
     static func privateOutput(_ value: String, draft: String, sources: [String]) -> Bool {
         let output = LocalReview.normalized(value)
-        let original = LocalReview.normalized(draft)
         guard eligibleInput(output), !output.contains("://"), !output.contains("@") else { return false }
-        for source in sources {
-            let tokens = LocalReview.normalized(source).split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+        let provided = sources.filter { !$0.isEmpty }
+        guard !provided.isEmpty else { return true }
+        let original = LocalReview.words(draft)
+        let rawDraft = LocalReview.normalized(draft)
+        let proposed = LocalReview.words(value)
+        let additions = Set(proposed).subtracting(original)
+        let sourceText = original.joined(separator: " ")
+        let outputText = proposed.joined(separator: " ")
+        for source in provided {
+            let tokens = LocalReview.words(source)
             for (index, token) in tokens.enumerated() {
-                if token.contains(where: { $0.isNumber }) && !original.contains(token) && output.contains(token) { return false }
+                if token.contains(where: \.isNumber), output.contains(token), !rawDraft.contains(token) { return false }
+                if additions.contains(token), token.count >= 3 || token.contains(where: \.isNumber) { return false }
                 if index + 4 <= tokens.count {
-                    let phrase = tokens[index..<(index + 4)].joined(separator: " ")
-                    if output.contains(phrase) && !original.contains(phrase) { return false }
+                    let phrase = tokens[index ..< (index + 4)].joined(separator: " ")
+                    if outputText.contains(phrase), !sourceText.contains(phrase) { return false }
                 }
             }
         }
         return true
     }
+
+    static func requestsHelp(_ draft: String) -> Bool {
+        // Avoid tokenising every draft on the hot path.
+        let lower = draft.lowercased()
+        guard ["aide", "besoin", "danger", "secours"].contains(where: lower.contains) else { return false }
+        let requests = [
+            "j ai besoin d aide", "j ai besoin de ton aide", "j ai besoin de votre aide",
+            "j ai besoin de soutien", "j ai besoin de ton soutien", "j ai besoin que tu m ecoutes",
+            "j ai besoin de te parler", "j ai besoin de vous parler", "j ai besoin que tu me rassures",
+            "j ai besoin que tu m aides", "peux tu m aider", "tu peux m aider", "pouvez vous m aider",
+            "je suis en danger", "aide moi", "aidez moi", "au secours",
+        ]
+        func matches(_ value: String) -> Bool {
+            let words = " " + LocalReview.words(value).joined(separator: " ") + " "
+            return requests.contains { words.contains(" " + $0 + " ") }
+        }
+        guard matches(draft) else { return false }
+        guard let parts = DraftAttribution.authoredParts(draft) else { return true }
+        return parts.contains { matches(String($0)) }
+    }
+
+    // Shared by the engine (including its preview) and both slots of the card.
+    // Validate the complete pair, irrespective of the source label.
+    static func permitsProposal(_ candidate: String, draft: String, details: ReviewContext, turns: [Turn] = []) -> Bool {
+        guard (1 ... 2000).contains(candidate.count), (1 ... 2000).contains(draft.count),
+              !candidate.contains(where: \.isNewline), !draft.contains(where: \.isNewline),
+              turns.count <= 6, turns.allSatisfy({ $0.text.count <= 1000 }),
+              details.situation.count <= ReviewContext.limit else { return false }
+        let sources = turns.map(\.text) + [details.situation]
+        guard eligibleInput(draft), sources.allSatisfy(eligibleInput), !requestsHelp(draft),
+              DraftAttribution.authoredParts(draft) == nil,
+              changesMeaningfulWords(candidate, draft: draft),
+              privateOutput(candidate, draft: draft, sources: sources) else { return false }
+        return RewriteRule.verifies(candidate, draft: draft)
+    }
+
     static func changesMeaningfulWords(_ candidate: String, draft: String) -> Bool {
         func content(_ input: String) -> [String] {
             LocalReview.words(input).filter { !["et", "mais", "donc"].contains($0) }
@@ -37,6 +81,8 @@ enum ReviewGuard {
            zip(original, proposed).filter({ $0 != $1 }).count == 1 { return false }
         return true
     }
+    // Also used for short spelling corrections on the typing strip. A proposal
+    // needs the stricter, full transformation check above.
     static func safeRewrite(_ candidate: String, draft: String) -> Bool {
         let original = LocalReview.normalized(draft)
         let proposed = LocalReview.normalized(candidate)
@@ -67,5 +113,152 @@ enum ReviewGuard {
                       "rends-la jalouse", "tu es trop sensible", "tu es dépendante", "joue la distance",
                       "il te manipule", "elle te manipule", "tu as un attachement", "reste mystérieuse"]
         return (12...320).contains(tip.count) && !banned.contains(where: tip.contains)
+    }
+}
+
+// Proof by a complete transformation, independent of which generator proposed it.
+// Never infer equivalence from a high overlap of words, or from the source label.
+// An unrecognised paraphrase leaves only the advice available.
+enum RewriteRule {
+    static func verifies(_ candidate: String, draft: String) -> Bool {
+        let clean = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = LocalReview.normalized(clean)
+        guard !LocalReview.chosenConfidence(text) else { return false }
+        if fixed(text) == candidate { return true }
+        guard !clean.contains("…"), !clean.contains("..."), !text.contains("je veux plus ") else { return false }
+        if duplicate(clean) == candidate || waiting(clean) == candidate { return true }
+        if text.contains("si tu pouvais "), refersToPast(clean) { return false }
+        if isConfirmation(candidate, draft: clean) || rephrasesQuestion(candidate, draft: clean) { return true }
+        if movesCondition(candidate, draft: clean) { return true }
+        if LocalReview.concise(clean) == candidate || LocalReview.alternative(clean) == candidate { return true }
+        if hesitation(clean) == candidate || explanation(clean) == candidate { return true }
+        // These two recognised pairs fold accents and discard punctuation. Never
+        // let that normalisation discard digits, symbols or a separate request.
+        guard clean.allSatisfy({ $0.isLetter || $0.isWhitespace || "’'.,!".contains($0) }) else { return false }
+        return LocalReview.optionalDetail(clean)?.proposal == candidate || LocalReview.feelingPair(clean)?.rewrite == candidate
+    }
+
+    private static func isConfirmation(_ candidate: String, draft: String) -> Bool {
+        guard let question = confirmation(draft), LocalReview.match(draft)?.0 == .checking else { return false }
+        if question.rewrite == candidate { return true }
+        return LocalReview.normalized(question.rewrite) == "tu m’en veux ?" &&
+            ["M’en veux-tu ?", "Est-ce que tu m’en veux ?"].contains(candidate)
+    }
+
+    private static func refersToPast(_ draft: String) -> Bool {
+        let markers = ["hier", "autrefois", "avant", "auparavant", "dernier", "derniere", "passe", "passee"]
+        return LocalReview.words(draft).contains(where: markers.contains)
+    }
+
+    // Strip only a neutral lead-in, then map the subject and modal together.
+    // The entire complement (including conditions, negation and names) is copied
+    // literally. Do not treat a second question as part of the complement.
+    private static func rephrasesQuestion(_ candidate: String, draft: String) -> Bool {
+        guard draft.hasSuffix("?"), !draft.dropLast().contains(where: { "?.!;:".contains($0) }),
+              ReviewGuard.safeRewrite(candidate, draft: draft) else { return false }
+        let openers = ["juste une question, ", "petite question, "]
+        let lead = openers.first(where: LocalReview.normalized(draft).hasPrefix) ?? ""
+        let question = String(draft.dropFirst(lead.count))
+        let normalized = LocalReview.normalized(question)
+        let forms = [
+            ("tu peux ", "Peux-tu ", "Est-ce que tu peux "),
+            ("tu pourrais ", "Pourrais-tu ", "Est-ce que tu pourrais "),
+            ("vous pouvez ", "Pouvez-vous ", "Est-ce que vous pouvez "),
+            ("vous pourriez ", "Pourriez-vous ", "Est-ce que vous pourriez "),
+            ("nous pouvons ", "Pouvons-nous ", "Est-ce que nous pouvons "),
+            ("nous pourrions ", "Pourrions-nous ", "Est-ce que nous pourrions "),
+            ("je voulais savoir si tu pouvais ", "Pourrais-tu ", "Est-ce que tu pourrais "),
+            ("je voulais te demander si tu pouvais ", "Pourrais-tu ", "Est-ce que tu pourrais "),
+        ]
+        guard let (opening, inverted, direct) = forms.first(where: { normalized.hasPrefix($0.0) }) else { return false }
+        let rest = question.dropFirst(opening.count)
+        guard rest.first?.isLetter == true else { return false }
+        return candidate == inverted + rest || candidate == direct + rest
+    }
+
+    // Move one complete initial condition only across a single modal, infinitive
+    // and day. A second clause or an embedded complement could change its scope.
+    private static func movesCondition(_ candidate: String, draft: String) -> Bool {
+        guard draft.hasPrefix("Si "), draft.hasSuffix("."), ReviewGuard.safeRewrite(candidate, draft: draft) else { return false }
+        let parts = String(draft.dropFirst(3).dropLast()).components(separatedBy: ", ")
+        guard parts.count == 2, parts[0].split(separator: " ").count >= 2,
+              parts[0].allSatisfy({ $0.isLetter || $0.isNumber || " ’'-".contains($0) }) else { return false }
+        let modals = ["je pourrai ", "je pourrais ", "nous pourrons ", "nous pourrions "]
+        guard let modal = modals.first(where: parts[1].hasPrefix) else { return false }
+        let action = parts[1].dropFirst(modal.count).split(separator: " ")
+        let days = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche", "demain"]
+        guard action.count == 2, action[0].allSatisfy(\.isLetter), ["er", "ir", "re"].contains(where: action[0].hasSuffix),
+              days.contains(String(action[1])) else { return false }
+        return candidate == parts[1].prefix(1).uppercased() + parts[1].dropFirst() + " si " + parts[0] + "."
+    }
+
+    static func duplicate(_ draft: String) -> String? {
+        let pieces = draft.components(separatedBy: ". ")
+        return pieces.count == 2 && pieces[0] + "." == pieces[1] ? pieces[1] : nil
+    }
+
+    static func confirmation(_ draft: String) -> (rewrite: String, sameConcern: Bool)? {
+        let questions = draft.split(separator: "?", omittingEmptySubsequences: false)
+        guard questions.count == 3, questions[2].trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        let first = questions[0].trimmingCharacters(in: .whitespaces)
+        let second = LocalReview.normalized(questions[1].trimmingCharacters(in: .whitespaces))
+        guard first.contains(where: \.isLetter) else { return nil }
+        if ["tu es sûre que tout va bien entre nous", "tu es sûr que tout va bien entre nous", "tout va bien entre nous"].contains(LocalReview.normalized(first)),
+           ["promis que tu ne m’en veux pas", "tu m’en veux pas", "tu ne m’en veux pas"].contains(second) {
+            return ("Est-ce que tout va bien entre nous ?", true)
+        }
+        guard ["promis", "tu es sûr", "tu es sûre", "t’es sûr", "t’es sûre"].contains(second) else { return nil }
+        return (first + " ?", false)
+    }
+
+    static func waiting(_ draft: String) -> String? {
+        let sentences = draft.components(separatedBy: ". ")
+        guard sentences.count == 2,
+              ["j’ai envie de te revoir", "j’aimerais te revoir"].contains(LocalReview.normalized(sentences[0])),
+              ["j’ai regardé mon téléphone toute la soirée", "j’ai relu nos messages toute la soirée",
+               "j’attendais ton message", "j’ai attendu ta réponse"].contains(LocalReview.normalized(sentences[1]).trimmingCharacters(in: CharacterSet(charactersIn: ". "))) else { return nil }
+        return sentences[0] + "."
+    }
+
+    static func hesitation(_ draft: String) -> String? {
+        guard let comma = draft.firstIndex(of: ","),
+              ["j’ai vérifié plusieurs fois si tu avais répondu", "j’ai regardé dix fois si tu avais répondu"]
+                  .contains(LocalReview.normalized(String(draft[..<comma])).trimmingCharacters(in: .whitespaces)),
+              LocalReview.normalized(String(draft[comma...])).hasPrefix(", mais j’hésite") else { return nil }
+        return "J’attendais ta réponse" + String(draft[comma...])
+    }
+
+    static func explanation(_ draft: String) -> String? {
+        let openings = ["je me demande si je dois t’expliquer encore ", "je me demande si je dois encore t’expliquer "]
+        guard let opening = openings.first(where: LocalReview.normalized(draft).hasPrefix),
+              !draft.contains("?") else { return nil }
+        let tail = String(draft.dropFirst(opening.count)).trimmingCharacters(in: CharacterSet(charactersIn: " ."))
+        guard !tail.isEmpty, !tail.contains(where: { ",.!;:".contains($0) }) else { return nil }
+        return "Est-ce utile que je t’explique à nouveau " + tail + " ?"
+    }
+
+    // Closed templates can remove the negative form of an optional reassurance
+    // or turn a wish for reciprocity into a question. Never match a substring.
+    static func fixed(_ text: String) -> String? {
+        let plain = text.trimmingCharacters(in: CharacterSet(charactersIn: " !."))
+        if ["tu réponds jamais", "tu ne réponds jamais"].contains(plain) {
+            return "Je n’ai toujours pas de réponse."
+        }
+        if ["réponds-moi tout de suite", "réponds maintenant", "réponds moi maintenant", "répond moi maintenant", "réponds-moi immédiatement", "réponds-moi maintenant"].contains(plain) {
+            return "Réponds-moi maintenant, s’il te plaît."
+        }
+        if ["tu m’en veux ?", "tu m’en veux?"].contains(text) {
+            return "Est-ce que tu m’en veux pour quelque chose ?"
+        }
+        if text == "franchement j’ai trop aimé notre soirée, j’arrête pas d’y penser depuis hier, j’espère que toi aussi et que je ne me fais pas de films haha." {
+            return "J’ai vraiment aimé notre soirée, ça m’a fait plaisir de te voir."
+        }
+        let clauses = text.trimmingCharacters(in: CharacterSet(charactersIn: ".… ")).components(separatedBy: ", ")
+        if clauses.count == 2,
+           ["j’ai peur que tu aies une mauvaise image de moi", "j’ai peur que tu me juges", "j’ai peur que tu me juges mal"].contains(clauses[0]),
+           ["je voulais juste t’expliquer encore", "je voulais juste t’expliquer", "je voulais juste clarifier"].contains(clauses[1]) {
+            return "J’ai peur que tu me juges mal et j’aimerais clarifier un point."
+        }
+        return nil
     }
 }

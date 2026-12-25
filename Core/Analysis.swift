@@ -96,7 +96,8 @@ enum NuanceEngine {
         #if canImport(FoundationModels) && !RULES_ONLY
         if #available(iOS 26.0, macOS 26.0, *), !Task.isCancelled,
            SemanticCue.eligible(draft), SystemLanguageModel.default.isAvailable {
-            guard ReviewGuard.eligibleInput(draft), await ModelGate.shared.take() else { return nil }
+            guard ReviewGuard.eligibleInput(draft), !ReviewGuard.requestsHelp(draft),
+                  await ModelGate.shared.take() else { return nil }
             let result = try? await AppleReview.classify(draft)
             await ModelGate.shared.release()
             return Task.isCancelled ? nil : result
@@ -109,10 +110,31 @@ enum NuanceEngine {
         LocalReview.hint(draft)
     }
     static func fallback(_ draft: String, context: [Turn] = [], details: ReviewContext = .init()) -> Advice {
+        if draft.count <= 2000, ReviewGuard.requestsHelp(draft) {
+            return Advice(exposure: "Indéterminée", signal: "Demande d’aide",
+                          counsel: "Conserver · Garde ta demande d’aide et son urgence si tu l’as précisée.",
+                          rewrite: "", source: "Règles locales · sans IA")
+        }
         let advice = LocalReview.review(draft, context)
         guard draft.count <= 2000, !draft.isEmpty else { return advice }
-        return details.contextualize(advice, draft: draft, turns: context)
+        let local = details.contextualize(advice, draft: draft, turns: context)
+        guard !local.rewrite.isEmpty else { return local }
+        guard !local.counsel.hasPrefix("Conserver · "),
+              ReviewGuard.permitsProposal(local.rewrite, draft: draft, details: details, turns: context) else {
+            return Advice(exposure: local.exposure, signal: local.signal, counsel: local.counsel,
+                          rewrite: "", source: local.source)
+        }
+        return local
     }
+
+    private static func allowsModel(_ draft: String, details: ReviewContext, local: Advice) -> Bool {
+        guard draft.count <= 2000, !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              DraftAttribution.authoredParts(draft) == nil,
+              details.intention != .feeling, details.intention != .boundary,
+              !ReviewGuard.requestsHelp(draft) else { return false }
+        return !local.counsel.hasPrefix("Conserver · ") || local.signal == "Aucun indice évident"
+    }
+
     static func initialReview(_ draft: String, details: ReviewContext, context: [Turn] = []) async -> Advice {
         fallback(draft, context: context, details: details)
     }
@@ -122,8 +144,7 @@ enum NuanceEngine {
     }
     static func analyze(_ draft: String, context: [Turn], details: ReviewContext = .init()) async -> Advice {
         let local = fallback(draft, context: context, details: details)
-        guard draft.count <= 2000, !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              !Task.isCancelled, DraftAttribution.authoredParts(draft) == nil else { return local }
+        guard !Task.isCancelled, allowsModel(draft, details: details, local: local) else { return local }
         if readyLocally(local, details: details), context.isEmpty {
             return local
         }
@@ -145,11 +166,6 @@ enum NuanceEngine {
                     await ModelGate.shared.release()
                     guard !Task.isCancelled else { return local }
                     guard !result.source.contains("sans IA") else { return local.withReason("Réponse écartée") }
-                    if result.rewrite.isEmpty && !local.rewrite.isEmpty && details.intention != .feeling {
-                        return Advice(exposure: result.exposure, signal: result.signal,
-                                      counsel: result.counsel, rewrite: local.rewrite,
-                                      source: "Conseil IA Apple · Variante locale")
-                    }
                     return result
                 }
                 do { try await Task.sleep(for: .milliseconds(40)) } catch { return local }
@@ -223,7 +239,6 @@ private enum AppleReview {
         struct Input: Encodable { let brouillon: String; let extraits: [Turn]; let relation: String; let intention: String; let situation: String }
         let data = try JSONEncoder().encode(Input(brouillon: draft, extraits: context, relation: details.relationship.rawValue, intention: details.intention.rawValue, situation: details.situation))
         let prompt = "Relis ce message en français.\n" + String(decoding: data, as: UTF8.self)
-        let local = NuanceEngine.fallback(draft, context: context, details: details)
         let root = DynamicGenerationSchema(name: "Revision", properties: [
             .init(name: "proposition", description: "SMS naturel et fidèle. Vide si inutile.", schema: .init(type: String.self)),
             .init(name: "signal", description: "Deux mots exacts du brouillon.", schema: .init(type: String.self)),
@@ -236,7 +251,20 @@ private enum AppleReview {
         try Task.checkCancellation()
         let signal = try value.value(String.self, forProperty: "signal")
         let counsel = try value.value(String.self, forProperty: "conseil")
-        let rewrite = try value.value(String.self, forProperty: "proposition").trimmingCharacters(in: .whitespacesAndNewlines)
+        let rewrite = try value.value(String.self, forProperty: "proposition").trimmingCharacters(in: .whitespaces)
+        return NuanceEngine.reviewedModelOutput(draft, context: context, details: details,
+                                                signal: signal, counsel: counsel, rewrite: rewrite)
+    }
+}
+#endif
+
+extension NuanceEngine {
+    // Keep validation independent of Foundation Models so the offline suite can
+    // exercise the same acceptance and fallback paths with synthetic responses.
+    static func reviewedModelOutput(_ draft: String, context: [Turn], details: ReviewContext,
+                                    signal: String, counsel: String, rewrite: String) -> Advice {
+        let local = fallback(draft, context: context, details: details)
+        guard allowsModel(draft, details: details, local: local) else { return local }
         let excerpt = signal.trimmingCharacters(in: CharacterSet(charactersIn: "«»“”\" \n"))
         let verified = draft.range(of: excerpt, options: .caseInsensitive).map { String(draft[$0]) } ?? ""
         let privateSources = context.map { $0.text } + [details.situation]
@@ -247,9 +275,8 @@ private enum AppleReview {
         let validTip = anchored && specific && ReviewGuard.validCounsel(counsel) && (4...100).contains(verified.count)
             && ReviewGuard.privateOutput(counsel, draft: draft, sources: privateSources)
             && !["il semble que", "je comprends", "je suis désolé", "vous pouvez"].contains(where: normalized.contains)
-        let substantive = ReviewGuard.changesMeaningfulWords(rewrite, draft: draft)
-        let validRewrite = substantive && local.signal != "Ressenti et incertitude" && rewrite.count <= 2000 && ReviewGuard.safeRewrite(rewrite, draft: draft)
-            && ReviewGuard.privateOutput(rewrite, draft: draft, sources: privateSources)
+        let validRewrite = local.signal != "Ressenti et incertitude" &&
+            ReviewGuard.permitsProposal(rewrite, draft: draft, details: details, turns: context)
         guard validTip || validRewrite else { return local }
         if LocalReview.match(draft)?.0 == .approval, local.rewrite.contains("peur") {
             // Preserve Jeanne’s explicit concern when the model drops it or repeats the justification.
@@ -263,10 +290,17 @@ private enum AppleReview {
         let preferLocal = LocalReview.match(draft) != nil && !local.counsel.isEmpty && details.situation.isEmpty
         let appleTip = validTip && !preferLocal
         guard validRewrite || appleTip else { return local }
+        if appleTip, counsel.hasPrefix("Conserver · ") {
+            return Advice(exposure: local.exposure, signal: verified, counsel: counsel, rewrite: "", source: "IA locale · Apple")
+        }
         if validRewrite && !appleTip && ["Lisibilité", "Aucun indice évident"].contains(local.signal) {
             return Advice(exposure: local.exposure, signal: "Autre formulation",
                           counsel: "Vérifie que cette version garde ton intention et le niveau de détail que tu veux partager.",
                           rewrite: rewrite, source: "Conseil local · Variante IA Apple")
+        }
+        if !validRewrite, !local.rewrite.isEmpty {
+            return Advice(exposure: local.exposure, signal: verified, counsel: counsel, rewrite: local.rewrite,
+                          source: "Conseil IA Apple · Variante locale")
         }
         return Advice(exposure: local.exposure, signal: appleTip ? verified : local.signal,
                       counsel: appleTip ? counsel : local.counsel,
@@ -274,4 +308,3 @@ private enum AppleReview {
                       source: appleTip ? "IA locale · Apple" : "Conseil local · Variante IA Apple")
     }
 }
-#endif

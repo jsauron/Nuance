@@ -97,6 +97,11 @@ enum LocalReview {
         return hint(draft, kind: kind)
     }
     static func hint(_ draft: String, kind: Kind) -> String? {
+        guard !ReviewGuard.requestsHelp(draft) else { return nil }
+        return hintForKind(draft, kind: kind)
+    }
+
+    private static func hintForKind(_ draft: String, kind: Kind) -> String? {
         switch kind {
         case .uncertainty: return "Tu peux dire ce que tu ressens sans tout expliquer."
         case .unfinished: return "Envie de préciser ta pensée maintenant ?"
@@ -452,45 +457,30 @@ enum LocalReview {
                 : "Ta dernière phrase reste ouverte. Veux-tu la compléter maintenant ou y revenir plus tard ?"
             return result("Indéterminée", quote, tip, alternative(draft) ?? "")
         case .hesitation:
-            if !invited, !draft.contains(where: \.isNewline),
-               let comma = draft.firstIndex(of: ","),
-               ["j’ai vérifié plusieurs fois si tu avais répondu", "j’ai regardé dix fois si tu avais répondu"]
-                .contains(normalized(String(draft[..<comma])).trimmingCharacters(in: .whitespaces)),
-               normalized(String(draft[comma...])).hasPrefix(", mais j’hésite") {
-                return result("Indéterminée", quote, "Tu peux parler de ton attente sans préciser combien de fois tu as vérifié ton téléphone.", "J’attendais ta réponse" + String(draft[comma...]))
+            if !invited, let candidate = RewriteRule.hesitation(draft) {
+                return result("Indéterminée", quote, "Tu peux parler de ton attente sans préciser combien de fois tu as vérifié ton téléphone.", candidate)
             }
             return result("Indéterminée", quote, invited
                 ? "Conserver · On t’invite à parler et tu hésites sur un détail. Tu peux dire cette hésitation telle quelle."
                 : "Attendre · Tu racontes ce que tu as vécu, puis tu hésites à le confier. Relis le passage juste avant cette phrase. Veux-tu partager le ressenti, le détail, ou les deux ?")
         case .checking:
-            let questions = draft.split(separator: "?", omittingEmptySubsequences: false)
-            if questions.count == 3, questions[2].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                let first = questions[0].trimmingCharacters(in: .whitespacesAndNewlines)
-                let second = normalized(questions[1].trimmingCharacters(in: .whitespacesAndNewlines))
-                if ["tu es sûre que tout va bien entre nous", "tu es sûr que tout va bien entre nous", "tout va bien entre nous"].contains(normalized(first)),
-                   ["promis que tu ne m’en veux pas", "tu m’en veux pas", "tu ne m’en veux pas"].contains(second) {
-                    return result("Indéterminée", quote, "Tu demandes deux confirmations. Si la première question suffit, laisse à l’autre la place de répondre.", "Est-ce que tout va bien entre nous ?")
-                }
-                if ["promis", "tu es sûr", "tu es sûre", "t’es sûr", "t’es sûre"].contains(second) {
-                    return result("Indéterminée", quote, "Reformuler · Ta première question dit déjà ce que tu veux savoir. Garde la seconde si tu as vraiment besoin d’une confirmation.", first + " ?")
-                }
+            if let question = RewriteRule.confirmation(draft) {
+                let tip = question.sameConcern
+                    ? "Tu demandes deux confirmations. Si la première question suffit, laisse à l’autre la place de répondre."
+                    : "Reformuler · Ta première question dit déjà ce que tu veux savoir. Garde la seconde si tu as vraiment besoin d’une confirmation."
+                return result("Indéterminée", quote, tip, question.rewrite)
             }
             return result("Indéterminée", quote, "Ces questions portent-elles sur le même doute ? Si oui, garde celle qui exprime le mieux ce que tu veux savoir.")
         case .waiting:
             if invited { return result("Indéterminée", quote, "Conserver · On t’invite à raconter ce que tu as vécu. Tu peux dire que tu as attendu.") }
-            let sentences = draft.components(separatedBy: ". ")
-            if sentences.count == 2,
-               ["j’ai envie de te revoir", "j’aimerais te revoir"].contains(normalized(sentences[0])),
-               ["j’ai regardé mon téléphone toute la soirée", "j’ai relu nos messages toute la soirée",
-                "j’attendais ton message", "j’ai attendu ta réponse"].contains(normalized(sentences[1]).trimmingCharacters(in: CharacterSet(charactersIn: ". "))) {
+            if let candidate = RewriteRule.waiting(draft) {
                 return result("Indéterminée", "Intimité · " + quote,
-                              "Ta première phrase dit déjà ton envie. Si tu veux rester discrète sur l’attente, tu peux t’arrêter là.", sentences[0] + ".")
+                              "Ta première phrase dit déjà ton envie. Si tu veux rester discrète sur l’attente, tu peux t’arrêter là.", candidate)
             }
             return result("Indéterminée", "Attente · " + quote, "Tu peux dire ce que tu souhaites aujourd’hui et garder pour toi le temps passé à attendre. Si cette attente t’a blessée, dis-le clairement.")
         case .boundary:
             return result("Faible", "Limite · " + quote, "Conserver · Tu peux poser cette limite sans ajouter d’excuse.")
         case .reciprocity:
-            let exact = text == "franchement j’ai trop aimé notre soirée, j’arrête pas d’y penser depuis hier, j’espère que toi aussi et que je ne me fais pas de films haha."
             let wasAsked = invited || (context.last?.speaker == .other &&
                 ["et toi, tu as ressenti quoi", "qu’est-ce que tu as ressenti", "tu as aimé notre soirée"].contains(where: last.hasPrefix))
             if wasAsked {
@@ -503,7 +493,7 @@ enum LocalReview {
             }
             return result("Indéterminée", "Réciprocité · " + quote,
                           "Tu veux partager ce que tu ressens ou savoir si c’est réciproque ? Si les deux comptent, garde ta question. Si tu veux juste dire que la soirée t’a plu, une phrase suffit.",
-                          exact ? "J’ai vraiment aimé notre soirée, ça m’a fait plaisir de te voir." : "")
+                          RewriteRule.fixed(text) ?? "")
         case .privacy:
             if chosenConfidence(text) {
                 return result("Indéterminée", "Confidence · " + quote,
@@ -511,44 +501,31 @@ enum LocalReview {
             }
             return result("Élevée", "Détail intime · " + quote, invited ? "L’autre personne t’invite à parler. Partage seulement ce que tu souhaites confier." : "Attendre · Es-tu à l’aise à l’idée de confier ce détail par écrit ?")
         case .escalation:
-            if ["tu réponds jamais", "tu ne réponds jamais"].contains(text.trimmingCharacters(in: CharacterSet(charactersIn: " !."))) {
-                return result("Indéterminée", quote, "« Jamais » généralise le reproche. Tu peux décrire ce que tu constates.", "Je n’ai toujours pas de réponse.")
-            }
-            let request = text.trimmingCharacters(in: CharacterSet(charactersIn: " !."))
-            if ["réponds-moi tout de suite", "réponds maintenant", "réponds moi maintenant", "répond moi maintenant", "réponds-moi immédiatement", "réponds-moi maintenant"].contains(request) {
-                return result("Indéterminée", quote, "Attendre · L’urgence est claire. Tu peux la garder en disant ce dont tu as besoin.", "Réponds-moi maintenant, s’il te plaît.")
+            if let candidate = RewriteRule.fixed(text) {
+                let tip = text.contains("jamais")
+                    ? "« Jamais » généralise le reproche. Tu peux décrire ce que tu constates."
+                    : "Attendre · L’urgence est claire. Tu peux la garder en disant ce dont tu as besoin."
+                return result("Indéterminée", quote, tip, candidate)
             }
             let general = phrase.contains("toujours") || phrase.contains("jamais")
             return result("Indéterminée", "Ton à relire · " + quote, general
                 ? "Attendre · Le reproche porte sur toute la relation. Quel fait précis t’a blessée cette fois ?"
                 : "Attendre · Relis la phrase à voix haute. Si le ton dépasse ton intention, nomme ce qui t’a blessée et ce que tu demandes.")
         case .approval:
-            if !invited && ["tu m’en veux", "tu m’en veux pas"].contains(text.trimmingCharacters(in: CharacterSet(charactersIn: " ?.!"))) {
-                return result("Indéterminée", quote, "Tu poses déjà une question claire. Si tu veux aussi comprendre la raison, tu peux le préciser.", "Est-ce que tu m’en veux pour quelque chose ?")
+            if !invited, text.hasPrefix("tu m’en veux"), let candidate = RewriteRule.fixed(text) {
+                return result("Indéterminée", quote, "Tu poses déjà une question claire. Si tu veux aussi comprendre la raison, tu peux le préciser.", candidate)
             }
             if !text.contains("peur") && !text.contains("mauvaise image") {
                 return result("Indéterminée", quote, invited ? "Conserver · On t’invite à préciser ta pensée. Garde la question qui compte pour toi." : "Qu’aimerais-tu savoir exactement ? Pose cette question sans proposer à l’autre une réponse à l’avance.")
             }
-            let clauses = text.trimmingCharacters(in: CharacterSet(charactersIn: ".… ")).components(separatedBy: ", ")
-            let example = !invited && clauses.count == 2 &&
-                ["j’ai peur que tu aies une mauvaise image de moi", "j’ai peur que tu me juges", "j’ai peur que tu me juges mal"].contains(clauses[0]) &&
-                ["je voulais juste t’expliquer encore", "je voulais juste t’expliquer", "je voulais juste clarifier"].contains(clauses[1])
-            return result("Modérée", "Besoin d’être comprise · " + quote, invited ? "Tu as reçu une invitation à parler. Tu peux dire ta crainte puis expliquer ce qui compte." : "Reformuler · Tu peux nommer ta crainte une fois, sans multiplier les explications.", example ? "J’ai peur que tu me juges mal et j’aimerais clarifier un point." : "")
+            return result("Modérée", "Besoin d’être comprise · " + quote, invited ? "Tu as reçu une invitation à parler. Tu peux dire ta crainte puis expliquer ce qui compte." : "Reformuler · Tu peux nommer ta crainte une fois, sans multiplier les explications.", invited ? "" : RewriteRule.fixed(text) ?? "")
         case .explanation, .repeated:
             if invited { return result("Indéterminée", quote, "Conserver · On t’invite à expliquer. Garde les précisions utiles à ta réponse.") }
             if kind == .repeated {
-                return result("Indéterminée", quote, "Cette phrase apparaît plusieurs fois. Garde la répétition si tu veux insister, sinon une fois suffit.", {
-                    let pieces = draft.components(separatedBy: ". ")
-                    return pieces.count == 2 && pieces[0] + "." == pieces[1] ? pieces[1] : ""
-                }())
+                return result("Indéterminée", quote, "Cette phrase apparaît plusieurs fois. Garde la répétition si tu veux insister, sinon une fois suffit.", RewriteRule.duplicate(draft) ?? "")
             }
-            let openings = ["je me demande si je dois t’expliquer encore ", "je me demande si je dois encore t’expliquer "]
-            if let opening = openings.first(where: text.hasPrefix), !draft.contains(where: \.isNewline), !text.contains("?") {
-                let tail = String(draft.trimmingCharacters(in: .whitespacesAndNewlines).dropFirst(opening.count))
-                    .trimmingCharacters(in: CharacterSet(charactersIn: " ."))
-                if !tail.isEmpty && !tail.contains(where: { ",.!;:".contains($0) }) {
-                    return result("Indéterminée", "Explication à relire", "Avant de répéter l’explication, tu peux demander ce qui reste à éclaircir.", "Est-ce utile que je t’explique à nouveau " + tail + " ?")
-                }
+            if let candidate = RewriteRule.explanation(draft.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                return result("Indéterminée", "Explication à relire", "Avant de répéter l’explication, tu peux demander ce qui reste à éclaircir.", candidate)
             }
             let shorter = concise(draft) ?? ""
             return result("Indéterminée", "Explication à relire · " + quote, "Reformuler · Essaie de commencer par le fait lui-même. Tu pourras ajouter une précision si elle change le sens.", shorter)
