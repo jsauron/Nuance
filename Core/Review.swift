@@ -210,7 +210,7 @@ enum LocalReview {
         var first: (Kind, String)?
         for part in parts {
             let text = String(part)
-            guard let match = matchPlain(text), hint(text, kind: match.0) != nil else { continue }
+            guard let match = matchPlain(text, standalone: false), hint(text, kind: match.0) != nil else { continue }
             if match.0 == .escalation { return match }
             if first == nil { first = match }
         }
@@ -222,7 +222,7 @@ enum LocalReview {
         return matchPlain(draft)
     }
 
-    private static func matchPlain(_ draft: String) -> (Kind, String)? {
+    private static func matchPlain(_ draft: String, standalone: Bool = true) -> (Kind, String)? {
         let text = normalized(draft).trimmingCharacters(in: .whitespacesAndNewlines)
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
         func find(_ markers: [String]) -> String? {
@@ -307,7 +307,7 @@ enum LocalReview {
             let part = sentence.trimmingCharacters(in: .whitespaces)
             if part.count >= 10 && !seen.insert(part).inserted { return (.repeated, part) }
         }
-        return ConversationalCue.match(text)
+        return standalone ? ConversationalCue.match(text) : nil
     }
     // Only strip introductory filler. Never infer which emotional details to delete.
     static func concise(_ draft: String) -> String? {

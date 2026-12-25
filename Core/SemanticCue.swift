@@ -65,7 +65,7 @@ enum SemanticCue: String, CaseIterable {
     }
 }
 
-// Only direct, short, unquoted fragments that the existing rules left undecided.
+// Only short, unquoted drafts that the existing rules left undecided.
 // Match in a folded copy, then recover a continuous span of the source. Separators
 // are optional only where conversational French commonly omits an apostrophe.
 enum ConversationalCue {
@@ -93,6 +93,10 @@ enum ConversationalCue {
         #"\b(?:pas(?! (?:si je (?:dois|devrais) te|dormi|que tu (?:croies|penses)|je te bloque)|, je te bloque)|jamais|non|plus (?:de|si|en)|"# +
             #"si je (?:peux|pourrais)|je (?:doute|me demande)|peut[- ]etre|promis,? je)\b"#)
 
+    // Local rules handle the isolated command. A longer message can be
+    // asking for help, even if the model quotes just the imperative.
+    private static let imperative = try? NSRegularExpression(pattern: #"\breponds?[- ]moi\h*!"#)
+
     private static let rules: [Rule] = {
         let worry = #"\b(?:tu m[’ ]?en veux|tu m[’ ]?aimes (?:encore|toujours)|tu tiens (?:encore )?a moi|tu me fais la tete|je te derange|tout va bien entre nous)\b"#
         let insist = #"\b(?:promis|t[’ ]?es sur[e]?|tu es sure?|redis[- ](?:le[- ])?moi|dis[- ]moi (?:franchement|que)|rassure[- ]moi|confirmer une fois de plus)\b"#
@@ -104,7 +108,8 @@ enum ConversationalCue {
         let near = #"[^.!;\r\n]{0,52}"#
         let link = #"[^.!?;\r\n]{0,16}"#
         return [
-            Rule(.escalation, #"(?:(?:^|[,;.!?]\s*)reponds?[- ]moi\h*!+[!?]*$|^si tu (?:ne )?me reponds pas[, ]+je te bloque\b)"#),
+            Rule(.escalation, #"^(?:s[’ ]?il te plait[, ]+)?(reponds?[- ]moi\h*![!?]*)$"#),
+            Rule(.escalation, #"^si tu (?:ne )?me reponds pas[, ]+je te bloque[.!]*$"#),
             Rule(.escalation, #"(?:^|[,;.!?]\s*)(?:je vais (?:publier|partager|diffuser|balancer)|je balance) (?:tout|(?:nos|tes|ces|cette) (?:messages|echanges|photos?|captures?)) (?:maintenant )?pour me venger\b"#),
             Rule(.checking, worry + near + insist + "|" + insist + near + worry),
             Rule(.approval, #"\b(?:j[’ ]?ai (?:trop )?peur|je redoute) que tu me (?:juges|trouves (?:ridicule|lourd[e]?|moche|affreu(?:x|se)|insupportable))\b"#),
@@ -119,6 +124,7 @@ enum ConversationalCue {
         let folded = text.folding(options: .diacriticInsensitive, locale: Locale(identifier: "fr_FR"))
         let range = NSRange(folded.startIndex..., in: folded)
         guard let protected, let uncertain, protected.firstMatch(in: folded, range: range) == nil else { return nil }
+        if forModel, imperative?.firstMatch(in: folded, range: range) != nil { return nil }
         if !forModel, uncertain.firstMatch(in: folded, range: range) != nil { return nil }
         return folded
     }
@@ -128,7 +134,7 @@ enum ConversationalCue {
         let range = NSRange(folded.startIndex..., in: folded)
         for rule in rules {
             guard let match = rule.pattern?.firstMatch(in: folded, range: range),
-                  let span = Range(match.range, in: folded),
+                  let span = Range(match.range(at: match.numberOfRanges > 1 ? 1 : 0), in: folded),
                   let original = text.range(of: String(folded[span]), options: .diacriticInsensitive) else { continue }
             let excerpt = text[original].drop(while: { $0.isWhitespace || ",;.!?".contains($0) })
             return (rule.kind, String(excerpt))

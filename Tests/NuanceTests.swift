@@ -23,6 +23,17 @@ final class NuanceTests: XCTestCase {
         XCTAssertEqual(ReadingCue.local("Tu tiens encore à moi ? Promis, je ne te poserai plus la question.").0, .neutral)
     }
 
+    func testStandaloneImperativeCannotBeInferredFromTheEndOfALongerMessage() {
+        for text in ["Je viens d’avoir un accident. Réponds-moi!", "J’ai fait une chute, réponds-moi !",
+                     "Je ne vois plus rien, réponds-moi !", "Je suis tombée. « Où ? » Réponds-moi!",
+                     "Réponds-moi! Je viens d’avoir un accident."] {
+            XCTAssertEqual(ReadingCue.local(text).0, .neutral)
+            XCTAssertFalse(SemanticCue.shouldConsult(text))
+            XCTAssertFalse(NuanceEngine.fallback(text).counsel.hasPrefix("Attendre"))
+        }
+        XCTAssertEqual(ReadingCue.local("S’il te plaît, réponds-moi!").0, .pause)
+    }
+
     func testLastThreePerSpeakerPreserveOrder() {
         var c = ContextBuffer()
         c.add("a", as: .me); c.add("b", as: .other); c.add("c", as: .me)
