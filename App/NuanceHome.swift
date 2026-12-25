@@ -13,7 +13,7 @@ import SwiftUI
     let nuanceBlue = Color.blue
 #endif
 
-private struct Canvas: View {
+struct NuanceCanvas: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -48,7 +48,7 @@ private struct FrostedPage<Content: View>: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background(Canvas())
+        .background(NuanceCanvas())
         .foregroundStyle(scheme == .dark || contrast == .increased
             ? Color.primary : Color(red: 0.04, green: 0.12, blue: 0.24))
     }
@@ -70,7 +70,7 @@ private struct FrostedCard: ViewModifier {
     }
 }
 
-private struct ActionStyle: ButtonStyle {
+struct ActionStyle: ButtonStyle {
     @Environment(\.colorSchemeContrast) private var contrast
 
     func makeBody(configuration: Configuration) -> some View {
@@ -90,7 +90,7 @@ private struct ActionStyle: ButtonStyle {
     }
 }
 
-private struct SecondaryAction: ButtonStyle {
+struct SecondaryAction: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)

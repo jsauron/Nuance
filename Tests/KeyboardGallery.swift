@@ -24,7 +24,8 @@
             XCTAssertNotNil(UIImage(named: "Mark", in: Bundle(for: NuanceButton.self), compatibleWith: nil))
             for theme in ["light", "dark"] {
                 for screen in ["typing", "suggestion", "review", "pause", "card", "context", "compact",
-                               "unselected", "ambiguous", "undo", "import", "relations", "intentions"] {
+                               "unselected", "ambiguous", "undo", "import", "relations", "intentions",
+                               "keep", "smallcard", "longcard"] {
                     let style = UITraitCollection(userInterfaceStyle: theme == "light" ? .light : .dark)
                     style.performAsCurrent {
                         let controller = KeyboardViewController()
@@ -32,7 +33,8 @@
                         controller.traitOverrides.preferredContentSizeCategory = .large
                         guard let view = controller.view else { XCTFail("No keyboard"); return }
                         view.overrideUserInterfaceStyle = style.userInterfaceStyle
-                        let size = screen == "compact" ? CGSize(width: 320, height: 216) : CGSize(width: 393, height: 270)
+                        let small = ["compact", "smallcard"].contains(screen)
+                        let size = small ? CGSize(width: 320, height: 216) : CGSize(width: 393, height: 270)
                         view.frame = CGRect(origin: .zero, size: size)
                         view.setNeedsLayout()
                         view.layoutIfNeeded()

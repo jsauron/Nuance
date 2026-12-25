@@ -113,6 +113,7 @@ final class ContextPanel: UIView {
             preview(context.situation)
         } else {
             let write = action("Écrire", event: .edit(nil), fill: soft)
+            write.setImage(UIImage(systemName: "pencil"), for: .normal)
             row([write, textPaste, imagePaste], equal: true)
         }
         if context.hasPreferences {
@@ -202,9 +203,6 @@ final class ContextPanel: UIView {
             for (index, line) in exchange.lines.enumerated() {
                 addBubble(line, index: index)
             }
-            if exchange.lines.count < 6 {
-                list.addArrangedSubview(action("Ajouter une ligne", event: .edit(nil), fill: soft))
-            }
         }
         let hasAuthors = exchange.lines.contains { $0.speaker != nil }
         let title = hasAuthors ? "J’ai vérifié le texte et les auteurs" : "J’ai vérifié le texte"
@@ -217,6 +215,9 @@ final class ContextPanel: UIView {
             self.allowApply(self.verified)
         }, for: .touchUpInside)
         list.addArrangedSubview(consent)
+        if !exchange.isBlock, exchange.lines.count < 6 {
+            list.addArrangedSubview(action("Ajouter une ligne", event: .edit(nil), fill: soft))
+        }
     }
 
     private func addBubble(_ line: ContextExchange.Line, index: Int) {

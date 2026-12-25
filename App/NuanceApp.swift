@@ -168,50 +168,47 @@ struct SandboxView: View {
                     } else if let hint, advice == nil {
                         Text(hint).foregroundStyle(nuanceBlue).font(.subheadline)
                     }
-                    Text("Pour choisir Nuance, maintiens le globe du clavier enfoncé.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                if let advice {
-                    Section {
-                        if !advice.rewrite.isEmpty {
-                            Button {
-                                guard let reviewed, reviewed.utf8.elementsEqual(draft.utf8),
-                                      self.advice == advice else { invalidate(); return }
-                                undo = (draft, advice.rewrite)
-                                draft = advice.rewrite
-                                invalidate()
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Text(advice.rewrite).font(.headline).multilineTextAlignment(.leading)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                    Image(systemName: "arrow.up.left.circle.fill").font(.title2).accessibilityHidden(true)
-                                }.foregroundStyle(nuanceBlue).padding(14)
-                                    .background(nuanceBlue.opacity(0.10), in: RoundedRectangle(cornerRadius: 16))
-                                    .contentShape(Rectangle())
-                            }.buttonStyle(.plain)
-                                .accessibilityIdentifier("NuanceHostProposal")
-                                .accessibilityHint("Remplacer le brouillon par cette phrase")
-                        }
-                        Text(advice.counsel).font(.subheadline)
-                        Text(advice.source).font(.caption).foregroundStyle(.secondary)
-                    } header: { Text(advice.rewrite.isEmpty ? "Conseil" : "Proposition") }
+                    if draft.isEmpty {
+                        Text("Pour choisir Nuance, maintiens le globe du clavier enfoncé.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
                 Section {
-                    Button(action: review) {
-                        Label(loading ? "Relecture…" : "Relire", systemImage: "sparkles")
-                            .font(.headline).frame(maxWidth: .infinity, minHeight: 36)
-                    }.disabled(loading || details.situation.count > ReviewContext.limit || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    if let advice, let reviewed {
+                        let card = ReviewPresentation(advice: advice, draft: reviewed, options: details, passage: nil)
+                        TrialReview(card: card) {
+                            guard reviewed.utf8.elementsEqual(draft.utf8), self.reviewed?.utf8.elementsEqual(reviewed.utf8) == true,
+                                  self.advice == advice,
+                                  !card.rewrite.isEmpty else { invalidate(); return }
+                            undo = (draft, card.rewrite)
+                            draft = card.rewrite
+                            invalidate()
+                        } keep: {
+                            invalidate()
+                            focused = true
+                        }
+                    } else {
+                        Button(action: review) {
+                            Label(loading ? "Relecture…" : "Relire", systemImage: "sparkles")
+                        }
+                        .buttonStyle(ActionStyle())
+                        .disabled(!canReview)
+                        .opacity(canReview ? 1 : 0.55)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                    }
                 }
                 Section {
                     DisclosureGroup(isExpanded: $showContext) {
                         contextOptions
                     } label: {
-                        Label(details.isEmpty ? "Contexte" : "Contexte ajouté", systemImage: "text.bubble")
+                        Label(details.isEmpty ? "Contexte" : "Contexte ajouté", systemImage: "square.3.layers.3d")
                     }
                 }
                 Button("Effacer la session", role: .destructive) { reset() }
             }
+            .scrollContentBackground(.hidden)
+            .background(NuanceCanvas())
             .navigationTitle("Essai privé")
             #if targetEnvironment(simulator)
                 .toolbar {
@@ -270,6 +267,63 @@ struct SandboxView: View {
             .onChange(of: phase) { if phase == .background { reset() }; if phase == .active { saved = ContextPreferences.saved } }
             .opacity(phase == .active ? 1 : 0)
         }
+    }
+
+    private var canReview: Bool {
+        !loading && details.situation.count <= ReviewContext.limit && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+private struct TrialReview: View {
+    let card: ReviewPresentation
+    let apply: () -> Void
+    let keep: () -> Void
+    @Environment(\.dynamicTypeSize) private var size
+
+    private var badgeColor: Color {
+        switch card.kind {
+        case .keep: return Color(red: 0, green: 0.40, blue: 0.29)
+        case .pause: return Color(red: 0.72, green: 0.04, blue: 0.16)
+        case .proposal: return Color(red: 0.01, green: 0.29, blue: 0.63)
+        case .review: return Color(red: 0.66, green: 0.25, blue: 0)
+        }
+    }
+
+    var body: some View {
+        let row = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        VStack(alignment: .leading, spacing: 10) {
+            row {
+                Text(card.kind.rawValue).font(.caption.bold()).foregroundStyle(.white)
+                    .padding(.horizontal, 9).padding(.vertical, 5).background(badgeColor, in: Capsule())
+                Text(card.origin).font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: size.isAccessibilitySize ? .leading : .trailing)
+            }
+            Text(card.reason).font(.callout).foregroundStyle(nuanceBlue)
+            if !card.rewrite.isEmpty {
+                Button(action: apply) {
+                    row {
+                        Text(card.rewrite).multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 5) {
+                            Text("Remplacer")
+                            Image(systemName: "arrow.up.right")
+                        }.font(.footnote.bold()).fixedSize(horizontal: true, vertical: false)
+                    }
+                }
+                .buttonStyle(ActionStyle())
+                .accessibilityLabel(card.rewrite)
+                .accessibilityIdentifier("NuanceHostProposal")
+                .accessibilityHint("Remplacer le brouillon par cette phrase")
+            }
+            Button(card.rewrite.isEmpty ? "Retour au clavier" : "Garder mes mots", action: keep)
+                .buttonStyle(SecondaryAction()).frame(maxWidth: .infinity)
+            if !card.more.isEmpty {
+                DisclosureGroup("Pourquoi ?") {
+                    Text(card.more).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
+                }.font(.subheadline)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

@@ -201,6 +201,36 @@ final class ReviewPanelTests: XCTestCase {
 
 extension ReviewPanelTests {
     @MainActor
+    func testReplacementCommandIsPartOfThePhraseOnlyWhenEnabled() throws {
+        let panel = ReviewPanel()
+        let command = try XCTUnwrap(find("NuanceReplaceCommand", in: panel.proposal) as? UIStackView)
+        XCTAssertEqual((command.arrangedSubviews.first as? UILabel)?.text, "Remplacer")
+        for width: CGFloat in [320, 393] {
+            panel.scroll.frame = CGRect(x: 0, y: 0, width: width, height: 206)
+            _ = panel.display(sample(first), alternative: nil, draft: draft, options: .init(), passage: nil)
+            panel.requireSelection(ambiguous: false)
+            XCTAssertTrue(command.isHidden)
+            XCTAssertFalse(panel.proposal.isEnabled)
+            XCTAssertEqual(panel.keep.currentTitle, "Garder mes mots")
+            panel.enableReplacement()
+            panel.scroll.layoutIfNeeded()
+            let action = command.convert(command.bounds, to: panel.proposal)
+            XCTAssertFalse(command.isHidden)
+            XCTAssertGreaterThan(action.width, 44)
+            XCTAssertTrue(panel.proposal.bounds.contains(action))
+            XCTAssertTrue(panel.proposal.hitTest(CGPoint(x: action.midX, y: action.midY), with: nil) === panel.proposal)
+            XCTAssertGreaterThanOrEqual(panel.proposal.bounds.height, 44)
+            XCTAssertGreaterThanOrEqual(panel.keep.frame.minY, panel.proposal.frame.maxY)
+            XCTAssertGreaterThanOrEqual(panel.keep.bounds.height, 44)
+            XCTAssertFalse(panel.context.isHidden)
+            panel.clear()
+            XCTAssertTrue(command.isHidden)
+            XCTAssertTrue(panel.keep.isHidden)
+            XCTAssertTrue(panel.proposal.isHidden)
+        }
+    }
+
+    @MainActor
     func testFirstAndSecondProposalUseTheSameGuard() throws {
         let panel = ReviewPanel()
         let original = "Je voulais juste te dire que si Zoé confirme, je pourrai livrer jeudi."

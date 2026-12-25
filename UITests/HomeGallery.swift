@@ -8,7 +8,7 @@
             continueAfterFailure = false
             for appearance in ["light", "dark"] {
                 let app = XCUIApplication()
-                app.launchArguments = ["-NuanceAppearance", appearance, "-nuanceGuideCompleted", "NO"]
+                app.launchArguments = ["-NuanceAppearance", appearance, "-nuanceGuideCompleted", "NO", "-NuanceHostFixture"]
                 app.launch()
                 defer { app.terminate() }
 
@@ -31,6 +31,18 @@
                 XCTAssertTrue(app.buttons["Terminé"].waitForExistence(timeout: 5))
                 XCTAssertTrue(app.buttons["Ouvrir les réglages de Nuance"].exists)
                 capture("guide-\(appearance)", in: app)
+                let done = app.buttons["Terminé"]
+                if !done.isHittable { app.swipeUp() }
+                done.tap()
+                let trial = app.buttons["Essayer Nuance"]
+                XCTAssertTrue(trial.waitForExistence(timeout: 5))
+                if !trial.isHittable { app.swipeUp() }
+                trial.tap()
+                let review = app.buttons["Relire"].firstMatch
+                XCTAssertTrue(review.waitForExistence(timeout: 5))
+                review.tap()
+                XCTAssertTrue(app.buttons["NuanceHostProposal"].waitForExistence(timeout: 8))
+                capture("trial-\(appearance)", in: app)
             }
         }
 

@@ -7,6 +7,8 @@ final class ReviewPanel: NSObject {
     let scroll = UIScrollView()
     let detail = UILabel()
     let proposal: UIButton = ReviewButton(frame: .zero)
+    let keep = UIButton(type: .system)
+    let context = UIButton(type: .system)
     var onPreview: ((String) -> Bool)?
 
     private let badge = UILabel()
@@ -14,6 +16,10 @@ final class ReviewPanel: NSObject {
     private let heading = UIStackView()
     private let phrase = UILabel()
     private let arrow = UIImageView(image: UIImage(systemName: "arrow.up.right"))
+    private let replace = UILabel()
+    private let content = UIStackView()
+    private let command = UIStackView()
+    private let divider = UIView()
     private let hint = UILabel()
     private let explanation = UILabel()
     private let explain = UIButton(type: .system)
@@ -28,15 +34,15 @@ final class ReviewPanel: NSObject {
         configureLabels()
         configureActions()
         configureProposal()
-        let card = UIStackView(arrangedSubviews: [heading, detail, hint, proposal, actions, explanation])
+        let card = UIStackView(arrangedSubviews: [heading, detail, proposal, hint, keep, divider, actions, explanation])
         card.axis = .vertical
-        card.spacing = 8
-        card.setCustomSpacing(2, after: proposal)
+        card.spacing = 10
+        for item in [proposal, hint, keep, divider] as [UIView] { card.setCustomSpacing(1, after: item) }
         card.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(card)
         scroll.backgroundColor = .clear
         NSLayoutConstraint.activate([
-            card.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 10),
+            card.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 13),
             card.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -10),
             card.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 13),
             card.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -13),
@@ -44,6 +50,40 @@ final class ReviewPanel: NSObject {
         ])
         clear()
         applyPalette(scroll.traitCollection)
+    }
+}
+
+extension ReviewPanel {
+    // The reading surface can cover the toolbar without resizing the key grid.
+    // It must be a sibling of the keyboard's root for the whole card to receive taps.
+    func mount(_ surface: UIStackView, in host: UIView, above grid: UIView) {
+        host.addSubview(surface)
+        surface.axis = .vertical
+        surface.spacing = 4
+        surface.translatesAutoresizingMaskIntoConstraints = false
+        let normal = surface.topAnchor.constraint(equalTo: grid.topAnchor)
+        normal.priority = .init(999)
+        NSLayoutConstraint.activate([
+            normal, surface.leadingAnchor.constraint(equalTo: grid.leadingAnchor),
+            surface.trailingAnchor.constraint(equalTo: grid.trailingAnchor),
+            surface.bottomAnchor.constraint(equalTo: grid.bottomAnchor)
+        ])
+    }
+
+    func embed(in panel: UIVisualEffectView) {
+        panel.accessibilityIdentifier = "NuanceReviewPanel"
+        panel.clipsToBounds = true
+        panel.layer.cornerRadius = 20
+        panel.layer.cornerCurve = .continuous
+        panel.layer.borderWidth = 1
+        panel.contentView.addSubview(scroll)
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            scroll.topAnchor.constraint(equalTo: panel.contentView.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: panel.contentView.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: panel.contentView.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: panel.contentView.trailingAnchor)
+        ])
     }
 
     // The controller knows the keyboard appearance even before the card has a window.
@@ -55,7 +95,9 @@ final class ReviewPanel: NSObject {
         explanation.textColor = foreground
         source.textColor = foreground.withAlphaComponent(traits.accessibilityContrast == .high ? 1 : 0.74)
         phrase.textColor = proposal.isEnabled ? .white : foreground
-        for control in [explain, another] {
+        divider.backgroundColor = UIColor.separator.resolvedColor(with: traits)
+        proposal.layer.borderColor = accent.withAlphaComponent(0.5).cgColor
+        for control in [keep, explain, another, context] {
             control.tintColor = accent
             control.setTitleColor(accent, for: .normal)
         }
@@ -69,6 +111,7 @@ final class ReviewPanel: NSObject {
         detail.accessibilityIdentifier = "NuanceReviewText"
         detail.heightAnchor.constraint(greaterThanOrEqualToConstant: 26).isActive = true
         hint.font = .preferredFont(forTextStyle: .footnote)
+        hint.textAlignment = .center
         hint.accessibilityIdentifier = "NuanceSelectionHint"
         explanation.font = .preferredFont(forTextStyle: .subheadline)
         explanation.accessibilityIdentifier = "NuanceExplanation"
@@ -93,8 +136,17 @@ final class ReviewPanel: NSObject {
     }
 
     private func configureActions() {
+        keep.accessibilityIdentifier = "NuanceKeep"
+        keep.accessibilityHint = "Revenir au clavier sans modifier le message"
+        context.accessibilityIdentifier = "NuanceReviewContext"
+        context.setTitle(" Contexte", for: .normal)
+        context.accessibilityLabel = "Contexte"
+        context.setImage(UIImage(systemName: "square.3.layers.3d"), for: .normal)
+        let line = divider.heightAnchor.constraint(equalToConstant: 0.5)
+        line.priority = .defaultHigh
+        line.isActive = true
         actions.distribution = .fillEqually
-        for control in [explain, another] {
+        for control in [keep, explain, another, context] {
             control.titleLabel?.font = .preferredFont(forTextStyle: .subheadline)
             control.titleLabel?.adjustsFontForContentSizeCategory = true
             control.titleLabel?.numberOfLines = 0
@@ -102,7 +154,7 @@ final class ReviewPanel: NSObject {
             let minimum = control.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
             minimum.priority = .defaultHigh
             minimum.isActive = true
-            actions.addArrangedSubview(control)
+            if control !== keep { actions.addArrangedSubview(control) }
         }
         explain.accessibilityIdentifier = "NuanceWhy"
         another.accessibilityIdentifier = "NuanceVariant"
@@ -112,7 +164,7 @@ final class ReviewPanel: NSObject {
 
     private func configureProposal() {
         proposal.accessibilityIdentifier = "NuanceProposal"
-        proposal.layer.cornerRadius = 19
+        proposal.layer.cornerRadius = 17
         proposal.layer.cornerCurve = .continuous
         proposal.clipsToBounds = true
         let hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
@@ -122,16 +174,29 @@ final class ReviewPanel: NSObject {
         phrase.isAccessibilityElement = false
         arrow.tintColor = .white
         arrow.contentMode = .scaleAspectFit
-        let content = UIStackView(arrangedSubviews: [phrase, arrow])
+        replace.text = "Remplacer"
+        command.accessibilityIdentifier = "NuanceReplaceCommand"
+        replace.textColor = .white
+        replace.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .systemFont(ofSize: 13, weight: .semibold))
+        replace.adjustsFontForContentSizeCategory = true
+        replace.setContentCompressionResistancePriority(.required, for: .horizontal)
+        replace.isAccessibilityElement = false
+        command.spacing = 5
+        command.alignment = .center
+        command.addArrangedSubview(replace)
+        command.addArrangedSubview(arrow)
+        content.addArrangedSubview(phrase)
+        content.addArrangedSubview(command)
+        content.alignment = .center
         content.spacing = 10
         content.isUserInteractionEnabled = false
         content.translatesAutoresizingMaskIntoConstraints = false
         proposal.addSubview(content)
-        let minimum = proposal.heightAnchor.constraint(greaterThanOrEqualToConstant: 46)
+        let minimum = proposal.heightAnchor.constraint(greaterThanOrEqualToConstant: 48)
         minimum.priority = .defaultHigh
         let bottom = content.bottomAnchor.constraint(equalTo: proposal.bottomAnchor, constant: -10)
         bottom.priority = .init(999)
-        let arrowWidth = arrow.widthAnchor.constraint(equalToConstant: 20)
+        let arrowWidth = arrow.widthAnchor.constraint(equalToConstant: 16)
         arrowWidth.priority = .defaultHigh
         NSLayoutConstraint.activate([
             minimum, bottom, arrowWidth,
@@ -140,7 +205,9 @@ final class ReviewPanel: NSObject {
             content.trailingAnchor.constraint(equalTo: proposal.trailingAnchor, constant: -12)
         ])
     }
+}
 
+extension ReviewPanel {
     func clear() {
         otherVersion = nil
         badge.text = nil
@@ -153,15 +220,18 @@ final class ReviewPanel: NSObject {
         detail.textColor = foreground
         detail.isHidden = false
         proposal.isEnabled = false
+        command.isHidden = true
+        keep.accessibilityValue = nil
+        source.accessibilityValue = nil
         proposal.accessibilityLabel = nil
         proposal.accessibilityHint = nil
-        for element in [heading, proposal, actions, hint, explanation] as [UIView] {
+        for element in [heading, proposal, actions, hint, explanation, keep, divider] as [UIView] {
             element.isHidden = true
         }
     }
 
     func display(_ advice: Advice, alternative: Advice?, draft: String, options: ReviewContext,
-                 passage: String?) -> String {
+                 passage: String?, elapsed: TimeInterval? = nil) -> String {
         clear()
         let text = ReviewPresentation(advice: advice, draft: draft, options: options, passage: passage)
         let large = scroll.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
@@ -169,10 +239,13 @@ final class ReviewPanel: NSObject {
         heading.alignment = large ? .leading : .center
         source.textAlignment = large ? .left : .right
         actions.axis = large ? .vertical : .horizontal
+        content.axis = large ? .vertical : .horizontal
+        content.alignment = large ? .leading : .center
         heading.isHidden = false
-        badge.text = "  " + text.title + "  "
-        badge.backgroundColor = text.color
+        badge.text = "  " + text.kind.rawValue + "  "
+        badge.backgroundColor = text.kind.ink
         source.text = advice.source
+        if let elapsed { source.accessibilityValue = elapsed < 1 ? "\(Int(elapsed * 1000)) ms" : String(format: "%.1f s", elapsed) }
         detail.font = .preferredFont(forTextStyle: .callout)
         detail.textColor = accent
         detail.text = text.reason
@@ -184,7 +257,10 @@ final class ReviewPanel: NSObject {
         }
         another.isHidden = otherVersion == nil
         another.setTitle("Autre version", for: .normal)
-        actions.isHidden = explain.isHidden && another.isHidden
+        actions.isHidden = false
+        divider.isHidden = false
+        keep.isHidden = false
+        keep.setTitle(text.rewrite.isEmpty ? "Retour au clavier" : "Garder mes mots", for: .normal)
         if !text.rewrite.isEmpty {
             phrase.text = text.rewrite
             proposal.accessibilityLabel = text.rewrite
@@ -197,7 +273,8 @@ final class ReviewPanel: NSObject {
     func enableReplacement() {
         hint.isHidden = true
         phrase.textColor = .white
-        arrow.isHidden = false
+        proposal.layer.borderWidth = 0
+        command.isHidden = false
         proposal.isEnabled = true
         proposal.accessibilityHint = "Remplacer la sélection par cette phrase"
     }
@@ -206,9 +283,14 @@ final class ReviewPanel: NSObject {
         proposal.isEnabled = false
         proposal.accessibilityHint = nil
         phrase.textColor = foreground
-        arrow.isHidden = true
+        command.isHidden = true
+        proposal.layer.borderWidth = 1
         hint.isHidden = false
         hint.text = ambiguous ? "Sélectionne un extrait plus court puis touche Nuance." : "Sélectionne le passage à remplacer."
+    }
+
+    func didCopy() {
+        if !hint.isHidden { hint.text = "Copie locale · colle dans la sélection" }
     }
 
     @objc private func held(_ recognizer: UILongPressGestureRecognizer) {
@@ -261,56 +343,13 @@ private final class ReviewButton: UIButton {
     override var isHighlighted: Bool { didSet { alpha = isHighlighted ? 0.8 : 1 } }
 }
 
-// Draw only an action the engine actually returned. Never turn cosmetic
-// punctuation into a replacement or infer a new level of intimacy.
-private struct ReviewPresentation {
-    let title: String
-    let color: UIColor
-    let reason: String
-    let more: String
-    let rewrite: String
-    let origin: String
-
-    var localOrigin: String {
-        origin == "IA locale · Apple" ? "Conseil IA Apple · Variante locale" : "Règles locales · sans IA"
-    }
-
-    init(advice: Advice, draft: String, options: ReviewContext, passage: String?) {
-        origin = advice.source
-        let keep = advice.counsel.hasPrefix("Conserver · ")
-        let privateNote = !options.situation.isEmpty && origin.contains("sans IA")
-        let candidate = advice.rewrite
-        let admissible = !keep && ReviewGuard.permitsProposal(candidate, draft: draft, details: options)
-        rewrite = admissible ? candidate : ""
-        (title, color) = Self.badge(advice, keep: keep, proposed: admissible)
-
-        let tip = advice.counsel.replacingOccurrences(of: #"^(Conserver|Reformuler|Attendre) · "#,
-                                                      with: "", options: .regularExpression)
-        let split = tip.range(of: #"[.!?…](?=\s)"#, options: .regularExpression)
-        let preview = split.map { String(tip[..<$0.upperBound]) } ?? tip
-        let rest = split.map { String(tip[$0.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
-        let caveat = privateNote ? "Contexte libre non interprété." : ""
-        reason = [preview, caveat].filter { !$0.isEmpty }.joined(separator: " ")
-        more = [passage.map { "« " + $0 + " »" } ?? "", rest].filter { !$0.isEmpty }.joined(separator: "\n")
-    }
-
-    private static func badge(_ advice: Advice, keep: Bool, proposed: Bool) -> (String, UIColor) {
-        if keep { return ("Garder mes mots", UIColor(red: 0, green: 0.40, blue: 0.29, alpha: 1)) }
-        if advice.counsel.hasPrefix("Attendre · ") {
-            return ("Pause", UIColor(red: 0.72, green: 0.04, blue: 0.16, alpha: 1))
+private extension ReviewPresentation.Kind {
+    var ink: UIColor {
+        switch self {
+        case .keep: return UIColor(red: 0, green: 0.40, blue: 0.29, alpha: 1)
+        case .pause: return UIColor(red: 0.72, green: 0.04, blue: 0.16, alpha: 1)
+        case .proposal: return UIColor(red: 0.01, green: 0.29, blue: 0.63, alpha: 1)
+        case .review: return UIColor(red: 0.66, green: 0.25, blue: 0, alpha: 1)
         }
-        if proposed { return ("Suggestion", UIColor(red: 0.01, green: 0.29, blue: 0.63, alpha: 1)) }
-        return ("À relire", UIColor(red: 0.66, green: 0.25, blue: 0, alpha: 1))
-    }
-
-    // An optional second version must be the local candidate computed for
-    // this exact draft before Apple returned a distinct first suggestion.
-    func permits(_ other: Advice, for draft: String, options: ReviewContext) -> Bool {
-        let value = other.rewrite
-        guard !rewrite.isEmpty, options.isEmpty, other.source.hasPrefix("Règles locales"),
-              origin == "IA locale · Apple" || origin == "Conseil local · Variante IA Apple",
-              !other.counsel.hasPrefix("Conserver · "),
-              ReviewGuard.permitsProposal(value, draft: draft, details: options) else { return false }
-        return LocalReview.words(rewrite) != LocalReview.words(value)
     }
 }

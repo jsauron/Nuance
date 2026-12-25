@@ -310,3 +310,56 @@ enum RewriteRule {
         return nil
     }
 }
+
+// Draw only an action the engine actually returned. Never turn cosmetic
+// punctuation into a replacement or infer a new level of intimacy.
+struct ReviewPresentation {
+    enum Kind: String {
+        case keep = "Garder mes mots"
+        case pause = "Pause"
+        case proposal = "Suggestion"
+        case review = "À relire"
+    }
+
+    let kind: Kind
+    let reason: String
+    let more: String
+    let rewrite: String
+    let origin: String
+
+    var localOrigin: String {
+        origin == "IA locale · Apple" ? "Conseil IA Apple · Variante locale" : "Règles locales · sans IA"
+    }
+
+    init(advice: Advice, draft: String, options: ReviewContext, passage: String?) {
+        origin = advice.source
+        let keep = advice.counsel.hasPrefix("Conserver · ")
+        let privateNote = !options.situation.isEmpty && origin.contains("sans IA")
+        let candidate = advice.rewrite
+        let admissible = !keep && ReviewGuard.permitsProposal(candidate, draft: draft, details: options)
+        rewrite = admissible ? candidate : ""
+        if keep { kind = .keep }
+        else if advice.counsel.hasPrefix("Attendre · ") { kind = .pause }
+        else { kind = admissible ? .proposal : .review }
+
+        let tip = advice.counsel.replacingOccurrences(of: #"^(Conserver|Reformuler|Attendre) · "#,
+                                                      with: "", options: .regularExpression)
+        let split = tip.range(of: #"[.!?…](?=\s)"#, options: .regularExpression)
+        let preview = split.map { String(tip[..<$0.upperBound]) } ?? tip
+        let rest = split.map { String(tip[$0.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
+        let caveat = privateNote ? "Contexte libre non interprété." : ""
+        reason = [preview, caveat].filter { !$0.isEmpty }.joined(separator: " ")
+        more = [passage.map { "« " + $0 + " »" } ?? "", rest].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    // An optional second version must be the local candidate computed for
+    // this exact draft before Apple returned a distinct first suggestion.
+    func permits(_ other: Advice, for draft: String, options: ReviewContext) -> Bool {
+        let value = other.rewrite
+        guard !rewrite.isEmpty, options.isEmpty, other.source.hasPrefix("Règles locales"),
+              origin == "IA locale · Apple" || origin == "Conseil local · Variante IA Apple",
+              !other.counsel.hasPrefix("Conserver · "),
+              ReviewGuard.permitsProposal(value, draft: draft, details: options) else { return false }
+        return LocalReview.words(rewrite) != LocalReview.words(value)
+    }
+}
