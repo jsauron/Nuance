@@ -308,13 +308,11 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         attached = false
         let discardGrid = numeric || editingContext || pendingKey != nil || activeHold != nil || repeatTask?.isCancelled == false
-        let resetCase = shifted || caps
         stopTypingEffects()
         numeric = false
         symbolPage = 0
         resetGesture()
         if discardGrid { keys.arrangedSubviews.forEach { $0.removeFromSuperview() } }
-        else if resetCase { updateShift(false) }
         super.viewWillDisappear(animated)
         invalidate(); clearContext(); documentID = nil
         importing = false
@@ -740,7 +738,7 @@ final class KeyboardViewController: UIInputViewController {
         spaceExpiry?.cancel()
         spaceExpiry = nil
     }
-    private func stopTypingEffects() {
+    func stopTypingEffects() {
         clearSpace()
         repeatTask?.cancel()
         repeatTask = nil
@@ -748,8 +746,10 @@ final class KeyboardViewController: UIInputViewController {
         preview.removeFromSuperview()
         preview.text = nil
         shiftTime = -10
+        let resetCase = shifted || caps
         caps = false
-        shifted = false
+        if resetCase && !numeric { updateShift(false) }
+        else { shifted = false }
     }
     private func automaticShift() {
         guard !numeric, !caps, regularField, !editingContext,

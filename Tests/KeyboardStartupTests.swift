@@ -266,6 +266,12 @@ extension KeyboardStartupTests {
         let first = try key("a")
         try key("Majuscule").sendActions(for: .touchUpInside)
         XCTAssertEqual(first.title(for: .normal), "A")
+        // Changing the host document can reset typing without a disappearance.
+        controller.stopTypingEffects()
+        XCTAssertEqual(first.title(for: .normal), "a")
+        XCTAssertEqual(first.accessibilityLabel, "a")
+        try key("Majuscule").sendActions(for: .touchUpInside)
+        XCTAssertEqual(first.title(for: .normal), "A")
         controller.viewWillDisappear(false)
         controller.viewWillAppear(false)
         XCTAssertTrue(try key("a") === first)
