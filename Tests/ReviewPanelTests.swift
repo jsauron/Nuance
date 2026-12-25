@@ -146,3 +146,26 @@ final class ReviewPanelTests: XCTestCase {
         XCTAssertTrue(more.isHidden)
     }
 }
+
+extension ReviewPanelTests {
+    @MainActor
+    func testFirstAndSecondProposalUseTheSameGuard() throws {
+        let panel = ReviewPanel()
+        let original = "Je voulais juste te dire que si Zoé confirme, je pourrai livrer jeudi."
+        let local = NuanceEngine.fallback(original)
+        XCTAssertEqual(local.rewrite, "Si Zoé confirme, je pourrai livrer jeudi.")
+        let variant = try XCTUnwrap(find("NuanceVariant", in: panel.scroll) as? UIButton)
+        for candidate in ["Je livre jeudi.", "Si Zoé confirme, je livrerai vendredi.", "Si Zoé confirme, je pourrai livrer jeudi à midi."] {
+            let first = panel.display(sample(candidate), alternative: local, draft: original, options: .init(), passage: nil)
+            XCTAssertTrue(first.isEmpty)
+            XCTAssertTrue(panel.proposal.isHidden)
+            XCTAssertFalse(panel.proposal.isEnabled)
+            XCTAssertTrue(variant.isHidden)
+            XCTAssertFalse(panel.detail.text?.isEmpty ?? true)
+            let other = sample(candidate, source: local.source)
+            let retained = panel.display(sample(local.rewrite), alternative: other, draft: original, options: .init(), passage: nil)
+            XCTAssertEqual(retained, local.rewrite)
+            XCTAssertTrue(variant.isHidden)
+        }
+    }
+}

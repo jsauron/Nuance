@@ -45,7 +45,7 @@ enum SemanticCue: String, CaseIterable {
     }
 
     static func protectedStatement(_ text: String) -> Bool {
-        if LocalReview.chosenConfidence(text) { return true }
+        if LocalReview.chosenConfidence(text) || ReviewGuard.requestsHelp(text) { return true }
         let words = LocalReview.words(text).joined(separator: " ")
         if ["j ai besoin de ton aide", "j aimerais que tu m ecoutes", "j ai besoin de ton soutien",
             "j ai besoin de te parler", "je ne veux pas", "je prefere ne pas"].contains(where: words.contains) { return true }

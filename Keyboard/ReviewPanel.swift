@@ -280,8 +280,7 @@ private struct ReviewPresentation {
         let keep = advice.counsel.hasPrefix("Conserver · ")
         let privateNote = !options.situation.isEmpty && origin.contains("sans IA")
         let candidate = advice.rewrite
-        let admissible = !keep && (1 ... 2000).contains(candidate.count) &&
-            !candidate.contains(where: \.isNewline) && ReviewGuard.changesMeaningfulWords(candidate, draft: draft)
+        let admissible = !keep && ReviewGuard.permitsProposal(candidate, draft: draft, details: options)
         rewrite = admissible ? candidate : ""
         (title, color) = Self.badge(advice, keep: keep, proposed: admissible)
 
@@ -310,10 +309,8 @@ private struct ReviewPresentation {
         let value = other.rewrite
         guard !rewrite.isEmpty, options.isEmpty, other.source.hasPrefix("Règles locales"),
               origin == "IA locale · Apple" || origin == "Conseil local · Variante IA Apple",
-              (1 ... 2000).contains(value.count), !other.counsel.hasPrefix("Conserver · "),
-              LocalReview.words(rewrite) != LocalReview.words(value) else { return false }
-        return ReviewGuard.changesMeaningfulWords(value, draft: draft) &&
-            ReviewGuard.safeRewrite(value, draft: draft) &&
-            ReviewGuard.privateOutput(value, draft: draft, sources: [])
+              !other.counsel.hasPrefix("Conserver · "),
+              ReviewGuard.permitsProposal(value, draft: draft, details: options) else { return false }
+        return LocalReview.words(rewrite) != LocalReview.words(value)
     }
 }

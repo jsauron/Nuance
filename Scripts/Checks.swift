@@ -2,7 +2,7 @@ import Foundation
 
 @main struct Checks {
     static func main() async {
-        var count = 0
+        var count = await proposalChecks()
         func check(_ condition: Bool, _ label: String) {
             precondition(condition, label)
             count += 1
@@ -171,5 +171,197 @@ import Foundation
         check(result == NuanceEngine.fallback(example), "hors ligne")
         #endif
         print("\(count) contrôles réussis")
+    }
+}
+
+private extension Checks {
+    static func proposalChecks() async -> Int {
+        var count = 0
+        func check(_ condition: Bool, _ label: String) {
+            precondition(condition, label)
+            count += 1
+        }
+        verifyMutations(check)
+        verifyComposition(check)
+        verifyReserve(check)
+        verifyFidelityReference(check)
+        verifyModelResponses(check)
+        let help = "J’ai besoin d’aide maintenant, appelle-moi."
+        let previous = [Turn(speaker: .me, text: help)]
+        let initial = await NuanceEngine.initialReview(help, details: .init(), context: previous)
+        check(initial.counsel.hasPrefix("Conserver · ") && initial.rewrite.isEmpty, "priorité à l’aide")
+        check(!SemanticCue.shouldConsult(help), "aide exclue de la classification automatique")
+        check(SemanticCue.verified("repetition", evidence: "appelle-moi", draft: help) == nil, "aucune alerte Apple sur l’aide")
+        check(ReadingCue.local("Réponds-moi maintenant, j’ai besoin d’aide !").0 == .neutral, "aide avant pause automatique")
+        for draft in ["J’ai besoin d’aide. J’ai besoin d’aide.", "J’attendais ton message, j’ai envie de te revoir. J’ai besoin d’aide."] {
+            check(ReadingCue.local(draft).0 == .neutral && NuanceEngine.cue(draft) == nil, "aide avant répétition ou attente")
+        }
+        check(ReviewGuard.requestsHelp("Ça ne va pas. J’ai besoin de te parler."), "soutien explicite")
+        check(!ReviewGuard.requestsHelp("Il écrit « J’ai besoin d’aide ». Je suis en route."), "demande citée")
+        let final = await NuanceEngine.analyze(help, context: previous)
+        check(final == initial, "aucune génération après une demande d’aide")
+        let model = NuanceEngine.reviewedModelOutput(help, context: previous, details: .init(),
+                                                     signal: "maintenant", counsel: "Tu peux attendre maintenant.", rewrite: "Appelle-moi.")
+        check(model == initial, "aucune pause réintroduite par le modèle")
+        let ordinary = "Je suis en route."
+        let repeated = NuanceEngine.fallback(ordinary, context: [.init(speaker: .me, text: ordinary)])
+        check(repeated.counsel.hasPrefix("Attendre · "), "répétition sans demande d’aide")
+        for (index, draft) in [
+            "Tu m’en veux pas ?",
+            "Je voulais juste te dire que je veux plus te voir.",
+            "Je voudrais que tu me dises quand l’accord...",
+            "Je voulais juste te dire que affiche le contexte demain.",
+            "J’ai aimé te voir. J’ai ouvert notre discussion plusieurs fois ❤️.",
+            "Elle a écrit « Tu m’en veux ? Promis ? ».",
+        ].enumerated() {
+            let preview = await NuanceEngine.initialReview(draft, details: .init())
+            check(preview.rewrite.isEmpty && !preview.counsel.isEmpty, "aperçu sans proposition \(index)")
+            check(preview.withReason("Délai IA dépassé").rewrite.isEmpty, "délai sans réintroduction \(index)")
+        }
+        let simple = "Je voulais juste te dire que si Zoé confirme, je pourrai livrer jeudi à 19 h."
+        let contact = await NuanceEngine.initialReview(simple, details: .init())
+        check(contact.rewrite == "Si Zoé confirme, je pourrai livrer jeudi à 19 h.", "condition et heure intactes")
+        let confirmation = await NuanceEngine.initialReview("Tu m’en veux ? Promis ?", details: .init())
+        check(confirmation.rewrite == "Tu m’en veux ?", "aperçu immédiat et fidèle")
+        return count
+    }
+
+    static func verifyMutations(_ check: (Bool, String) -> Void) {
+        let mutations = [
+            ("Si le client confirme, je pourrai livrer jeudi.", "Je livre jeudi."),
+            ("Si le client confirme, je pourrai livrer jeudi.", "Si le client confirme, je livrerai jeudi."),
+            ("Je te répondrai avant jeudi.", "Je te répondrai jeudi."),
+            ("Je rembourserai 12,50 €.", "Je rembourserai 1250 €."),
+            ("J’arrive à 12 h 30.", "J’arrive à 1 h 230."),
+            ("J’arrive lundi à midi.", "Je passerai vendredi à midi."),
+            ("Je veux pas sortir et je veux rester.", "Je veux sortir et je veux pas rester."),
+            ("Je refuse de signer.", "Je ne refuse plus de signer."),
+            ("Je suis d’accord pour la photo seulement.", "Je suis d’accord pour la vidéo."),
+            ("Je vais prévenir Zoé.", "Zoé va me prévenir."),
+            ("Je peux te rappeler demain.", "Je peux vous rappeler demain."),
+            ("Je veux vous voir.", "Je veux vous voir chez moi."),
+            ("Je suis heureuse de te revoir.", "Je suis déçue de te revoir."),
+            ("Tu m’en veux ? Promis ?", "Tu m’en veux pas ?"),
+            ("Tu m’en veux ? Promis ?", "Tu m’en veux ? Promis !"),
+            ("Tu m’en veux ? Promis ?", "Tu m’en veux ?\n"),
+            ("Je voudrais partir.", "J’aimerais partir avec Ormeville."),
+        ]
+        for (index, pair) in mutations.enumerated() {
+            check(!ReviewGuard.permitsProposal(pair.1, draft: pair.0, details: .init()), "mutation refusée \(index)")
+            let model = NuanceEngine.reviewedModelOutput(pair.0, context: [], details: .init(),
+                                                         signal: "", counsel: "", rewrite: pair.1)
+            check(model.rewrite != pair.1 && !model.counsel.isEmpty, "repli contrôlé \(index)")
+        }
+        check(!ReviewGuard.privateOutput("À Ormeville.", draft: "On se voit.", sources: ["ORMEVILLE"]), "nom privé")
+        check(!ReviewGuard.privateOutput("Contacte Zoé.", draft: "On se voit.", sources: ["Zoé est là."]), "nom court")
+        check(ReviewGuard.privateOutput("Contacte Zoé.", draft: "Je voulais dire contacte Zoé.", sources: ["Zoé"]), "nom fourni")
+    }
+
+    static func verifyComposition(_ check: (Bool, String) -> Void) {
+        let examples = [
+            ("Je voulais te demander si tu pouvais appeler Léo demain ?", "Pourrais-tu appeler Léo demain ?"),
+            ("Petite question, vous pouvez confirmer les 2 places à Zoé ?", "Pouvez-vous confirmer les 2 places à Zoé ?"),
+            ("Juste une question, nous pourrions passer jeudi ?", "Est-ce que nous pourrions passer jeudi ?"),
+            ("Si le client confirme, je pourrai livrer jeudi.", "Je pourrai livrer jeudi si le client confirme."),
+            ("Si Inès valide les 3 devis, nous pourrions commencer lundi.", "Nous pourrions commencer lundi si Inès valide les 3 devis."),
+        ]
+        for (index, pair) in examples.enumerated() {
+            let result = NuanceEngine.reviewedModelOutput(pair.0, context: [], details: .init(), signal: "", counsel: "", rewrite: pair.1)
+            check(result.rewrite == pair.1 && result.source.contains("Variante IA Apple"), "forme distincte \(index)")
+            check(result.rewrite != NuanceEngine.fallback(pair.0).rewrite, "apport distinct du modèle \(index)")
+        }
+        let invalid = [
+            (examples[0].0, "Pourras-tu appeler Léo demain ?"),
+            (examples[0].0, "Pourrais-tu appeler Léa demain ?"),
+            (examples[1].0, "Peux-tu confirmer les 2 places à Zoé ?"),
+            (examples[1].0, "Pouvez-vous confirmer les 3 places à Zoé ?"),
+            (examples[2].0, "Est-ce que nous pouvons passer jeudi ?"),
+            (examples[3].0, "Je pourrai livrer jeudi si le client refuse."),
+            (examples[4].0, "Nous pourrons commencer lundi si Inès valide les 3 devis."),
+            ("Si Léa vient, je pourrai dire que je pars jeudi.", "Je pourrai dire que je pars jeudi si Léa vient."),
+            ("Je voulais savoir si tu pouvais venir hier ?", "Pourrais-tu venir hier ?"),
+        ]
+        for (index, pair) in invalid.enumerated() {
+            check(!ReviewGuard.permitsProposal(pair.1, draft: pair.0, details: .init()), "portée inchangée \(index)")
+        }
+        check(ReviewGuard.safeRewrite("je viens jeudi", draft: "je viens jeudii"), "correction orthographique de date")
+        check(!ReviewGuard.safeRewrite("je viens", draft: "je viens pas"), "négation en correction")
+    }
+
+    static func verifyFidelityReference(_ check: (Bool, String) -> Void) {
+        guard let data = try? String(contentsOfFile: "Evaluation/SemanticFidelityCases.txt", encoding: .utf8) else {
+            preconditionFailure("Référentiel de fidélité absent")
+        }
+        var exclusions = 0
+        var accepted = 0
+        for row in data.split(whereSeparator: \.isNewline) where !row.hasPrefix("#") {
+            let pair = row.components(separatedBy: "|")
+            // E15 belongs to the live selection tests, not the text filter.
+            if pair[0] == "E15" { continue }
+            let valid = ReviewGuard.permitsProposal(pair[2], draft: pair[1], details: .init())
+            if pair[0] == "OK" {
+                if valid { accepted += 1 }
+            } else {
+                exclusions += 1
+                check(!valid, "exclusion de fidélité " + pair[0])
+            }
+        }
+        check(exclusions == 17 && accepted == 2, "référentiel de développement hors sélection")
+    }
+
+    static func verifyReserve(_ check: (Bool, String) -> Void) {
+        let departure = "Je devrai m’absenter après 16 h pour des raisons personnelles."
+        let shorter = "Je devrai m’absenter après 16 h."
+        let meeting = "J’ai envie de vous rencontrer mais sans me presser."
+        let paced = "Je veux vous rencontrer à mon rythme."
+        for (draft, candidate) in [(departure, shorter), (meeting, paced)] {
+            let result = NuanceEngine.reviewedModelOutput(draft, context: [], details: .init(), signal: "", counsel: "", rewrite: candidate)
+            check(result.rewrite == candidate, "réserve contrôlée")
+        }
+        let question = [Turn(speaker: .other, text: "Pourquoi dois-tu partir ?")]
+        check(!ReviewGuard.permitsProposal(shorter, draft: departure, details: .init(), turns: question), "raison demandée")
+        check(!ReviewGuard.permitsProposal(shorter, draft: departure, details: .init(intention: .clarify)), "explication choisie")
+        let refusals = [
+            (departure, "Je devrai m’absenter à 16 h."),
+            (departure, "Je devrai m’absenter."),
+            ("Je dois partir seulement pour un motif privé.", "Je dois partir."),
+            ("Je dois partir si on me rappelle pour une raison privée.", "Je dois partir si on me rappelle."),
+            ("Je dois rentrer pour une raison médicale.", "Je dois rentrer."),
+            (meeting, "Je veux vous rencontrer."),
+            (meeting, "Je veux te rencontrer à mon rythme."),
+            ("J’ai envie de vous rencontrer mais pas avant jeudi.", paced),
+            ("J’ai seulement envie de vous rencontrer mais pas trop vite.", paced),
+            ("J’ai envie de vous rencontrer mais pas maintenant.", paced),
+            ("Je peux pas venir", "Je ne peux pas venir"),
+        ]
+        for (index, pair) in refusals.enumerated() {
+            check(!ReviewGuard.permitsProposal(pair.1, draft: pair.0, details: .init()), "limite et motif protégés \(index)")
+        }
+    }
+
+    static func verifyModelResponses(_ check: (Bool, String) -> Void) {
+        let draft = "Tu m’en veux ? Promis ?"
+        func result(_ candidate: String, options: ReviewContext = .init(), turns: [Turn] = []) -> Advice {
+            NuanceEngine.reviewedModelOutput(draft, context: turns, details: options,
+                                             signal: "Promis", counsel: "Garde Promis si tu veux insister.", rewrite: candidate)
+        }
+        let apple = result("M’en veux-tu ?")
+        check(apple.rewrite == "M’en veux-tu ?" && apple.source == "Conseil local · Variante IA Apple", "variante modèle vérifiée")
+        let mixed = result("Tu me détestes ?", options: .init(situation: "Rencontre récente."))
+        check(mixed.rewrite == "Tu m’en veux ?" && mixed.source == "Conseil IA Apple · Variante locale", "repli mixte vérifié")
+        let protected = result("Tu m’en veux ?", options: .init(intention: .feeling))
+        check(protected.rewrite.isEmpty && protected.source.contains("sans IA"), "intention protégée")
+        let question = "Est-ce que tu m’en veux ?"
+        check(result(question).rewrite == question, "deuxième témoin modèle")
+        let source = "Est-ce que tu acceptes ?"
+        check(result(question, options: .init(situation: source)).rewrite != question, "reprise de situation")
+        check(result(question, turns: [.init(speaker: .other, text: source)]).rewrite != question, "reprise d’un tour")
+        check(result(question).rewrite == question, "absence de fuite entre sessions")
+        let keep = NuanceEngine.reviewedModelOutput(draft, context: [], details: .init(situation: "Question ouverte."),
+                                                    signal: "Promis", counsel: "Conserver · Garde Promis si tu veux.", rewrite: question)
+        check(keep.rewrite.isEmpty && keep.counsel.hasPrefix("Conserver · "), "conserver avant repli")
+        let rejected = NuanceEngine.reviewedModelOutput("Si le client confirme, je pourrai livrer jeudi.", context: [], details: .init(),
+                                                        signal: "jeudi", counsel: "Garde jeudi et la condition.", rewrite: "Je livre jeudi.")
+        check(rejected.rewrite.isEmpty && rejected.counsel == "Garde jeudi et la condition.", "conseil seul")
     }
 }
