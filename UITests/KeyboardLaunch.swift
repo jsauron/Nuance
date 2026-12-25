@@ -1,5 +1,24 @@
 import XCTest
 
+@MainActor
+private func closeKeyboardSettings(_ settings: XCUIApplication) {
+    // End the Settings automation session before testing the two cold launches.
+    settings.terminate()
+    XCTAssertEqual(settings.state, .notRunning)
+    print("KEYBOARD_SETTINGS_CLOSED")
+}
+
+@MainActor
+private func waitForLayout(_ layout: String, attempt: Int, ready: () -> Bool) {
+    let start = ProcessInfo.processInfo.systemUptime
+    let deadline = start + 25
+    while !ready() && ProcessInfo.processInfo.systemUptime < deadline {
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
+    }
+    let elapsed = ProcessInfo.processInfo.systemUptime - start
+    print("LAYOUT_WAIT_MS", layout, attempt, Int(elapsed * 1000))
+}
+
 final class KeyboardLaunch: XCTestCase {
     @MainActor
     func testHomeExamplesAndGuide() throws {
@@ -153,6 +172,7 @@ final class KeyboardLaunch: XCTestCase {
         XCTAssertTrue(settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Nuance'")).firstMatch.waitForExistence(timeout: 4))
         print("UI_STATE", settings.debugDescription.split(separator: "\n").filter { $0.contains("Nuance") })
         app.terminate()
+        closeKeyboardSettings(settings)
         app.launch()
         let trial = app.buttons["Essayer Nuance"]
         XCTAssertTrue(trial.waitForExistence(timeout: 5))
@@ -224,10 +244,7 @@ final class KeyboardLaunch: XCTestCase {
                         }
                     }
                 }
-                let deadline = ProcessInfo.processInfo.systemUptime + 25
-                while !ready() && ProcessInfo.processInfo.systemUptime < deadline {
-                    RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
-                }
+                waitForLayout(layout, attempt: attempt, ready: ready)
             }
             guard ready() else {
                 print("LAYOUT_STATE", layout, "globe", globe.exists, "systemKeys", app.keyboards.firstMatch.exists,

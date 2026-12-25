@@ -84,3 +84,5 @@ Relever durée de file, durée des jobs, révisions annulées et échecs par ét
 ### Ouverture du clavier
 
 Le simulateur peut rouvrir une seule fois par disposition le champ fictif vérifié vide quand le clavier n’est plus visible. Cette reprise est signalée dans le résumé du job. La vérification des positions, la première frappe et le remplacement restent obligatoires. Avant envoi TestFlight, une reprise ou une deuxième sélection provoque un échec même si la frappe fonctionne ensuite. Un test réussi après reprise ne prouve pas un démarrage à froid fiable.
+
+Sur le simulateur jetable, vérifier `KEYBOARD_SETTINGS_CLOSED` après activation et avant les deux sélections. `LAYOUT_WAIT_MS` mesure la durée de la boucle de vérification XCTest par disposition et par tentative, y compris les requêtes d’accessibilité. Une requête peut finir après l’échéance. Lire ce délai avec `LAYOUT_READY` et les éventuels marqueurs de reprise. Il ne mesure ni la latence de frappe ni le temps d’inférence.
