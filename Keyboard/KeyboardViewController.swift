@@ -1289,7 +1289,6 @@ final class KeyboardViewController: UIInputViewController {
         sessionDraft = snapshot
         panelDraft = nil
         importing = false
-        guard !reading.arrangedSubviews.isEmpty else { return }
         contextList.arrangedSubviews.forEach { $0.removeFromSuperview() }
         contextScroll.removeFromSuperview()
         scroll.isHidden = false
