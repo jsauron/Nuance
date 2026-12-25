@@ -66,7 +66,12 @@ enum ReviewGuard {
               DraftAttribution.authoredParts(draft) == nil,
               changesMeaningfulWords(candidate, draft: draft),
               privateOutput(candidate, draft: draft, sources: sources) else { return false }
-        return RewriteRule.verifies(candidate, draft: draft)
+        if RewriteRule.verifies(candidate, draft: draft) { return true }
+        // A request for an explanation, an explicit intention or a private note
+        // may make an otherwise optional detail essential.
+        guard turns.isEmpty, details.situation.isEmpty,
+              [.unspecified, .reserve, .interestAndReserve].contains(details.intention) else { return false }
+        return RewriteRule.verifiesReserve(candidate, draft: draft)
     }
 
     static func changesMeaningfulWords(_ candidate: String, draft: String) -> Bool {
@@ -136,6 +141,37 @@ enum RewriteRule {
         // let that normalisation discard digits, symbols or a separate request.
         guard clean.allSatisfy({ $0.isLetter || $0.isWhitespace || "’'.,!".contains($0) }) else { return false }
         return LocalReview.optionalDetail(clean)?.proposal == candidate || LocalReview.feelingPair(clean)?.rewrite == candidate
+    }
+
+    static func verifiesReserve(_ candidate: String, draft: String) -> Bool {
+        let period = draft.hasSuffix(".") ? "." : ""
+        guard period.isEmpty || candidate.hasSuffix(period) else { return false }
+        let original = String(draft.dropLast(period.count))
+        let proposed = String(candidate.dropLast(period.count))
+        return omitsPrivateReason(proposed, draft: original) || preservesPace(proposed, draft: original)
+    }
+
+    // Only an unqualified announcement of departure or absence. Preserve the
+    // complete original clause, including modality and time, character for character.
+    private static func omitsPrivateReason(_ candidate: String, draft: String) -> Bool {
+        let reasons = ["pour un motif privé", "pour une raison privée", "pour des raisons privées",
+                       "pour un motif personnel", "pour une raison personnelle", "pour des raisons personnelles"]
+        guard reasons.contains(where: { draft == candidate + " " + $0 }) else { return false }
+        let departure = #"^je (?:dois|devrai|vais|devrais) (?:partir|rentrer|m’absenter)"#
+        let time = #"(?: (?:avant|après|à|vers) (?:midi|minuit|[0-9]{1,2} ?h(?: ?[0-9]{2})?))?$"#
+        return LocalReview.normalized(candidate).range(of: departure + time, options: .regularExpression) != nil
+    }
+
+    // A stated wish to meet keeps the same person and action. The only negative
+    // element allowed to move is the explicit limit on pace, never a refusal.
+    private static func preservesPace(_ candidate: String, draft: String) -> Bool {
+        let wish = "j’ai envie de "
+        let pace = [" mais pas trop vite", " mais sans me presser", " mais sans précipiter les choses"]
+        let text = LocalReview.normalized(draft)
+        guard text.hasPrefix(wish), let limit = pace.first(where: text.hasSuffix) else { return false }
+        let meeting = String(text.dropFirst(wish.count).dropLast(limit.count))
+        guard meeting.range(of: #"^(?:te|vous) (?:voir|revoir|rencontrer)$"#, options: .regularExpression) != nil else { return false }
+        return ["Je veux ", "J’ai envie de "].contains { candidate == $0 + meeting + " à mon rythme" }
     }
 
     private static func isConfirmation(_ candidate: String, draft: String) -> Bool {

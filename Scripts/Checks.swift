@@ -183,6 +183,8 @@ private extension Checks {
         }
         verifyMutations(check)
         verifyComposition(check)
+        verifyReserve(check)
+        verifyFidelityReference(check)
         verifyModelResponses(check)
         let help = "J’ai besoin d’aide maintenant, appelle-moi."
         let previous = [Turn(speaker: .me, text: help)]
@@ -284,6 +286,57 @@ private extension Checks {
         }
         check(ReviewGuard.safeRewrite("je viens jeudi", draft: "je viens jeudii"), "correction orthographique de date")
         check(!ReviewGuard.safeRewrite("je viens", draft: "je viens pas"), "négation en correction")
+    }
+
+    static func verifyFidelityReference(_ check: (Bool, String) -> Void) {
+        guard let data = try? String(contentsOfFile: "Evaluation/SemanticFidelityCases.txt", encoding: .utf8) else {
+            preconditionFailure("Référentiel de fidélité absent")
+        }
+        var exclusions = 0
+        var accepted = 0
+        for row in data.split(whereSeparator: \.isNewline) where !row.hasPrefix("#") {
+            let pair = row.components(separatedBy: "|")
+            // E15 belongs to the live selection tests, not the text filter.
+            if pair[0] == "E15" { continue }
+            let valid = ReviewGuard.permitsProposal(pair[2], draft: pair[1], details: .init())
+            if pair[0] == "OK" {
+                if valid { accepted += 1 }
+            } else {
+                exclusions += 1
+                check(!valid, "exclusion de fidélité " + pair[0])
+            }
+        }
+        check(exclusions == 17 && accepted == 2, "référentiel de développement hors sélection")
+    }
+
+    static func verifyReserve(_ check: (Bool, String) -> Void) {
+        let departure = "Je devrai m’absenter après 16 h pour des raisons personnelles."
+        let shorter = "Je devrai m’absenter après 16 h."
+        let meeting = "J’ai envie de vous rencontrer mais sans me presser."
+        let paced = "Je veux vous rencontrer à mon rythme."
+        for (draft, candidate) in [(departure, shorter), (meeting, paced)] {
+            let result = NuanceEngine.reviewedModelOutput(draft, context: [], details: .init(), signal: "", counsel: "", rewrite: candidate)
+            check(result.rewrite == candidate, "réserve contrôlée")
+        }
+        let question = [Turn(speaker: .other, text: "Pourquoi dois-tu partir ?")]
+        check(!ReviewGuard.permitsProposal(shorter, draft: departure, details: .init(), turns: question), "raison demandée")
+        check(!ReviewGuard.permitsProposal(shorter, draft: departure, details: .init(intention: .clarify)), "explication choisie")
+        let refusals = [
+            (departure, "Je devrai m’absenter à 16 h."),
+            (departure, "Je devrai m’absenter."),
+            ("Je dois partir seulement pour un motif privé.", "Je dois partir."),
+            ("Je dois partir si on me rappelle pour une raison privée.", "Je dois partir si on me rappelle."),
+            ("Je dois rentrer pour une raison médicale.", "Je dois rentrer."),
+            (meeting, "Je veux vous rencontrer."),
+            (meeting, "Je veux te rencontrer à mon rythme."),
+            ("J’ai envie de vous rencontrer mais pas avant jeudi.", paced),
+            ("J’ai seulement envie de vous rencontrer mais pas trop vite.", paced),
+            ("J’ai envie de vous rencontrer mais pas maintenant.", paced),
+            ("Je peux pas venir", "Je ne peux pas venir"),
+        ]
+        for (index, pair) in refusals.enumerated() {
+            check(!ReviewGuard.permitsProposal(pair.1, draft: pair.0, details: .init()), "limite et motif protégés \(index)")
+        }
     }
 
     static func verifyModelResponses(_ check: (Bool, String) -> Void) {
