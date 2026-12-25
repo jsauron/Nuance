@@ -5,6 +5,38 @@ final class ReviewPanelTests: XCTestCase {
     private let draft = "Tu m’en veux ? Promis ?"
     private let first = "M’en veux-tu ?"
 
+    @MainActor
+    func testCompletionAfterLocalSignalKeepsCaptionAndTouchTarget() throws {
+        let strip = KeyboardStrip()
+        strip.frame = CGRect(x: 0, y: 0, width: 310, height: 46)
+        strip.layoutIfNeeded()
+        let typed = "Tu abuses vraiment"
+        let (signal, _) = ReadingCue.local(typed)
+        XCTAssertEqual(signal, .pause)
+        strip.showSignal(signal)
+        let word = UIButton(type: .system)
+        word.setTitle("Demain", for: .normal)
+        word.titleLabel?.font = .systemFont(ofSize: 18)
+        strip.showWords([word])
+        strip.layoutIfNeeded()
+        let caption = try XCTUnwrap(find("NuanceSignalCaption", in: strip) as? UILabel)
+        XCTAssertFalse(caption.isHidden)
+        XCTAssertEqual(caption.text, "Pause")
+        XCTAssertFalse(caption.isUserInteractionEnabled)
+        for mode in [UIUserInterfaceStyle.dark, .light] {
+            let traits = UITraitCollection(userInterfaceStyle: mode)
+            strip.applyPalette(traits)
+            XCTAssertEqual(caption.textColor, signal.ink.resolvedColor(with: traits))
+        }
+        let title = try XCTUnwrap(word.titleLabel)
+        XCTAssertGreaterThanOrEqual(title.convert(title.bounds, to: strip).minY, caption.convert(caption.bounds, to: strip).maxY)
+        XCTAssertGreaterThanOrEqual(word.bounds.height, 44)
+        strip.showSignal(.neutral)
+        XCTAssertTrue(caption.isHidden)
+        XCTAssertTrue(title.transform.isIdentity)
+        XCTAssertEqual(word.contentVerticalAlignment, .center)
+    }
+
     private func sample(_ rewrite: String, counsel: String = "Une seule question suffit. La seconde insiste.",
                         source: String = "IA locale · Apple") -> Advice {
         Advice(exposure: "Indéterminée", signal: "Promis ?", counsel: counsel, rewrite: rewrite, source: source)

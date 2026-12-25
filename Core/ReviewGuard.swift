@@ -37,17 +37,27 @@ enum ReviewGuard {
     static func requestsHelp(_ draft: String) -> Bool {
         // Avoid tokenising every draft on the hot path.
         let lower = draft.lowercased()
-        guard ["aide", "besoin", "danger", "secours"].contains(where: lower.contains) else { return false }
+        guard ["aide", "besoin", "danger", "secours", "urgen", "ambulance", "pompier", "appelle", "appelez",
+               "bless", "cherch", "reste", "sauve", "menac", "respir"].contains(where: lower.contains) else { return false }
         let requests = [
             "j ai besoin d aide", "j ai besoin de ton aide", "j ai besoin de votre aide",
             "j ai besoin de soutien", "j ai besoin de ton soutien", "j ai besoin que tu m ecoutes",
             "j ai besoin de te parler", "j ai besoin de vous parler", "j ai besoin que tu me rassures",
             "j ai besoin que tu m aides", "peux tu m aider", "tu peux m aider", "pouvez vous m aider",
             "je suis en danger", "aide moi", "aidez moi", "au secours",
+            "appelle les secours", "appelez les secours", "appelle les pompiers", "appelez les pompiers",
+            "appelle une ambulance", "appelez une ambulance", "appelle la police", "appelez la police",
+            "je suis aux urgences", "c est une urgence", "c est urgent",
+            "je ne peux plus respirer", "je n arrive pas a respirer", "on me menace", "je suis menacee", "je suis menace",
+            "viens me sauver", "j ai besoin que tu viennes", "j ai besoin que vous veniez", "j ai besoin de toi maintenant",
         ]
         func matches(_ value: String) -> Bool {
             let words = " " + LocalReview.words(value).joined(separator: " ") + " "
-            return requests.contains { words.contains(" " + $0 + " ") }
+            if requests.contains(where: { words.contains(" " + $0 + " ") }) { return true }
+            // A lift or a feeling alone need not be an urgent request.
+            guard ["reponds moi", "repond moi", "j ai peur", "maintenant"].contains(where: { words.contains(" " + $0 + " ") }) else { return false }
+            return ["viens me chercher", "venez me chercher", "reste avec moi", "restez avec moi", "je suis blesse", "je suis blessee"]
+                .contains { words.contains(" " + $0 + " ") }
         }
         guard matches(draft) else { return false }
         guard let parts = DraftAttribution.authoredParts(draft) else { return true }

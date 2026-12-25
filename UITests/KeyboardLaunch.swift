@@ -17,6 +17,44 @@ private func verifyModelStatus(in app: XCUIApplication) {
 }
 
 @MainActor
+private func checkKeyboardModel(in app: XCUIApplication, editor: XCUIElement) {
+    let gear = app.buttons["Réglages"].firstMatch
+    XCTAssertTrue(gear.waitForExistence(timeout: 5))
+    gear.tap()
+    let diagnostic = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Tester l’IA du clavier'")).firstMatch
+    XCTAssertTrue(diagnostic.waitForExistence(timeout: 6))
+    diagnostic.tap()
+    verifyModelStatus(in: app)
+    XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
+    let back = app.buttons["Retour au clavier"].firstMatch
+    XCTAssertTrue(back.waitForExistence(timeout: 5))
+    back.tap()
+}
+
+@MainActor
+private func verifyAutomaticCue(in app: XCUIApplication, editor: XCUIElement, review: XCUIElement, letter: XCUIElement) {
+    func expect(_ element: XCUIElement, _ condition: NSPredicate) {
+        let match = XCTNSPredicateExpectation(predicate: condition, object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [match], timeout: 10), .completed)
+    }
+    let prefix = NSPredicate(format: "value == %@", "Tu m’en veu")
+    let signal = NSPredicate(format: "value BEGINSWITH %@ AND value CONTAINS %@", "À relire", "Règles locales")
+    let quiet = NSPredicate(format: "exists == true AND hittable == true AND (value == nil OR value == '')")
+    let start = app.buttons["Indice"].firstMatch
+    XCTAssertTrue(start.waitForExistence(timeout: 5))
+    start.tap()
+    expect(editor, prefix)
+    expect(review, quiet)
+    letter.tap()
+    expect(editor, NSPredicate(format: "value == %@", "Tu m’en veux"))
+    expect(review, signal)
+    app.buttons["Effacer"].firstMatch.tap()
+    expect(editor, prefix)
+    expect(review, quiet)
+    print("AUTOMATIC_CUE local on edit then cleared")
+}
+
+@MainActor
 private func verifyContext(in app: XCUIApplication, first: XCUIElement, editor: XCUIElement) {
     func choose(_ identifier: String, _ choice: String) {
         let menu = app.buttons[identifier].firstMatch
@@ -314,17 +352,8 @@ final class KeyboardLaunch: XCTestCase {
         keep.tap()
         XCTAssertTrue(first.waitForExistence(timeout: 4))
         XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
-        let gear = app.buttons["Réglages"].firstMatch
-        XCTAssertTrue(gear.waitForExistence(timeout: 5))
-        gear.tap()
-        let diagnostic = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Tester l’IA du clavier'")).firstMatch
-        XCTAssertTrue(diagnostic.waitForExistence(timeout: 6))
-        diagnostic.tap()
-        verifyModelStatus(in: app)
-        XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
-        let back = app.buttons["Retour au clavier"].firstMatch
-        XCTAssertTrue(back.waitForExistence(timeout: 5))
-        back.tap()
+        checkKeyboardModel(in: app, editor: editor)
+        verifyAutomaticCue(in: app, editor: editor, review: review, letter: letter("x"))
         let fixture = app.buttons["Sélection test"].firstMatch
         XCTAssertTrue(fixture.waitForExistence(timeout: 5))
         fixture.tap()

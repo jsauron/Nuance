@@ -8,7 +8,7 @@ En cas de divergence, appliquer les décisions précisées ci-dessous et les [pr
 
 ## UX01
 
-**Verre bleu · A** · Ligne claire et profondeur du bleu. Le [signe bleu actuel](../../../App/Assets.xcassets/NuanceMark.imageset/Mark.png) remplace les anciens logos sur toutes les vues.
+**Verre bleu · A** · Ligne claire et profondeur du bleu. Les [guillemets bleus](../../../App/Assets.xcassets/NuanceMark.imageset/Mark.png) identifient l’app. Dans le bandeau des deux claviers, le bouton de relecture reprend la bulle blanche à deux traits sur disque bleu de [UX05 D](#ux05).
 
 | verre |
 |---|
@@ -40,7 +40,7 @@ En cas de divergence, appliquer les décisions précisées ci-dessous et les [pr
 
 ## UX05
 
-**Alertes · D** · Référence des quatre états du logo. La pastille porte le signal.
+**Alertes · D** · Référence des quatre états du logo. La pastille porte le signal. Quand les mots suggérés occupent la place de la question, un libellé court au-dessus des mots rend aussi l’alerte lisible sans distinguer les couleurs. Les cibles tactiles des mots gardent leur hauteur.
 
 | d |
 |---|

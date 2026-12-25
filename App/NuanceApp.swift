@@ -213,20 +213,27 @@ struct SandboxView: View {
             }
             .navigationTitle("Essai privé")
             #if targetEnvironment(simulator)
-            .toolbar {
-                if ProcessInfo.processInfo.arguments.contains("-NuanceReplacementFixture") {
-                    Button("Sélection test") {
-                        draft = "Avant Tu m’en veux ? Promis ? Après"
-                        focused = true
-                        Task { @MainActor in
-                            try? await Task.sleep(for: .milliseconds(300))
-                            if let range = draft.range(of: "Tu m’en veux ? Promis ?") {
-                                testSelection = TextSelection(range: range)
+                .toolbar {
+                    if ProcessInfo.processInfo.arguments.contains("-NuanceReplacementFixture") {
+                        ToolbarItemGroup(placement: .topBarLeading) {
+                            Button("Indice") {
+                                draft = "Tu m’en veu"
+                                testSelection = TextSelection(insertionPoint: draft.endIndex)
+                                focused = true
+                            }
+                            Button("Sélection test") {
+                                draft = "Avant Tu m’en veux ? Promis ? Après"
+                                focused = true
+                                Task { @MainActor in
+                                    try? await Task.sleep(for: .milliseconds(300))
+                                    if let range = draft.range(of: "Tu m’en veux ? Promis ?") {
+                                        testSelection = TextSelection(range: range)
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            }
             #endif
             #if targetEnvironment(simulator)
             .onAppear {

@@ -1,5 +1,39 @@
 import XCTest
 final class NuanceTests: XCTestCase {
+    func testAskingForHelpTakesPriorityOverAnImperativeAcrossAuthoredFragments() {
+        let drafts = [
+            "Réponds-moi! Appelle les pompiers.", "Réponds-moi! Je suis aux urgences.",
+            "Réponds-moi! Appelle une ambulance, je suis blessée.", "Réponds-moi! Reste avec moi, j’ai peur.",
+            "Réponds-moi! Viens me chercher maintenant.", "J’ai besoin que tu viennes me chercher. « J’arrive ». Réponds-moi!",
+            "Appelle les secours. Réponds-moi !"
+        ]
+        for draft in drafts {
+            XCTAssertTrue(ReviewGuard.requestsHelp(draft))
+            XCTAssertEqual(ReadingCue.local(draft).0, .neutral)
+            XCTAssertFalse(SemanticCue.shouldConsult(draft))
+            let advice = NuanceEngine.fallback(draft, context: [Turn(speaker: .me, text: draft)])
+            XCTAssertTrue(advice.counsel.hasPrefix("Conserver"))
+            XCTAssertTrue(advice.rewrite.isEmpty)
+        }
+        XCTAssertFalse(ReviewGuard.requestsHelp("Il m’écrit « Viens me chercher »."))
+        XCTAssertFalse(ReviewGuard.requestsHelp("Je suis blessée par tes mots."))
+        XCTAssertFalse(ReviewGuard.requestsHelp("Viens me chercher à la gare jeudi."))
+        XCTAssertEqual(ReadingCue.local("Réponds-moi!").0, .pause)
+        XCTAssertEqual(ReadingCue.local("Elle me demande si je regarde ton profil cinq fois.").0, .neutral)
+        XCTAssertEqual(ReadingCue.local("Tu tiens encore à moi ? Promis, je ne te poserai plus la question.").0, .neutral)
+    }
+
+    func testStandaloneImperativeCannotBeInferredFromTheEndOfALongerMessage() {
+        for text in ["Je viens d’avoir un accident. Réponds-moi!", "J’ai fait une chute, réponds-moi !",
+                     "Je ne vois plus rien, réponds-moi !", "Je suis tombée. « Où ? » Réponds-moi!",
+                     "Réponds-moi! Je viens d’avoir un accident."] {
+            XCTAssertEqual(ReadingCue.local(text).0, .neutral)
+            XCTAssertFalse(SemanticCue.shouldConsult(text))
+            XCTAssertFalse(NuanceEngine.fallback(text).counsel.hasPrefix("Attendre"))
+        }
+        XCTAssertEqual(ReadingCue.local("S’il te plaît, réponds-moi!").0, .pause)
+    }
+
     func testLastThreePerSpeakerPreserveOrder() {
         var c = ContextBuffer()
         c.add("a", as: .me); c.add("b", as: .other); c.add("c", as: .me)

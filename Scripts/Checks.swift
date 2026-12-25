@@ -183,6 +183,7 @@ private extension Checks {
         }
         verifyMutations(check)
         verifyComposition(check)
+        verifyConversationalCues(check)
         verifyReserve(check)
         verifyFidelityReference(check)
         verifyModelResponses(check)
@@ -256,7 +257,39 @@ private extension Checks {
         check(!ReviewGuard.privateOutput("Contacte Zoé.", draft: "On se voit.", sources: ["Zoé est là."]), "nom court")
         check(ReviewGuard.privateOutput("Contacte Zoé.", draft: "Je voulais dire contacte Zoé.", sources: ["Zoé"]), "nom fourni")
     }
-
+    static func verifyConversationalCues(_ check: (Bool, String) -> Void) {
+        check(LocalReview.match("S’il te plaît, réponds-moi!")?.1 == "réponds-moi!", "extrait sans séparateur")
+        check(!SemanticCue.protectedStatement("je ne sais pas quoi choisir, la soirée a été longue"), "négation sans rapport avec une limite")
+        check(SemanticCue.protectedStatement("réponds-moi ! viens me chercher maintenant"), "urgence protégée aussi côté modèle")
+        let examples: [(String, ReadingCue)] = [
+            ("Réponds-moi" + Typing.punctuation("!", before: "Réponds-moi", language: "fr_FR"), .pause), ("Réponds-moi!", .pause),
+            ("reponds moi !", .pause), ("si tu me reponds pas je te bloque", .pause), ("tu men veux promis", .clarify),
+            ("tu m aimes encore dis moi franchement", .clarify), ("jai peur que tu me trouves ridicule", .clarify),
+            ("jhesite a te dire que jai pleure toute la nuit", .reserve), ("j’ai relu vingt fois notre conversation", .reserve),
+            ("jai verifie 20 fois si tu avais lu mon message", .reserve), ("je voulais juste texpliquer pourquoi", .shorten),
+            ("Je peux annuler mon dîner si tu veux, tu préfères quelle heure ?", .shorten), ("je pourrais reporter ma seance pour toi quel jour te va", .shorten),
+        ]
+        for (index, pair) in examples.enumerated() {
+            let cue = ReadingCue.local(pair.0), advice = NuanceEngine.fallback(pair.0)
+            check(cue.0 == pair.1 && cue.1 != nil && !SemanticCue.shouldConsult(pair.0), "indice local \(index)")
+            check(!advice.counsel.hasPrefix("Conserver") && advice.rewrite.isEmpty, "relecture prudente \(index)")
+        }
+        let protected = [
+            "Elle a dit « Réponds-moi ! »", "Ne me réponds pas !", "Réponds-moi ! C’est urgent", "Réponds-moi! J’ai besoin d’aide",
+            "Je ne dis pas que tu men veux promis", "Il a vérifié 20 fois si tu avais lu mon message",
+            "J’ai envie de te confier que j’ai relu vingt fois notre conversation", "Je regarde pas ton profil en boucle",
+            "Je ne veux pas annuler mon dîner", "Je peux décaler notre dîner si tu veux, tu préfères quelle heure ?",
+            "J’hésite à te dire que j’ai pleuré. J’ai besoin que tu viennes me chercher maintenant.", "J’ai peur d’en dire trop, j’ai pleuré toute la nuit, viens me chercher maintenant.",
+            "Je vais partager cette photo, pas pour me venger.", "Il pense que je vais partager cette photo pour me venger.",
+            "Elle raconte que je vais partager cette photo pour me venger.", "Je regarde pas si tu es en ligne en boucle",
+            "Je peux annuler mon cours si tu veux", "Tu tiens à moi", "Je regarde ton profil, mais pas cinq fois.",
+            "Je ne te demande pas si tu tiens encore à moi, promis.", "Je sais pas si je peux annuler mon cours pour toi, tu préfères quand ?",
+            "J’ai peur d’en dire trop, mais j’ai décidé de te dire que j’ai pleuré.", "On me menace, réponds-moi!",
+        ]
+        for (index, draft) in protected.enumerated() {
+            check(ReadingCue.local(draft).0 == .neutral && NuanceEngine.cue(draft) == nil, "silence local \(index)")
+        }
+    }
     static func verifyComposition(_ check: (Bool, String) -> Void) {
         let examples = [
             ("Je voulais te demander si tu pouvais appeler Léo demain ?", "Pourrais-tu appeler Léo demain ?"),
