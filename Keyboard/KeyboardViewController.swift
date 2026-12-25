@@ -103,6 +103,8 @@ final class KeyboardViewController: UIInputViewController {
     @objc private func refreshPalette() {
         let dark = traitCollection.userInterfaceStyle == .dark
         let solid = UIAccessibility.isReduceTransparencyEnabled || traitCollection.accessibilityContrast == .high
+        strip.overrideUserInterfaceStyle = traitCollection.userInterfaceStyle
+        if !reading.arrangedSubviews.isEmpty { panel.overrideUserInterfaceStyle = traitCollection.userInterfaceStyle }
         let values: [CGFloat] = dark ? [0.11, 0.085, 0.075, 0.065] : [0.84, 0.85, 0.865, 0.875]
         status.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
             for: .systemFont(ofSize: 13, weight: .medium), maximumPointSize: 17, compatibleWith: traitCollection)
@@ -115,7 +117,9 @@ final class KeyboardViewController: UIInputViewController {
             UIColor(red: $0, green: $0 + 0.035, blue: $0 + 0.088, alpha: solid ? 1 : 0.96).cgColor
         }
         if !reading.arrangedSubviews.isEmpty {
-            panel.contentView.backgroundColor = solid ? .secondarySystemBackground : .clear
+            let tint = dark ? UIColor(red: 0.08, green: 0.13, blue: 0.21, alpha: 0.96)
+                : UIColor(red: 0.97, green: 0.98, blue: 1, alpha: 0.93)
+            panel.contentView.backgroundColor = solid ? .secondarySystemBackground : tint
             panel.layer.borderColor = UIColor(white: dark ? 1 : 0, alpha: dark ? 0.23 : 0.12).cgColor
         }
         CATransaction.commit()
@@ -748,10 +752,11 @@ final class KeyboardViewController: UIInputViewController {
         return key
     }
     private func edit(_ value: String?) {
-        guard checkLifetime(interaction: true) else { return }
         shiftTime = -10
         if editingContext { editPrivateNote(value); return }
         guard attached, reading.isHidden, !importing else { return }
+        // An expired context cancels its analysis, never an ordinary keystroke.
+        _ = checkLifetime(interaction: true)
         if documentID != textDocumentProxy.documentIdentifier {
             checkDocument()
             guard value != nil else { return }
@@ -1234,6 +1239,7 @@ final class KeyboardViewController: UIInputViewController {
         if restartTimer { startContextTimer() }
     }
     private func editPrivateNote(_ value: String?) {
+        guard checkLifetime(interaction: true) else { return }
         guard attached, documentID == textDocumentProxy.documentIdentifier else { cancelPrivateEdit(); return }
         if let value {
             if value == "\n" { finishContextEdit(save: true); return }
@@ -1499,7 +1505,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private func updateContextLabel() {
         guard importing, !editingContext else { return }
-        status.text = details.situation.isEmpty ? nil : "Vérifie l’extrait avant de l’appliquer"
+        status.text = details.situation.isEmpty ? "Contexte" : "Vérifie l’extrait avant de l’appliquer"
         contextPanel?.render(details, saved: ContextPreferences.saved != nil,
                              textPaste: pasteButton(image: false), imagePaste: pasteButton(image: true))
     }

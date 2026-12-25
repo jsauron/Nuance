@@ -42,7 +42,7 @@ final class ContextPanel: UIView {
         scroll.delaysContentTouches = false
         addSubview(scroll)
         list.axis = .vertical
-        list.spacing = 4
+        list.spacing = 3
         list.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(list)
         footer.translatesAutoresizingMaskIntoConstraints = false
@@ -81,9 +81,6 @@ final class ContextPanel: UIView {
         let offset = scroll.contentOffset.y
         resetPage()
         if !context.hasPreferences { remember = false }
-        let erase = action("Effacer", event: .erase)
-        erase.isEnabled = !context.isEmpty
-        heading("Contexte", symbol: "square.3.layers.3d", trailing: erase)
         let relation = context.relationship
         let goal = context.intention
         addPicker("Relation", value: relation == .unspecified ? nil : relation.rawValue,
@@ -101,7 +98,6 @@ final class ContextPanel: UIView {
         if hasText {
             preview(context.situation)
         } else {
-            note("Échange · Facultatif")
             let write = action("Écrire", event: .edit(nil), fill: soft)
             row([write, textPaste, imagePaste], equal: true)
         }
@@ -119,6 +115,10 @@ final class ContextPanel: UIView {
         }
         note(hasText ? "Cet extrait reste dans le clavier jusqu’à la relecture ou à la fermeture."
             : "Pour une capture, copie l’image puis touche son icône de collage.")
+        if !context.isEmpty {
+            let erase = action("Effacer le contexte", event: .erase)
+            list.addArrangedSubview(erase)
+        }
         addFooter(hasChoices: !context.isEmpty, hasText: hasText)
         if returnToPreview, hasText, let header = previewHeader {
             layoutIfNeeded()
@@ -299,7 +299,7 @@ private extension ContextPanel {
         nameLabel.text = name
         let selection = UILabel()
         selection.text = value ?? "Choisir"
-        selection.font = .preferredFont(forTextStyle: .subheadline)
+        selection.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .semibold))
         selection.adjustsFontForContentSizeCategory = true
         selection.textColor = tint
         selection.numberOfLines = 0
@@ -335,22 +335,14 @@ private extension ContextPanel {
         list.addArrangedSubview(button)
     }
 
-    func heading(_ title: String, symbol: String? = nil, trailing: UIButton) {
+    func heading(_ title: String, trailing: UIButton) {
         let heading = UILabel()
         heading.text = title
         heading.font = .preferredFont(forTextStyle: .headline)
         heading.adjustsFontForContentSizeCategory = true
         heading.accessibilityTraits.insert(.header)
         heading.numberOfLines = 0
-        var cells = [UIView]()
-        if let symbol {
-            let icon = UIImageView(image: UIImage(systemName: symbol))
-            icon.tintColor = tint
-            icon.setContentHuggingPriority(.required, for: .horizontal)
-            cells.append(icon)
-        }
-        trailing.setContentHuggingPriority(.required, for: .horizontal)
-        row(cells + [heading, trailing])
+        row([heading, trailing])
     }
 
     func row(_ cells: [UIView], equal: Bool = false) {

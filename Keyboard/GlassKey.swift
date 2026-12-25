@@ -44,7 +44,7 @@ final class GlassKey: UIButton {
     private let face = CAGradientLayer()
     private let rim: CAGradientLayer?
     var hasRim: Bool { rim != nil }
-    private var accented: Bool { style == .primary || style == .enter }
+    private var accented: Bool { style == .primary }
 
     init(_ title: String, style: Style, symbol: String? = nil) {
         self.style = style
@@ -53,6 +53,9 @@ final class GlassKey: UIButton {
         let pill = style == .pill || style == .primary
         face.locations = [0, 0.12, 0.43, 0.65, 0.91, 1]
         face.cornerCurve = .continuous
+        // UIButton can insert its image layer at index zero during layout.
+        // Keep the glass behind the symbol in both system appearances.
+        face.zPosition = -1
         layer.insertSublayer(face, at: 0)
         if let rim { layer.addSublayer(rim) }
         layer.shadowColor = (accented ? UIColor(red: 0, green: 0.52, blue: 1, alpha: 1) : UIColor.black).cgColor
@@ -60,9 +63,11 @@ final class GlassKey: UIButton {
         layer.shadowRadius = accented ? 4 : 2
 
         accessibilityLabel = title
+        tintAdjustmentMode = .normal
         tintColor = accented ? .white : .label
         if let symbol {
             setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)), for: .normal)
+            imageView?.layer.zPosition = 1
         } else {
             setTitle(title, for: .normal)
             setTitleColor(accented ? .white : .label, for: .normal)
@@ -119,7 +124,7 @@ final class GlassKey: UIButton {
             }
         } else {
             let solid = traitCollection.accessibilityContrast == .high || UIAccessibility.isReduceTransparencyEnabled
-            let utility = style == .utility
+            let utility = style == .utility || style == .enter
             let shades: [CGFloat]
             if dark {
                 shades = utility ? [0.20, 0.16, 0.14, 0.14, 0.15, 0.19] : [0.32, 0.26, 0.24, 0.23, 0.24, 0.28]

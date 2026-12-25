@@ -3,6 +3,21 @@ import UIKit
 
 final class GlassKeyStartupTests: XCTestCase {
     @MainActor
+    func testUtilitySymbolsAlwaysDrawAboveGlass() throws {
+        for symbol in ["shift", "delete.left", "globe", "face.smiling"] {
+            let button = GlassKey("Commande", style: .utility, symbol: symbol)
+            button.frame = CGRect(x: 0, y: 0, width: 48, height: 44)
+            button.layoutIfNeeded()
+            let icon = try XCTUnwrap(button.imageView)
+            XCTAssertNotNil(icon.image)
+            let glass = try XCTUnwrap(button.layer.sublayers?.first { $0 is CAGradientLayer })
+            XCTAssertGreaterThan(icon.layer.zPosition, glass.zPosition)
+            XCTAssertTrue(button.isEnabled)
+            XCTAssertEqual(button.tintAdjustmentMode, .normal)
+        }
+    }
+
+    @MainActor
     func testOnlyNonLetterKeysBuildAMaskedRim() throws {
         for style in [GlassKey.Style.letter, .utility, .pill, .primary, .enter] {
             let key = GlassKey("A", style: style)
