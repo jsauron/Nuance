@@ -204,7 +204,7 @@ final class KeyboardViewController: UIInputViewController {
         return insertionCheck != nil && reading.isHidden
     }
     private func fieldChanged(ownEdit: Bool = false) {
-        guard attached, isViewLoaded else { return }
+        guard attached, isViewLoaded, checkLifetime() else { return }
         if editingContext { cancelPrivateEdit(); return }
         if inserting { return }
         if !ownEdit && handlesHostNotification() { return }
@@ -228,7 +228,7 @@ final class KeyboardViewController: UIInputViewController {
         }
         if staged && !ownEdit {
             let current = snapshot
-            if sessionDraft?.sameComposition(as: current) == true { sessionDraft = current }
+            if matchesContext(current) { sessionDraft = current }
             else { clearContext() }
         }
         if importing, panelDraft == snapshot { return }
@@ -357,7 +357,7 @@ final class KeyboardViewController: UIInputViewController {
     }
     private func showCue(_ result: (ReadingCue, String?), current: DraftSnapshot) {
         let sample = current.draft
-        guard undoState == nil, insertionCheck == nil else { return }
+        guard undoState == nil, insertionCheck == nil, checkLifetime() else { return }
         let (indicator, hint) = result
         displayCue(hint, indicator: indicator, source: "Règles locales", sample: sample)
         if staged && hint == nil && sample.count <= 2000 {
@@ -748,16 +748,9 @@ final class KeyboardViewController: UIInputViewController {
         return key
     }
     private func edit(_ value: String?) {
+        guard checkLifetime(interaction: true) else { return }
         shiftTime = -10
-        if editingContext {
-            guard attached, documentID == textDocumentProxy.documentIdentifier else { cancelPrivateEdit(); return }
-            if let value {
-                if value == "\n" { finishContextEdit(save: true); return }
-                if editBuffer.count + value.count <= editLimit { editBuffer += value }
-            } else if !editBuffer.isEmpty { editBuffer.removeLast() }
-            status.text = editBuffer.isEmpty ? "Écris ici puis touche Valider" : String(editBuffer.suffix(46))
-            return
-        }
+        if editingContext { editPrivateNote(value); return }
         guard attached, reading.isHidden, !importing else { return }
         if documentID != textDocumentProxy.documentIdentifier {
             checkDocument()
@@ -766,7 +759,7 @@ final class KeyboardViewController: UIInputViewController {
         let now = ProcessInfo.processInfo.systemUptime
         let previous = previousSpace
         clearSpace()
-        if staged && sessionDraft?.sameComposition(as: snapshot) != true { clearContext() }
+        if staged && !matchesContext(snapshot) { clearContext() }
         inserting = true
         if value == " ", regularField, !numeric, textDocumentProxy.selectedText?.isEmpty != false {
             let current = snapshot
@@ -977,16 +970,16 @@ final class KeyboardViewController: UIInputViewController {
         detail.text = message
     }
     private func analyze() {
+        guard checkLifetime(interaction: true) else { return }
         if editingContext { finishContextEdit(save: true); return }
         if importing, panelDraft != snapshot { showKeys(); return }
         if !reading.isHidden && !importing { returnToTyping(); return }
-        guard canConfirmContext else { return }
+        guard canConfirmContext, !importing || confirmPrivateBounds() else { return }
         checkDocument(); invalidate()
-        if staged && sessionDraft?.sameComposition(as: snapshot) != true { showKeys(); return }
+        if staged && !matchesContext(snapshot) { showKeys(); return }
         let original = snapshot
         let draft = original.draft
-        let options = details
-        let summary = options.label.isEmpty ? "Avec contexte" : options.label
+        let (options, turns) = ContextExchange.reviewInput(details)
         guard !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             if importing && hasContext { armSession() }
             else if staged { status.text = "Contexte actif · écris ton message" }
@@ -998,8 +991,7 @@ final class KeyboardViewController: UIInputViewController {
         let token = generation
 
         reviewStart = ProcessInfo.processInfo.systemUptime
-        let turns = ContextExchange.confirmedTurns(in: options.situation)
-        clearContext()
+        clearContext(keepingDeadline: true)
         // Carry only the two choices back to the same, unchanged draft.
         details = ReviewContext(relationship: options.relationship, intention: options.intention)
         reviewSnapshot = original
@@ -1010,41 +1002,40 @@ final class KeyboardViewController: UIInputViewController {
         analysisTask = Task { [weak self] in
             let local = await NuanceEngine.initialReview(draft, details: options, context: turns)
             guard !Task.isCancelled, let self, self.generation == token, self.attached else { return }
-            self.continueReview(local, original: original, options: options, summary: summary, turns: turns, token: token)
+            self.continueReview(local, original: original, options: options, turns: turns, token: token)
         }
     }
     private func continueReview(_ local: Advice, original: DraftSnapshot, options: ReviewContext,
-                                summary: String, turns: [Turn], token: Int) {
+                                turns: [Turn], token: Int) {
+        guard checkLifetime() else { return }
         guard snapshot == original else { showKeys(); return }
         let draft = original.draft
         detail.text = local.rewrite.isEmpty ? local.counsel : local.rewrite
         status.text = "Règles locales · vérification en cours…"
         if draft.trimmingCharacters(in: .whitespacesAndNewlines).count == 1 {
-            present(local.withReason("Texte trop court pour l’IA"), original: original, options: options, summary: summary, turns: turns)
+            present(local.withReason("Texte trop court pour l’IA"), original: original, options: options, turns: turns)
             return
         }
-        if NuanceEngine.readyLocally(local, details: options) {
-            present(local, original: original, options: options, summary: summary, turns: turns)
+        if turns.isEmpty && NuanceEngine.readyLocally(local, details: options) {
+            present(local, original: original, options: options, turns: turns)
             return
         }
         let availability = NuanceEngine.availability
         if availability != "Disponible" {
-            present(local.withReason(availability), original: original, options: options, summary: summary, turns: turns)
+            present(local.withReason(availability), original: original, options: options, turns: turns)
             return
         }
         fallbackTask = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(Typing.reviewBudget)) } catch { return }
             guard let self, !Task.isCancelled, self.generation == token, !self.showingResult else { return }
             self.analysisTask?.cancel()
-            self.present(local.withReason("Délai IA dépassé"), original: original, options: options, summary: summary, turns: turns)
+            self.present(local.withReason("Délai IA dépassé"), original: original, options: options, turns: turns)
         }
         analysisTask = Task { [weak self] in
-            var modelOptions = options
-            if !turns.isEmpty { modelOptions.situation = "" }
-            let advice = await NuanceEngine.analyze(draft, context: turns, details: modelOptions)
+            let advice = await NuanceEngine.analyze(draft, context: turns, details: options)
             guard let self, !Task.isCancelled, self.generation == token, self.viewIfLoaded?.window != nil else { return }
             self.fallbackTask?.cancel()
-            self.present(advice, original: original, options: options, summary: summary, turns: turns, alternative: local)
+            self.present(advice, original: original, options: options, turns: turns, alternative: local)
         }
     }
     // An explanation label is not a quotation. Show only a span the host supplied.
@@ -1060,7 +1051,8 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func present(_ advice: Advice, original: DraftSnapshot, options: ReviewContext,
-                         summary: String, turns: [Turn], alternative: Advice? = nil) {
+                         turns: [Turn], alternative: Advice? = nil) {
+        guard checkLifetime() else { return }
         guard attached, viewIfLoaded?.window != nil, !reading.isHidden, !showingResult else { return }
         guard snapshot == original else {
             showKeys()
@@ -1102,6 +1094,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func previewVariant(_ value: String) -> Bool {
+        guard checkLifetime(interaction: true) else { return false }
         guard attached, showingResult, !reading.isHidden, !proposal.isHidden,
               let original = reviewSnapshot, original == snapshot else { return false }
         if proposal.isEnabled {
@@ -1122,6 +1115,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func copyProposal() {
+        guard checkLifetime(interaction: true) else { return }
         checkDocument()
         guard attached, showingResult, hasFullAccess, !rewrite.isEmpty, !apply.isHidden,
               let original = reviewSnapshot, original == snapshot else { return }
@@ -1130,6 +1124,7 @@ final class KeyboardViewController: UIInputViewController {
         status.text = "Copie locale · colle dans la sélection"
     }
     private func applyRewrite() {
+        guard checkLifetime(interaction: true) else { return }
         checkDocument()
         guard attached, showingResult, proposal.isEnabled, !proposal.isHidden,
               !rewrite.isEmpty, let original = reviewSnapshot else { return }
@@ -1192,6 +1187,7 @@ final class KeyboardViewController: UIInputViewController {
     private var panelDraft: DraftSnapshot?
     private var previousChoices: ReviewContext?
     private var sessionDraft: DraftSnapshot?
+    private var lifetime: ContextLifetime?
     private var sessionExpiry: Task<Void, Never>?
     private var inserting = false
     private var typingButton: UIButton? { strip.keyboard }
@@ -1199,16 +1195,18 @@ final class KeyboardViewController: UIInputViewController {
     private var settingsButton: UIButton? { strip.settings }
     private var hasContext: Bool { !details.isEmpty }
     private func returnToTyping() {
+        guard checkLifetime() else { return }
         if attached, hasContext,
-           importing || (staged && sessionDraft?.sameComposition(as: snapshot) == true)
+           importing || (staged && matchesContext(snapshot))
            || (reviewSnapshot == snapshot && details.hasPreferences) {
             armSession()
         } else { showKeys() }
     }
     private func armSession(restartTimer: Bool = true) {
+        guard checkLifetime() else { return }
         guard !restartTimer || canConfirmContext else { return }
         guard hasContext, attached, documentID == textDocumentProxy.documentIdentifier,
-              !importing || panelDraft == snapshot else {
+              !importing || (panelDraft == snapshot && confirmPrivateBounds()) else {
             showKeys()
             return
         }
@@ -1235,18 +1233,15 @@ final class KeyboardViewController: UIInputViewController {
         status.textColor = GlassKey.accentText
         if restartTimer { startContextTimer() }
     }
-    private func startContextTimer() {
-        sessionExpiry?.cancel()
-        sessionExpiry = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(120)) } catch { return }
-            guard let self, self.staged || self.importing else { return }
-            if self.editingContext {
-                // Never route the rest of a private note into the host field.
-                self.cancelPrivateEdit(reason: "La note a expiré. Touche le clavier pour reprendre.")
-            } else { self.showKeys() }
-            self.status.text = "Contexte expiré"
-        }
+    private func editPrivateNote(_ value: String?) {
+        guard attached, documentID == textDocumentProxy.documentIdentifier else { cancelPrivateEdit(); return }
+        if let value {
+            if value == "\n" { finishContextEdit(save: true); return }
+            if editBuffer.count + value.count <= editLimit { editBuffer += value }
+        } else if !editBuffer.isEmpty { editBuffer.removeLast() }
+        status.text = editBuffer.isEmpty ? "Écris ici puis touche Valider" : String(editBuffer.suffix(46))
     }
+
     private func beginContextEdit(text: String) {
         guard importing else { return }
         invalidate()
@@ -1270,6 +1265,7 @@ final class KeyboardViewController: UIInputViewController {
         status.textColor = .label
     }
     private func finishContextEdit(save: Bool) {
+        guard checkLifetime(interaction: true) else { return }
         guard editingContext else { return }
         guard attached, panelDraft == snapshot, let content = contextPanel else { cancelPrivateEdit(); return }
         if save {
@@ -1368,15 +1364,18 @@ final class KeyboardViewController: UIInputViewController {
 
     private var details = ReviewContext()
     private weak var contextPanel: ContextPanel?
-    private func clearContext() {
+    private func clearContext(keepingDeadline: Bool = false) {
         if editingContext { repeatTask?.cancel(); resetGesture(); status.text = nil }
         resetContextEditor()
         panelDraft = nil
         previousChoices = nil
         staged = false
         sessionDraft = nil
-        sessionExpiry?.cancel()
-        sessionExpiry = nil
+        if !keepingDeadline {
+            sessionExpiry?.cancel()
+            sessionExpiry = nil
+            lifetime = nil
+        }
         strip.showContextState(nil)
         details = ReviewContext()
         importing = false
@@ -1395,9 +1394,10 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func showContext() {
+        guard checkLifetime(interaction: true) else { return }
         if attached { checkDocument() }
         if importing && attached && panelDraft != snapshot { showKeys(); return }
-        if staged && sessionDraft?.sameComposition(as: snapshot) != true { clearContext() }
+        if staged && !matchesContext(snapshot) { clearContext() }
         if !importing {
             previousChoices = staged || (attached && reviewSnapshot == snapshot && details.hasPreferences) ? details : nil
         }
@@ -1414,7 +1414,7 @@ final class KeyboardViewController: UIInputViewController {
             contextPanel = content
             content.perform = { [weak self, weak content] action in
                 guard let self, let content, self.contextPanel === content,
-                      self.importing, !self.editingContext else { return }
+                      self.importing, !self.editingContext, self.checkLifetime(interaction: true) else { return }
                 guard !self.attached || self.panelDraft == self.snapshot else { self.showKeys(); return }
                 self.handleContext(action, in: content)
             }
@@ -1450,7 +1450,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func confirmContext(_ content: ContextPanel) {
-        guard attached, canConfirmContext, panelDraft == snapshot else { return }
+        guard attached, canConfirmContext, panelDraft == snapshot, confirmPrivateBounds() else { return }
         if content.remember { ContextPreferences.save(details) }
         armSession()
     }
@@ -1480,7 +1480,7 @@ final class KeyboardViewController: UIInputViewController {
         let target = PasteTarget(image: image)
         target.receive = { [weak self, weak target] text in
             guard let self, let target, target.window != nil, self.attached, let content = self.contextPanel,
-                  target.isDescendant(of: content), self.importing, !self.editingContext,
+                  target.isDescendant(of: content), self.importing, !self.editingContext, self.checkLifetime(),
                   self.documentID == self.textDocumentProxy.documentIdentifier, self.panelDraft == self.snapshot else { return }
             guard let text, !text.isEmpty else {
                 self.status.text = image ? "Capture illisible · essaie dans Essai privé" : "Collage indisponible · touche Écrire"
@@ -1538,6 +1538,43 @@ private extension KeyboardViewController {
         reviewPanel.onPreview = { [weak self] value in self?.previewVariant(value) ?? false }
         apply.isHidden = true
         refreshPalette()
+    }
+}
+
+private extension KeyboardViewController {
+    func startContextTimer() {
+        if lifetime == nil { lifetime = ContextLifetime(at: .now) }
+        guard sessionExpiry == nil else { return }
+        sessionExpiry = Task { [weak self] in
+            // Activity updates the deadline in memory without allocating a task per key.
+            while !Task.isCancelled, let deadline = self?.lifetime?.deadline {
+                do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
+                guard !Task.isCancelled, self?.checkLifetime() == true else { return }
+            }
+        }
+    }
+
+    func checkLifetime(interaction: Bool = false) -> Bool {
+        guard lifetime?.allows(.now, interaction: interaction) == false else { return true }
+        if editingContext {
+            cancelPrivateEdit(reason: "La note a expiré. Touche le clavier pour reprendre.")
+        } else { showKeys() }
+        status.text = "Contexte expiré"
+        return false
+    }
+
+    func matchesContext(_ current: DraftSnapshot) -> Bool {
+        if details.situation.isEmpty { return sessionDraft?.sameComposition(as: current) == true }
+        return ContextLifetime.canCarryPrivateText(from: sessionDraft, to: current)
+    }
+
+    func confirmPrivateBounds() -> Bool {
+        guard !details.situation.isEmpty else { return true }
+        guard ContextLifetime.canCarryPrivateText(from: panelDraft, to: snapshot) else {
+            status.text = "Champ incomplet · utilise Essai privé"
+            return false
+        }
+        return true
     }
 }
 
@@ -1665,14 +1702,26 @@ private final class PasteTarget: UIView {
         // Render only in the unattached unit-test controller, with fictional content.
         func prepareGallery(_ screen: String) {
             precondition(!attached && view.window == nil)
-            if screen == "context" {
+            if ["context", "import", "relations", "intentions"].contains(screen) {
                 details = ReviewContext(relationship: .friend, intention: .interestAndReserve)
                 showContext()
+                if screen == "import" {
+                    details.situation = "Message reçu · Pour vendredi ?"
+                    contextPanel?.resetConfirmation()
+                    updateContextLabel()
+                }
                 return
             }
-            if screen == "card" {
+            if ["card", "unselected", "ambiguous", "undo"].contains(screen) {
                 let draft = "Tu m’en veux ? Promis ?"
-                let original = DraftSnapshot(document: UUID(), selected: draft, before: "", after: "")
+                let original = DraftSnapshot(document: UUID(), selected: screen == "unselected" ? nil : draft,
+                                             before: screen == "unselected" ? draft : "", after: screen == "ambiguous" ? nil : "")
+                if screen == "undo" {
+                    let value = "Tu m’en veux ?"
+                    let echo = DraftSnapshot(document: original.document, selected: nil, before: value, after: "")
+                    showUndo(original, value, echo)
+                    return
+                }
                 let options = ReviewContext(relationship: .friend, intention: .reserve)
                 showCard("")
                 renderReview(NuanceEngine.fallback(draft, details: options), original: original, options: options)

@@ -53,6 +53,14 @@ struct ContextExchange {
         return buffer.consume()
     }
 
+    // Use one representation per excerpt, both for model input and for the card.
+    static func reviewInput(_ choices: ReviewContext) -> (options: ReviewContext, turns: [Turn]) {
+        let turns = confirmedTurns(in: choices.situation)
+        var options = choices
+        if !turns.isEmpty { options.situation = "" }
+        return (options, turns)
+    }
+
     func changingSpeaker(at index: Int) -> String? {
         guard lines.indices.contains(index) else { return nil }
         let next: Speaker? = switch lines[index].speaker {

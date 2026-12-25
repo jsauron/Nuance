@@ -35,6 +35,23 @@ final class ContextExchangeTests: XCTestCase {
         XCTAssertNil(full.editing(nil, text: "Encore"))
     }
 
+    func testActionPriorityAndContextSource() async {
+        var details = ReviewContext(relationship: .friend, intention: .reserve)
+        let neutral = await NuanceEngine.initialReview("Salut !", details: details)
+        XCTAssertTrue(neutral.counsel.hasPrefix("Conserver · "))
+        details.situation = "Moi · Salut !"
+        let input = ContextExchange.reviewInput(details)
+        XCTAssertEqual(input.options.situation, "")
+        XCTAssertEqual(input.options.intention, .reserve)
+        let duplicate = await NuanceEngine.initialReview("Salut !", details: input.options, context: input.turns)
+        XCTAssertTrue(duplicate.counsel.hasPrefix("Attendre · "))
+        XCTAssertTrue(duplicate.rewrite.isEmpty)
+        details.situation = "Message sans attribution"
+        let note = ContextExchange.reviewInput(details)
+        XCTAssertEqual(note.options, details)
+        XCTAssertTrue(note.turns.isEmpty)
+    }
+
     #if canImport(UIKit)
         @MainActor
         func testContextVerificationIsBoundToThePreview() throws {

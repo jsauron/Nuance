@@ -7,7 +7,8 @@ import sys
 
 GALLERIES = {
     "HomeGallery": ("home", "amitie", "crush", "guide"),
-    "KeyboardGallery": ("typing", "suggestion", "review", "pause", "card", "context", "compact"),
+    "KeyboardGallery": ("typing", "suggestion", "review", "pause", "card", "context", "compact",
+                        "unselected", "ambiguous", "undo", "import", "relations", "intentions"),
 }
 EXPECTED = {f"NuanceUX-{screen}-{theme}": suite for suite, screens in GALLERIES.items()
             for screen in screens for theme in ("light", "dark")}

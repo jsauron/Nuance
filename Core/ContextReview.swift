@@ -1,6 +1,15 @@
 import Foundation
 
 extension ReviewContext {
+    // The action drives both the card badge and the permission to show a rewrite.
+    private static func combined(_ counsel: String, insight: String) -> String {
+        guard !insight.isEmpty else { return counsel }
+        if ["Conserver · ", "Attendre · ", "Reformuler · "].contains(where: counsel.hasPrefix) {
+            return counsel + " " + insight
+        }
+        return insight + " " + counsel
+    }
+
     private func feelingAdvice(_ advice: Advice) -> Advice {
         let tip: String
         switch intention {
@@ -58,7 +67,7 @@ extension ReviewContext {
         }
         guard !insight.isEmpty || rewrite != advice.rewrite else { return advice }
         return Advice(exposure: advice.exposure, signal: advice.signal,
-                      counsel: [insight, advice.counsel].filter { !$0.isEmpty }.joined(separator: " "),
+                      counsel: Self.combined(advice.counsel, insight: insight),
                       rewrite: rewrite, source: advice.source)
     }
 }
