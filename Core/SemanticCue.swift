@@ -85,13 +85,13 @@ enum ConversationalCue {
             #"je (?:ne )?(?:veux|souhaite|peux) (?:pas|plus)|je refuse|je prefere ne pas|"# +
             #"je (?:choisis|decide) de|j[’ ]?ai (?:choisi|decide) de|j[’ ]?ai envie de te (?:confier|parler|raconter)|je veux me confier|"# +
             #"je (?:ne )?(?:dis|pense|crois) (?:pas|plus) que|"# +
-            #"(?:il|elle|tu) (?:m[’ ]?)?(?:a |as )?(?:dit|ecrit|repond|raconte|pense|croit|explique|pretend)|comme convenu)\b"#)
+            #"(?:il|elle|tu) (?:m[’ ]?|me )?(?:a |as )?(?:dit|ecrit|repond|raconte|pense|croit|explique|pretend|demande si)|comme convenu)\b"#)
 
     // A nearby negation makes a pattern unreliable. It need not prevent the
     // semantic model from considering a different clause in the same draft.
     private static let uncertain = try? NSRegularExpression(pattern:
         #"\b(?:pas(?! (?:si je (?:dois|devrais) te|dormi|que tu (?:croies|penses)|je te bloque)|, je te bloque)|jamais|non|plus (?:de|si|en)|"# +
-            #"si je (?:peux|pourrais)|je (?:doute|me demande)|peut[- ]etre)\b"#)
+            #"si je (?:peux|pourrais)|je (?:doute|me demande)|peut[- ]etre|promis,? je)\b"#)
 
     private static let rules: [Rule] = {
         let worry = #"\b(?:tu m[’ ]?en veux|tu m[’ ]?aimes (?:encore|toujours)|tu tiens (?:encore )?a moi|tu me fais la tete|je te derange|tout va bien entre nous)\b"#
@@ -104,7 +104,7 @@ enum ConversationalCue {
         let near = #"[^.!;\r\n]{0,52}"#
         let link = #"[^.!?;\r\n]{0,16}"#
         return [
-            Rule(.escalation, #"(?:(?:^|[,;.!?]\s*)reponds?[- ]moi\h*!|^si tu (?:ne )?me reponds pas[, ]+je te bloque\b)"#),
+            Rule(.escalation, #"(?:(?:^|[,;.!?]\s*)reponds?[- ]moi\h*!+[!?]*$|^si tu (?:ne )?me reponds pas[, ]+je te bloque\b)"#),
             Rule(.escalation, #"(?:^|[,;.!?]\s*)(?:je vais (?:publier|partager|diffuser|balancer)|je balance) (?:tout|(?:nos|tes|ces|cette) (?:messages|echanges|photos?|captures?)) (?:maintenant )?pour me venger\b"#),
             Rule(.checking, worry + near + insist + "|" + insist + near + worry),
             Rule(.approval, #"\b(?:j[’ ]?ai (?:trop )?peur|je redoute) que tu me (?:juges|trouves (?:ridicule|lourd[e]?|moche|affreu(?:x|se)|insupportable))\b"#),
