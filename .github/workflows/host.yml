@@ -8,6 +8,11 @@ jobs:
   host:
     runs-on: macos-26
     timeout-minutes: 20
+    env:
+      # A reusable workflow inherits its caller's event, including TestFlight dispatches.
+      NATIVE_UX: >-
+        ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'App iOS' &&
+        startsWith(github.workflow_ref, format('{0}/.github/workflows/host.yml@', github.repository)) }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -19,3 +24,19 @@ jobs:
           for test in testHomeExamplesAndGuide testHostApplyAndUndo; do
             grep -E "Test Case .*KeyboardLaunch.*$test.* passed" "$RUNNER_TEMP/host.log"
           done
+      - name: Select fictional screenshots from the two galleries
+        if: env.NATIVE_UX == 'true'
+        run: |
+          set -euo pipefail
+          for suite in HomeGallery KeyboardGallery; do
+            grep -E "Test Case .*$suite.*testScreens.* passed" "$RUNNER_TEMP/host.log"
+          done
+          xcrun xcresulttool export attachments --path Sim.xcresult --output-path "$RUNNER_TEMP/ux-source" >/dev/null
+          python3 Scripts/export-ux.py "$RUNNER_TEMP/ux-source" "$RUNNER_TEMP/native-ux"
+      - uses: actions/upload-artifact@v4
+        if: env.NATIVE_UX == 'true'
+        with:
+          name: native-ux
+          path: ${{ runner.temp }}/native-ux/
+          if-no-files-found: error
+          retention-days: 3

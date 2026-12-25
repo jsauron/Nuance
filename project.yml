@@ -41,6 +41,7 @@ targets:
     sources:
       - path: Keyboard
         excludes: [Info.plist]
+      - path: App/Assets.xcassets/NuanceMark.imageset/Mark.png
       - Core
     info:
       path: Keyboard/Info.plist
@@ -68,6 +69,7 @@ targets:
     sources:
       - path: Keyboard
         excludes: [Info.plist]
+      - path: App/Assets.xcassets/NuanceMark.imageset/Mark.png
       - Core
     info:
       path: Qwerty/Info.plist
@@ -96,8 +98,9 @@ targets:
     sources:
       - Tests
       - Core
-      - Keyboard/GlassKey.swift
-      - Keyboard/KeyboardViewController.swift
+      - path: Keyboard
+        excludes: [Info.plist]
+      - path: App/Assets.xcassets/NuanceMark.imageset/Mark.png
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

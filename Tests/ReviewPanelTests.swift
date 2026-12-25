@@ -1,0 +1,148 @@
+import UIKit
+import XCTest
+
+final class ReviewPanelTests: XCTestCase {
+    private let draft = "Tu m’en veux ? Promis ?"
+    private let first = "M’en veux-tu ?"
+
+    private func sample(_ rewrite: String, counsel: String = "Une seule question suffit. La seconde insiste.",
+                        source: String = "IA locale · Apple") -> Advice {
+        Advice(exposure: "Indéterminée", signal: "Promis ?", counsel: counsel, rewrite: rewrite, source: source)
+    }
+
+    @MainActor
+    private func find(_ name: String, in view: UIView) -> UIView? {
+        if view.accessibilityIdentifier == name { return view }
+        for child in view.subviews {
+            if let match = find(name, in: child) { return match }
+        }
+        return nil
+    }
+
+    @MainActor
+    func testLocalAdviceAndSelectionAreAccessibleWithoutReplacing() throws {
+        let panel = ReviewPanel()
+        let options = ReviewContext(relationship: .friend, intention: .reserve)
+        let local = NuanceEngine.fallback(draft, details: options)
+        let result = panel.display(local, alternative: nil, draft: draft, options: options, passage: "Promis ?")
+        XCTAssertEqual(result, "Tu m’en veux ?")
+        XCTAssertEqual(panel.proposal.accessibilityIdentifier, "NuanceProposal")
+        XCTAssertEqual(panel.proposal.accessibilityLabel, result)
+        XCTAssertFalse(panel.proposal.isHidden)
+        XCTAssertFalse(panel.proposal.isEnabled)
+        let source = try XCTUnwrap(find("NuanceReviewSource", in: panel.scroll) as? UILabel)
+        XCTAssertEqual(source.text, "Règles locales · sans IA")
+        let hint = try XCTUnwrap(find("NuanceSelectionHint", in: panel.scroll) as? UILabel)
+        panel.requireSelection(ambiguous: false)
+        XCTAssertFalse(hint.isHidden)
+        XCTAssertEqual(hint.text, "Sélectionne le passage à remplacer.")
+        XCTAssertFalse(panel.proposal.isEnabled)
+        XCTAssertNil(panel.proposal.accessibilityHint)
+        panel.requireSelection(ambiguous: true)
+        XCTAssertEqual(hint.text, "Sélectionne un extrait plus court puis touche Nuance.")
+        XCTAssertFalse(panel.proposal.isEnabled)
+        panel.enableReplacement()
+        XCTAssertTrue(hint.isHidden)
+        XCTAssertTrue(panel.proposal.isEnabled)
+        XCTAssertEqual(panel.proposal.accessibilityHint, "Remplacer la sélection par cette phrase")
+    }
+
+    @MainActor
+    func testNoActionForPunctuationOrAnExplicitKeepDecision() throws {
+        let panel = ReviewPanel()
+        for advice in [sample("tu m’en veux ? promis !"), sample(first, counsel: "Conserver · Garde tes mots.")] {
+            let result = panel.display(advice, alternative: NuanceEngine.fallback(draft),
+                                       draft: draft, options: .init(), passage: nil)
+            XCTAssertTrue(result.isEmpty)
+            XCTAssertTrue(panel.proposal.isHidden)
+            XCTAssertFalse(panel.proposal.isEnabled)
+            XCTAssertFalse(panel.detail.text?.isEmpty ?? true)
+            XCTAssertTrue(try XCTUnwrap(find("NuanceVariant", in: panel.scroll)).isHidden)
+        }
+    }
+
+    @MainActor
+    func testPreviewChecksTheDraftAndNeverAppliesEitherVersion() throws {
+        let panel = ReviewPanel()
+        let local = NuanceEngine.fallback(draft)
+        let result = panel.display(sample(first), alternative: local, draft: draft, options: .init(), passage: nil)
+        XCTAssertEqual(result, first)
+        panel.enableReplacement()
+        let variant = try XCTUnwrap(find("NuanceVariant", in: panel.scroll) as? UIButton)
+        let source = try XCTUnwrap(find("NuanceReviewSource", in: panel.scroll) as? UILabel)
+        XCTAssertFalse(variant.isHidden)
+        var insertions = 0
+        panel.proposal.addAction(UIAction { _ in insertions += 1 }, for: .touchUpInside)
+        panel.onPreview = { _ in false }
+        variant.sendActions(for: .touchUpInside)
+        XCTAssertEqual(panel.proposal.accessibilityLabel, first)
+        XCTAssertEqual(source.text, "IA locale · Apple")
+        var previews = [String]()
+        panel.onPreview = { value in
+            previews.append(value)
+            return true
+        }
+        variant.sendActions(for: .touchUpInside)
+        XCTAssertEqual(panel.proposal.accessibilityLabel, local.rewrite)
+        XCTAssertEqual(source.text, "Conseil IA Apple · Variante locale")
+        variant.sendActions(for: .touchUpInside)
+        XCTAssertEqual(panel.proposal.accessibilityLabel, first)
+        XCTAssertEqual(source.text, "IA locale · Apple")
+        XCTAssertEqual(previews, [local.rewrite, first])
+        XCTAssertEqual(insertions, 0)
+    }
+
+    @MainActor
+    func testConsentDuplicatesAndContextBlockAnAlternative() throws {
+        let panel = ReviewPanel()
+        let local = NuanceEngine.fallback(draft)
+        let cases: [(Advice, ReviewContext)] = [
+            (sample("Je refuse ?", source: local.source), .init()),
+            (sample(first, source: local.source), .init()),
+            (local, .init(intention: .feeling)),
+            (local, .init(situation: "Préparer une sortie."))
+        ]
+        let variant = try XCTUnwrap(find("NuanceVariant", in: panel.scroll) as? UIButton)
+        var previews = 0
+        panel.onPreview = { _ in previews += 1; return true }
+        for (alternative, options) in cases {
+            let result = panel.display(sample(first), alternative: alternative, draft: draft, options: options, passage: nil)
+            XCTAssertEqual(result, first)
+            XCTAssertTrue(variant.isHidden)
+            variant.sendActions(for: .touchUpInside)
+            XCTAssertEqual(panel.proposal.accessibilityLabel, first)
+        }
+        XCTAssertEqual(previews, 0)
+    }
+
+    @MainActor
+    func testExactPassageIsProgressiveAndClearedWithBothVersions() throws {
+        let panel = ReviewPanel()
+        let local = NuanceEngine.fallback(draft)
+        let note = ReviewContext(situation: "Préparer une sortie.")
+        _ = panel.display(local, alternative: nil, draft: draft, options: note, passage: nil)
+        XCTAssertTrue(panel.detail.text?.contains("Contexte libre non interprété.") == true)
+        _ = panel.display(sample(first), alternative: local, draft: draft, options: .init(), passage: "Promis ?")
+        panel.enableReplacement()
+        let more = try XCTUnwrap(find("NuanceExplanation", in: panel.scroll) as? UILabel)
+        let why = try XCTUnwrap(find("NuanceWhy", in: panel.scroll) as? UIButton)
+        let variant = try XCTUnwrap(find("NuanceVariant", in: panel.scroll) as? UIButton)
+        XCTAssertEqual(panel.detail.text, "Une seule question suffit.")
+        XCTAssertTrue(more.isHidden)
+        why.sendActions(for: .touchUpInside)
+        XCTAssertFalse(more.isHidden)
+        XCTAssertEqual(more.text, "« Promis ? »\nLa seconde insiste.")
+        panel.clear()
+        XCTAssertTrue(more.isHidden)
+        XCTAssertTrue(more.text?.isEmpty ?? true)
+        XCTAssertTrue(panel.detail.text?.isEmpty ?? true)
+        XCTAssertTrue(panel.proposal.isHidden)
+        XCTAssertFalse(panel.proposal.isEnabled)
+        XCTAssertTrue(panel.proposal.accessibilityLabel?.isEmpty ?? true)
+        XCTAssertNil(panel.proposal.accessibilityHint)
+        panel.onPreview = { _ in XCTFail("Aucune variante après fermeture"); return false }
+        variant.sendActions(for: .touchUpInside)
+        why.sendActions(for: .touchUpInside)
+        XCTAssertTrue(more.isHidden)
+    }
+}
