@@ -1,5 +1,50 @@
 import XCTest
 
+@MainActor
+private func closeKeyboardSettings(_ settings: XCUIApplication) {
+    // End the Settings automation session before testing the two cold launches.
+    settings.terminate()
+    XCTAssertEqual(settings.state, .notRunning)
+    print("KEYBOARD_SETTINGS_CLOSED")
+}
+
+private var uptimeMS: Int { Int(ProcessInfo.processInfo.systemUptime * 1000) }
+
+@MainActor
+private func requestLayout(_ option: XCUIElement, layout: String, attempt: Int) {
+    let began = uptimeMS
+    print("SWITCH_TAP", layout, attempt, began)
+    option.tap()
+    print("LAYOUT_REQUESTED", layout, attempt, "tap_ms", uptimeMS - began)
+}
+
+@MainActor
+private func waitForLayout(_ layout: String, attempt: Int, ready: () -> Bool) {
+    let start = ProcessInfo.processInfo.systemUptime
+    let deadline = start + 25
+    while !ready() && ProcessInfo.processInfo.systemUptime < deadline {
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
+    }
+    let elapsed = ProcessInfo.processInfo.systemUptime - start
+    print("LAYOUT_WAIT_MS", layout, attempt, Int(elapsed * 1000))
+}
+
+@MainActor
+private func verifyModelStatus(in app: XCUIApplication) {
+    let identifier = "NuanceModelStatus"
+    XCTAssertTrue(app.staticTexts[identifier].firstMatch.waitForExistence(timeout: 8))
+    let terminal = NSPredicate(
+        format: "identifier == %@ AND label BEGINSWITH %@ AND NOT (label CONTAINS %@)",
+        identifier, "IA Apple · ", "Test dans le clavier")
+    let result = app.staticTexts.matching(terminal).firstMatch
+    XCTAssertTrue(result.waitForExistence(timeout: 32))
+    let label = result.label
+    XCTAssertTrue(label.hasPrefix("IA Apple · "))
+    XCTAssertFalse(label.contains("Test dans le clavier"))
+    XCTAssertFalse(label.dropFirst("IA Apple · ".count).isEmpty)
+    print("MODEL_PROBE_SIM", label)
+}
+
 final class KeyboardLaunch: XCTestCase {
     @MainActor
     func testHomeExamplesAndGuide() throws {
@@ -153,6 +198,7 @@ final class KeyboardLaunch: XCTestCase {
         XCTAssertTrue(settings.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Nuance'")).firstMatch.waitForExistence(timeout: 4))
         print("UI_STATE", settings.debugDescription.split(separator: "\n").filter { $0.contains("Nuance") })
         app.terminate()
+        closeKeyboardSettings(settings)
         app.launch()
         let trial = app.buttons["Essayer Nuance"]
         XCTAssertTrue(trial.waitForExistence(timeout: 5))
@@ -212,8 +258,7 @@ final class KeyboardLaunch: XCTestCase {
                         let option = app.descendants(matching: .any).matching(NSPredicate(format:
                             "label CONTAINS[c] 'Nuance' AND label CONTAINS[c] %@", layout)).firstMatch
                         if option.waitForExistence(timeout: 5), option.isHittable {
-                            option.tap()
-                            print("LAYOUT_REQUESTED", layout, attempt)
+                            requestLayout(option, layout: layout, attempt: attempt)
                         } else if !ready() && !selected() {
                             // A cold simulator can finish the press after the menu closes.
                             // Retry only after confirming a different active keyboard.
@@ -224,10 +269,7 @@ final class KeyboardLaunch: XCTestCase {
                         }
                     }
                 }
-                let deadline = ProcessInfo.processInfo.systemUptime + 25
-                while !ready() && ProcessInfo.processInfo.systemUptime < deadline {
-                    RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
-                }
+                waitForLayout(layout, attempt: attempt, ready: ready)
             }
             guard ready() else {
                 print("LAYOUT_STATE", layout, "globe", globe.exists, "systemKeys", app.keyboards.firstMatch.exists,
@@ -241,7 +283,7 @@ final class KeyboardLaunch: XCTestCase {
                 }
                 return
             }
-            print("LAYOUT_READY", layout)
+            print("LAYOUT_READY", layout, uptimeMS)
         }
         func verifyText(_ expected: String) {
             let inserted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value ==[c] %@", expected), object: editor)
@@ -251,12 +293,14 @@ final class KeyboardLaunch: XCTestCase {
         select("QWERTY")
         letter("q").tap()
         verifyText("q")
+        print("SWITCH_CONFIRMED QWERTY", uptimeMS)
         app.buttons["Effacer"].firstMatch.tap()
         verifyText("")
         select("AZERTY")
         let first = letter("a")
         first.tap()
         verifyText("a")
+        print("SWITCH_CONFIRMED AZERTY", uptimeMS)
         // A third-party keyboard exposes its controls without an XCUI keyboard container.
         let baseline = review.frame.minY
         let visibleArea = CGRect(x: app.frame.minX, y: baseline, width: app.frame.width, height: app.frame.maxY - baseline)
@@ -278,11 +322,7 @@ final class KeyboardLaunch: XCTestCase {
         let diagnostic = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Tester l’IA du clavier'")).firstMatch
         XCTAssertTrue(diagnostic.waitForExistence(timeout: 6))
         diagnostic.tap()
-        let state = app.staticTexts["NuanceModelStatus"].firstMatch
-        XCTAssertTrue(state.waitForExistence(timeout: 8))
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH 'IA Apple · ' AND NOT (label CONTAINS 'Test dans le clavier')"), object: state)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 32), .completed)
-        print("MODEL_PROBE_SIM", state.label)
+        verifyModelStatus(in: app)
         XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
         let back = app.buttons["Retour au clavier"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 5))

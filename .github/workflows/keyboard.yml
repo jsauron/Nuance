@@ -19,12 +19,15 @@ jobs:
       - name: Enable and type on a clean iPhone simulator
         run: |
           set -euo pipefail
-          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS-26" in k for d in v if d["name"].startswith("iPhone")))')
-          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-          xcrun simctl bootstatus "$device" -b
-          xcodebuild test -scheme KeyboardSimulator -project Nuance.xcodeproj -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO -resultBundlePath Sim.xcresult \
-            -only-testing:NuanceUITests/KeyboardLaunch/testEnableAndTypeOnFreshSimulator \
-            NUANCE_EPHEMERAL_SIM=1 | tee "$RUNNER_TEMP/keyboard.log"
+          echo "SIM_MACHINE $(uname -m) $(sysctl -n hw.memsize)"
+          # Compare runner paging to cold-start events without inspecting processes.
+          while true; do
+            vm_stat | awk '/^Swapins:/ {i=$2} /^Swapouts:/ {print "SIM_PAGING", i+0, $2+0}'
+            sleep 15
+          done &
+          sampler=$!
+          trap 'kill "$sampler" 2>/dev/null || true' EXIT
+          bash Scripts/simulator.sh keyboard
           grep -E 'Test Case .*KeyboardLaunch.*testEnableAndTypeOnFreshSimulator.* passed' "$RUNNER_TEMP/keyboard.log"
       - name: Record keyboard recovery
         if: always()
@@ -41,5 +44,21 @@ jobs:
           xcrun xcresulttool get test-results tests --path Sim.xcresult | sed -n "1,160p"
           xcrun xcresulttool get log --path Sim.xcresult --type console | grep -E 'UI_STATE|TRIAL_STATE|Keyboard|Nuance|StaticText|Globe|NextKeyboard' | tail -100 || true
           xcrun simctl io booted screenshot "$RUNNER_TEMP/last.png" || true
-          xcrun simctl spawn booted log show --last 5m --style compact --predicate 'process == "NuanceKeyboard" OR process == "NuanceQwerty" OR (eventMessage CONTAINS "fr.jeannesauron.nuance.keyboard" AND messageType == error)' | tail -25
+          # Include first activation, even when the rest of the scenario lasts several minutes.
+          xcrun simctl spawn booted log show --last 22m --style compact --predicate \
+            '(process == "NuanceKeyboard" OR process == "NuanceQwerty") AND (subsystem == "nuance.simulator" OR category == "ViewServices" OR category == "ViewServiceSessionActivityTracking" OR category == "lifecycle" OR messageType == error)' |
+            awk '/NuanceKeyboard\[|NuanceQwerty\[/ {
+              layout = /NuanceQwerty\[/ ? "QWERTY" : "AZERTY"
+              if ($(NF-2) == "NUANCE_STAGE" && $(NF-1) ~ /^(load|grid|appear|document|active|leaving|closed)$/ && $NF ~ /^[0-9]+$/) {
+                print "SIM_STAGE", layout, $(NF-1), $NF
+                next
+              }
+              if (/Prepare for disconnection/) event = "disconnect"
+              else if (/Adding session/) event = "attach"
+              else if (/Removing session/) event = "detach"
+              else if (/Removed sole personality/) event = "stop"
+              else if (/ Error | E /) event = "error"
+              else next
+              print "SIM_SERVICE", $2, layout, event
+            }'
           find ~/Library/Logs/DiagnosticReports \( -name 'NuanceKeyboard*.ips' -o -name 'NuanceQwerty*.ips' \) -exec head -c 2500 {} \;

@@ -1,4 +1,20 @@
 import UIKit
+#if targetEnvironment(simulator) && NUANCE_SWITCH_TRACE
+    import os
+#endif
+
+// Closed vocabulary. Only the disposable keyboard test emits these events.
+enum KeyboardStage: String {
+    case load, grid, appear, document, active, leaving, closed
+
+    func mark() {
+        #if targetEnvironment(simulator) && NUANCE_SWITCH_TRACE
+            let ticks = Int(ProcessInfo.processInfo.systemUptime * 1000)
+            let logger = Logger(subsystem: "nuance.simulator", category: "KeyboardStartup")
+            logger.notice("NUANCE_STAGE \(self.rawValue, privacy: .public) \(ticks, privacy: .public)")
+        #endif
+    }
+}
 
 final class GlassKey: UIButton {
     static let accentText = UIColor { traits in
@@ -26,28 +42,21 @@ final class GlassKey: UIButton {
     }
     private var paintedBounds = CGRect.null
     private let face = CAGradientLayer()
-    private let rim = CAGradientLayer()
-    private let outline = CAShapeLayer()
+    private let rim: CAGradientLayer?
+    var hasRim: Bool { rim != nil }
     private var accented: Bool { style == .primary || style == .enter }
     private var indicator = ReadingCue.neutral
     private var flagged: Bool { indicator != .neutral }
 
     init(_ title: String, style: Style, symbol: String? = nil) {
         self.style = style
+        rim = style == .letter ? nil : Self.makeRim()
         super.init(frame: .zero)
         let pill = style == .pill || style == .primary
-        let light = UIColor.white
         face.locations = [0, 0.12, 0.43, 0.65, 0.91, 1]
         face.cornerCurve = .continuous
         layer.insertSublayer(face, at: 0)
-        rim.colors = [0.9, 0.18, 0.04, 0.44].map { light.withAlphaComponent($0).cgColor }
-        rim.locations = [0, 0.25, 0.68, 1]
-        outline.fillColor = nil
-        outline.strokeColor = light.cgColor
-        outline.lineWidth = 1
-        rim.mask = outline
-        // Avoid compositing a masked gradient for every printable key.
-        if style != .letter { layer.addSublayer(rim) }
+        if let rim { layer.addSublayer(rim) }
         layer.shadowColor = (accented ? UIColor(red: 0, green: 0.52, blue: 1, alpha: 1) : UIColor.black).cgColor
         layer.shadowOffset = CGSize(width: 0, height: 2)
         layer.shadowRadius = accented ? 4 : 2
@@ -71,15 +80,29 @@ final class GlassKey: UIButton {
         setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         setContentCompressionResistancePriority(.defaultLow, for: .vertical)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshPalette),
-            name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+                                               name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         refreshTitleFont()
         refreshPalette()
-        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (key: GlassKey, _: UITraitCollection) in
-            key.refreshTitleFont()
+        if pill {
+            registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (key: GlassKey, _: UITraitCollection) in
+                key.refreshTitleFont()
+            }
         }
         registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) { (key: GlassKey, _: UITraitCollection) in
             key.refreshPalette()
         }
+    }
+
+    private static func makeRim() -> CAGradientLayer {
+        let rim = CAGradientLayer()
+        rim.colors = [0.9, 0.18, 0.04, 0.44].map { UIColor.white.withAlphaComponent($0).cgColor }
+        rim.locations = [0, 0.25, 0.68, 1]
+        let outline = CAShapeLayer()
+        outline.fillColor = nil
+        outline.strokeColor = UIColor.white.cgColor
+        outline.lineWidth = 1
+        rim.mask = outline
+        return rim
     }
 
     @objc private func refreshPalette() {
@@ -133,9 +156,11 @@ final class GlassKey: UIButton {
         CATransaction.setDisableActions(true)
         face.frame = bounds
         face.cornerRadius = radius
-        rim.frame = bounds
-        outline.frame = bounds
-        outline.path = UIBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerRadius: max(0, radius - 0.5)).cgPath
+        if let rim, let outline = rim.mask as? CAShapeLayer {
+            rim.frame = bounds
+            outline.frame = bounds
+            outline.path = UIBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerRadius: max(0, radius - 0.5)).cgPath
+        }
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
         CATransaction.commit()
     }
@@ -174,11 +199,50 @@ final class GlassKey: UIButton {
 }
 
 extension ReadingCue {
+    var ink: UIColor {
+        switch self {
+        case .neutral: return .secondaryLabel
+        case .reserve, .shorten, .clarify: return UIColor { $0.userInterfaceStyle == .dark
+                ? UIColor(red: 1, green: 0.75, blue: 0.48, alpha: 1)
+                : UIColor(red: 0.53, green: 0.19, blue: 0, alpha: 1) }
+        case .pause: return UIColor { $0.userInterfaceStyle == .dark
+                ? UIColor(red: 1, green: 0.63, blue: 0.61, alpha: 1)
+                : UIColor(red: 0.68, green: 0.04, blue: 0.08, alpha: 1) }
+        }
+    }
+
     var bannerTitle: String {
         switch self {
         case .neutral: return "Nuance"
         case .reserve, .shorten, .clarify: return "À relire"
         case .pause: return "Pause"
         }
+    }
+}
+
+// Keep the visual spacing, but split the gaps between neighbouring keys.
+final class KeyGrid: UIStackView {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        guard arrangedSubviews.count == 4, !isHidden, isUserInteractionEnabled,
+              alpha > 0.01, bounds.contains(point),
+              hit == nil || hit === self || hit is UIStackView else { return hit }
+        var closest: GlassKey?
+        var distance = CGFloat.infinity
+        for case let row as UIStackView in arrangedSubviews where !row.isHidden {
+            let local = row.convert(point, from: self)
+            for case let key as GlassKey in row.arrangedSubviews where !key.isHidden && key.isEnabled {
+                let frame = key.frame
+                let dx = max(0, frame.minX - local.x, local.x - frame.maxX)
+                let dy = max(0, frame.minY - local.y, local.y - frame.maxY)
+                let squared = dx * dx + dy * dy
+                if squared < distance {
+                    closest = key
+                    distance = squared
+                }
+            }
+        }
+        guard let closest, closest.acceptsTypingGap else { return hit }
+        return closest
     }
 }

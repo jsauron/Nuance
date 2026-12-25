@@ -1,6 +1,30 @@
 import XCTest
 import UIKit
 
+final class GlassKeyStartupTests: XCTestCase {
+    @MainActor
+    func testOnlyNonLetterKeysBuildAMaskedRim() throws {
+        for style in [GlassKey.Style.letter, .utility, .pill, .primary, .enter] {
+            let key = GlassKey("A", style: style)
+            XCTAssertEqual(key.hasRim, style != .letter)
+            for width in [CGFloat(28), 44] {
+                key.frame = CGRect(x: 0, y: 0, width: width, height: 40)
+                key.setNeedsLayout()
+                key.layoutIfNeeded()
+                let gradients = try XCTUnwrap(key.layer.sublayers).compactMap { $0 as? CAGradientLayer }
+                XCTAssertEqual(gradients.count, style == .letter ? 1 : 2)
+                XCTAssertEqual(gradients.first?.frame, key.bounds)
+                XCTAssertNotNil(key.layer.shadowPath)
+                if style != .letter {
+                    let mask = try XCTUnwrap(gradients.last?.mask as? CAShapeLayer)
+                    XCTAssertEqual(mask.frame, key.bounds)
+                    XCTAssertNotNil(mask.path)
+                }
+            }
+        }
+    }
+}
+
 final class KeyboardStartupTests: XCTestCase {
     @MainActor
     func testCuesAndCompletionsKeepGridStableAtLargeTextSizes() throws {
@@ -222,6 +246,44 @@ final class KeyboardStartupTests: XCTestCase {
                           ink.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))
     }
 
+}
+
+extension KeyboardStartupTests {
+    @MainActor
+    func testIdleLetterGridSurvivesSwitchWithoutKeepingShiftOrNumbers() throws {
+        let controller = KeyboardViewController()
+        controller.loadViewIfNeeded()
+        func key(_ label: String) throws -> GlassKey {
+            func find(_ view: UIView) -> GlassKey? {
+                if let key = view as? GlassKey, key.accessibilityLabel == label { return key }
+                for child in view.subviews {
+                    if let result = find(child) { return result }
+                }
+                return nil
+            }
+            return try XCTUnwrap(find(controller.view))
+        }
+        let first = try key("a")
+        try key("Majuscule").sendActions(for: .touchUpInside)
+        XCTAssertEqual(first.title(for: .normal), "A")
+        // Changing the host document can reset typing without a disappearance.
+        controller.stopTypingEffects()
+        XCTAssertEqual(first.title(for: .normal), "a")
+        XCTAssertEqual(first.accessibilityLabel, "a")
+        try key("Majuscule").sendActions(for: .touchUpInside)
+        XCTAssertEqual(first.title(for: .normal), "A")
+        controller.viewWillDisappear(false)
+        controller.viewWillAppear(false)
+        XCTAssertTrue(try key("a") === first)
+        XCTAssertEqual(first.title(for: .normal), "a")
+        try key("123").sendActions(for: .touchUpInside)
+        let digit = try key("1")
+        controller.viewWillDisappear(false)
+        XCTAssertFalse(digit.isDescendant(of: controller.view))
+        controller.viewWillAppear(false)
+        XCTAssertEqual(try key("a").title(for: .normal), "a")
+    }
+
     @MainActor
     func testContextCannotCollapseKeyboard() throws {
         let controller = KeyboardViewController()
@@ -234,6 +296,9 @@ final class KeyboardStartupTests: XCTestCase {
             }
             return nil
         }
+        XCTAssertNil(find("NuanceReviewPanel", in: view))
+        XCTAssertNil(find("NuanceProposal", in: view))
+        var firstPanel: UIView?
         for size in [CGSize(width: 393, height: 260), CGSize(width: 440, height: 302), CGSize(width: 844, height: 180)] {
             view.frame = CGRect(origin: .zero, size: size)
             view.layoutIfNeeded()
@@ -243,6 +308,8 @@ final class KeyboardStartupTests: XCTestCase {
             open.sendActions(for: .touchUpInside)
             view.layoutIfNeeded()
             let panel = try XCTUnwrap(find("NuanceReviewPanel", in: view))
+            if let firstPanel { XCTAssertTrue(firstPanel === panel) }
+            firstPanel = panel
             XCTAssertNotNil(find("Annuler", in: panel))
             XCTAssertNotNil(find("Coller une capture", in: panel))
             XCTAssertNotNil(find("Coller le texte", in: panel))

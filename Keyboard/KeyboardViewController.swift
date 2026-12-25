@@ -13,6 +13,7 @@ final class KeyboardViewController: UIInputViewController {
                              before: proxy.documentContextBeforeInput, after: proxy.documentContextAfterInput)
     }
     private var rewrite = ""
+    private var showingProbe = false
     private var reviewStart: TimeInterval?
     private var insertionCheck: Task<Void, Never>?
     private var shifted = false
@@ -34,12 +35,12 @@ final class KeyboardViewController: UIInputViewController {
     private var modelDeadline: Task<Void, Never>?
     private var cueTask: Task<Void, Never>?
     private let status = StatusLabel()
-    private let detail = UILabel()
-    private let proposal = UIButton(type: .custom)
-    private let phrase = UILabel()
-    private let insertIcon = UIImageView(image: UIImage(systemName: "arrow.up.left.circle.fill"))
-    private let selectionHint = UILabel()
-    private let scroll = UIScrollView()
+    private lazy var detail = UILabel()
+    private lazy var proposal = UIButton(type: .custom)
+    private lazy var phrase = UILabel()
+    private lazy var insertIcon = UIImageView(image: UIImage(systemName: "arrow.up.left.circle.fill"))
+    private lazy var selectionHint = UILabel()
+    private lazy var scroll = UIScrollView()
     private let surface = CAGradientLayer()
     private let header = UIStackView()
     private lazy var headerHeight = header.heightAnchor.constraint(equalToConstant: 56)
@@ -48,11 +49,12 @@ final class KeyboardViewController: UIInputViewController {
     private weak var switchKey: GlassKey?
     private var switchWidth: NSLayoutConstraint?
     private var symbolPage = 0
-    private let panel = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
+    private lazy var panel = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
     private lazy var review = button("Nuance", .primary) { [weak self] in self?.analyze() }
     private lazy var apply = button("Copier sur cet iPhone", .primary) { [weak self] in self?.copyProposal() }
 
     override func viewDidLoad() {
+        KeyboardStage.load.mark()
         super.viewDidLoad()
         view.backgroundColor = .clear
         surface.locations = [0, 0.2, 0.58, 1]
@@ -124,77 +126,10 @@ final class KeyboardViewController: UIInputViewController {
         statusHeight.priority = .init(999)
         statusHeight.isActive = true
         status.isHidden = true
-        panel.clipsToBounds = true
-        panel.layer.cornerRadius = 18
-        panel.layer.cornerCurve = .continuous
-        panel.layer.borderWidth = 1
-
-        panel.contentView.addSubview(scroll)
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        scroll.indicatorStyle = .default
-        NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: panel.contentView.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: panel.contentView.bottomAnchor),
-            scroll.leadingAnchor.constraint(equalTo: panel.contentView.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: panel.contentView.trailingAnchor)
-        ])
-        let applyHeight = apply.heightAnchor.constraint(equalToConstant: 44)
-        applyHeight.priority = UILayoutPriority(999)
-        applyHeight.isActive = true
-        detail.numberOfLines = 0; detail.font = .preferredFont(forTextStyle: .footnote)
-        detail.adjustsFontForContentSizeCategory = true
-        selectionHint.adjustsFontForContentSizeCategory = true
-        proposal.accessibilityIdentifier = "NuanceProposal"
-        proposal.isHidden = true
-        proposal.backgroundColor = GlassKey.accentText.withAlphaComponent(0.11)
-        proposal.layer.cornerRadius = 14
-        proposal.addAction(UIAction { [weak self] _ in self?.applyRewrite() }, for: .touchUpInside)
-        phrase.font = .preferredFont(forTextStyle: .headline)
-        phrase.adjustsFontForContentSizeCategory = true
-        phrase.numberOfLines = 0
-        phrase.isAccessibilityElement = false
-        insertIcon.tintColor = GlassKey.accentText
-        insertIcon.contentMode = .scaleAspectFit
-        let content = UIStackView(arrangedSubviews: [phrase, insertIcon])
-        content.spacing = 10
-        content.isUserInteractionEnabled = false
-        content.translatesAutoresizingMaskIntoConstraints = false
-        proposal.addSubview(content)
-        selectionHint.font = .preferredFont(forTextStyle: .footnote)
-        selectionHint.textColor = GlassKey.accentText
-        selectionHint.numberOfLines = 0
-        selectionHint.isHidden = true
-        let card = UIStackView(arrangedSubviews: [proposal, selectionHint, detail])
-        card.axis = .vertical
-        card.spacing = 8
-        card.translatesAutoresizingMaskIntoConstraints = false
-        scroll.addSubview(card)
-        let minimumTap = proposal.heightAnchor.constraint(greaterThanOrEqualToConstant: 48)
-        minimumTap.priority = .defaultHigh
-        let bottom = content.bottomAnchor.constraint(equalTo: proposal.bottomAnchor, constant: -12)
-        bottom.priority = .init(999)
-        NSLayoutConstraint.activate([
-            minimumTap, bottom,
-            content.topAnchor.constraint(equalTo: proposal.topAnchor, constant: 12),
-            content.leadingAnchor.constraint(equalTo: proposal.leadingAnchor, constant: 12),
-            content.trailingAnchor.constraint(equalTo: proposal.trailingAnchor, constant: -12),
-            insertIcon.widthAnchor.constraint(equalToConstant: 24),
-            card.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 10),
-            card.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -10),
-            card.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 10),
-            card.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -10),
-            card.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -20)
-        ])
         // The grid always sizes the keyboard. A scroll view has no intrinsic height
         // and cannot replace the grid as the sizing view in self-sizing hosts.
         let body = UIView()
         root.addArrangedSubview(body)
-        reading.axis = .vertical
-        reading.spacing = 4
-        reading.addArrangedSubview(panel)
-        reading.addArrangedSubview(apply)
-        panel.accessibilityIdentifier = "NuanceReviewPanel"
-        detail.accessibilityIdentifier = "NuanceReviewText"
         keys.accessibilityIdentifier = "NuanceKeyGrid"
         for child in [keys as UIView, reading as UIView] {
             body.addSubview(child)
@@ -211,22 +146,24 @@ final class KeyboardViewController: UIInputViewController {
         minimum.isActive = true
         keys.axis = .vertical; keys.spacing = 6; keys.distribution = .fillEqually
         reading.isHidden = true
-        apply.isHidden = true
         buildKeys()
+        KeyboardStage.grid.mark()
     }
 
     @objc private func refreshPalette() {
         let dark = traitCollection.userInterfaceStyle == .dark
         let solid = UIAccessibility.isReduceTransparencyEnabled || traitCollection.accessibilityContrast == .high
         let values: [CGFloat] = dark ? [0.18, 0.12, 0.10, 0.08] : [0.93, 0.89, 0.86, 0.83]
-        panel.contentView.backgroundColor = solid ? .secondarySystemBackground : .clear
         status.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
             for: .systemFont(ofSize: 13, weight: .medium), maximumPointSize: 17, compatibleWith: traitCollection)
         view.setNeedsLayout()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         surface.colors = values.map { UIColor(red: $0, green: $0 + 0.025, blue: $0 + 0.065, alpha: solid ? 1 : 0.96).cgColor }
-        panel.layer.borderColor = UIColor(white: dark ? 1 : 0, alpha: dark ? 0.23 : 0.12).cgColor
+        if !reading.arrangedSubviews.isEmpty {
+            panel.contentView.backgroundColor = solid ? .secondarySystemBackground : .clear
+            panel.layer.borderColor = UIColor(white: dark ? 1 : 0, alpha: dark ? 0.23 : 0.12).cgColor
+        }
         CATransaction.commit()
     }
 
@@ -285,14 +222,17 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     override func viewDidAppear(_ animated: Bool) {
+        KeyboardStage.appear.mark()
         super.viewDidAppear(animated)
         showLetterPreview = !UserDefaults.standard.bool(forKey: "hideLetters")
         attached = true
         view.setNeedsLayout()
         if keys.arrangedSubviews.isEmpty { buildKeys() }
         checkDocument()
+        KeyboardStage.document.mark()
         automaticShift()
         refreshCue()
+        KeyboardStage.active.mark()
     }
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
@@ -302,14 +242,19 @@ final class KeyboardViewController: UIInputViewController {
         super.selectionDidChange(textInput)
         fieldChanged()
     }
+    private func handlesHostNotification() -> Bool {
+        checkDocument()
+        // The synthetic probe has no draft. Only a change of document
+        // invalidates it here. Closing it explicitly always cancels the work.
+        if showingProbe { return true }
+        // Keep the pending verification alive for echoes of our own insertion.
+        return insertionCheck != nil && reading.isHidden
+    }
     private func fieldChanged(ownEdit: Bool = false) {
         guard attached, isViewLoaded else { return }
         if editingContext { cancelPrivateEdit(); return }
         if inserting { return }
-        if !ownEdit { checkDocument() }
-        // The text proxy also notifies us about our own insertion, sometimes
-        // after insertText returns. Leave the verification alive for this event.
-        if !ownEdit, insertionCheck != nil, reading.isHidden { return }
+        if !ownEdit && handlesHostNotification() { return }
         if !reading.isHidden, let original = reviewSnapshot {
             let current = snapshot
             if original == current {
@@ -366,23 +311,26 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
     override func viewWillDisappear(_ animated: Bool) {
+        KeyboardStage.leaving.mark()
         attached = false
+        let discardGrid = numeric || editingContext || pendingKey != nil || activeHold != nil || repeatTask?.isCancelled == false
         stopTypingEffects()
         numeric = false
         symbolPage = 0
-        keys.arrangedSubviews.forEach { $0.removeFromSuperview() }
         resetGesture()
+        if discardGrid { keys.arrangedSubviews.forEach { $0.removeFromSuperview() } }
         super.viewWillDisappear(animated)
-        invalidate(); clearContext(); documentID = nil; detail.text = nil
+        invalidate(); clearContext(); documentID = nil
         importing = false
         if isViewLoaded {
             reading.isHidden = true
-            apply.isHidden = true
+            if !reading.arrangedSubviews.isEmpty { apply.isHidden = true; detail.text = nil }
             keys.isHidden = false
             review.markForReview(.neutral)
             review.setTitle("✦  Nuance", for: .normal)
             status.text = nil
         }
+        KeyboardStage.closed.mark()
     }
     private func checkDocument() {
         let current = textDocumentProxy.documentIdentifier
@@ -390,7 +338,7 @@ final class KeyboardViewController: UIInputViewController {
             stopTypingEffects()
             resetGesture()
             clearContext(); invalidate(); documentID = current
-            if isViewLoaded { detail.text = "Nouveau champ : contexte effacé." }
+            if isViewLoaded && !reading.arrangedSubviews.isEmpty { detail.text = "Nouveau champ : contexte effacé." }
         }
     }
     private func invalidate() {
@@ -400,6 +348,7 @@ final class KeyboardViewController: UIInputViewController {
         insertionCheck?.cancel()
         insertionCheck = nil
         reviewStart = nil
+        showingProbe = false
         if resetCard || lastIndicator != .neutral {
             review.markForReview(.neutral)
             review.setTitle("✦  Nuance", for: .normal)
@@ -796,7 +745,7 @@ final class KeyboardViewController: UIInputViewController {
         spaceExpiry?.cancel()
         spaceExpiry = nil
     }
-    private func stopTypingEffects() {
+    func stopTypingEffects() {
         clearSpace()
         repeatTask?.cancel()
         repeatTask = nil
@@ -804,8 +753,10 @@ final class KeyboardViewController: UIInputViewController {
         preview.removeFromSuperview()
         preview.text = nil
         shiftTime = -10
+        let resetCase = shifted || caps
         caps = false
-        shifted = false
+        if resetCase && !numeric { updateShift(false) }
+        else { shifted = false }
     }
     private func automaticShift() {
         guard !numeric, !caps, regularField, !editingContext,
@@ -1058,15 +1009,16 @@ final class KeyboardViewController: UIInputViewController {
     }
     private func showKeys() {
         invalidate()
-        importing = false; clearContext(); detail.text = nil
+        importing = false; clearContext()
         reading.isHidden = true
-        apply.isHidden = true
+        if !reading.arrangedSubviews.isEmpty { apply.isHidden = true; detail.text = nil }
         keys.isHidden = false
         if keys.arrangedSubviews.isEmpty { buildKeys() }
         if attached { automaticShift() }
         refreshCue()
     }
     private func showCard(_ message: String) {
+        mountCardIfNeeded()
         clearSpace()
         repeatTask?.cancel()
         resetGesture()
@@ -1434,6 +1386,7 @@ final class KeyboardViewController: UIInputViewController {
         guard attached, !editingContext else { return }
         invalidate()
         clearContext()
+        showingProbe = true
         showCard("Test en cours avec une question fictive en français. Ton texte reste intact.")
         review.setTitle("Retour au clavier", for: .normal)
         review.accessibilityLabel = "Retour au clavier"
@@ -1442,14 +1395,14 @@ final class KeyboardViewController: UIInputViewController {
         let token = generation
         fallbackTask = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(25)) } catch { return }
-            guard let self, self.generation == token else { return }
+            guard !Task.isCancelled, let self, self.generation == token, self.showingProbe, self.attached else { return }
             self.analysisTask?.cancel()
             self.detail.text = "Aucune réponse en 25 secondes. Les règles locales restent disponibles."
             self.status.text = "IA Apple · Délai dépassé"
         }
         analysisTask = Task { [weak self] in
             let result = await NuanceEngine.probe()
-            guard let self, self.generation == token, self.attached, !Task.isCancelled else { return }
+            guard let self, self.generation == token, self.showingProbe, self.attached, !Task.isCancelled else { return }
             self.fallbackTask?.cancel()
             self.status.text = "IA Apple · " + result
             self.detail.text = result.hasSuffix(" ms")
@@ -1492,8 +1445,8 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private var details = ReviewContext()
-    private let contextScroll = UIScrollView()
-    private let contextList = UIStackView()
+    private lazy var contextScroll = UIScrollView()
+    private lazy var contextList = UIStackView()
     private func clearContext() {
         if editingContext { repeatTask?.cancel(); resetGesture(); status.text = nil }
         resetContextEditor()
@@ -1507,6 +1460,7 @@ final class KeyboardViewController: UIInputViewController {
         contextButton?.accessibilityValue = nil
         details = ReviewContext()
         importing = false
+        guard !reading.arrangedSubviews.isEmpty else { return }
         contextList.arrangedSubviews.forEach { $0.removeFromSuperview() }
         contextScroll.removeFromSuperview()
         scroll.isHidden = false
@@ -1677,52 +1631,95 @@ final class KeyboardViewController: UIInputViewController {
 
 }
 
+private extension KeyboardViewController {
+    // Keep the first grid independent of the review and context controls.
+    func mountCardIfNeeded() {
+        guard reading.arrangedSubviews.isEmpty else { return }
+        reading.axis = .vertical
+        reading.spacing = 4
+        reading.addArrangedSubview(panel)
+        reading.addArrangedSubview(apply)
+        panel.accessibilityIdentifier = "NuanceReviewPanel"
+        detail.accessibilityIdentifier = "NuanceReviewText"
+        panel.clipsToBounds = true
+        panel.layer.cornerRadius = 18
+        panel.layer.cornerCurve = .continuous
+        panel.layer.borderWidth = 1
+
+        panel.contentView.addSubview(scroll)
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.indicatorStyle = .default
+        NSLayoutConstraint.activate([
+            scroll.topAnchor.constraint(equalTo: panel.contentView.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: panel.contentView.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: panel.contentView.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: panel.contentView.trailingAnchor)
+        ])
+        let applyHeight = apply.heightAnchor.constraint(equalToConstant: 44)
+        applyHeight.priority = UILayoutPriority(999)
+        applyHeight.isActive = true
+        configureProposal()
+        apply.isHidden = true
+        refreshPalette()
+    }
+
+    func configureProposal() {
+        detail.numberOfLines = 0; detail.font = .preferredFont(forTextStyle: .footnote)
+        detail.adjustsFontForContentSizeCategory = true
+        selectionHint.adjustsFontForContentSizeCategory = true
+        proposal.accessibilityIdentifier = "NuanceProposal"
+        proposal.isHidden = true
+        proposal.backgroundColor = GlassKey.accentText.withAlphaComponent(0.11)
+        proposal.layer.cornerRadius = 14
+        proposal.addAction(UIAction { [weak self] _ in self?.applyRewrite() }, for: .touchUpInside)
+        phrase.font = .preferredFont(forTextStyle: .headline)
+        phrase.adjustsFontForContentSizeCategory = true
+        phrase.numberOfLines = 0
+        phrase.isAccessibilityElement = false
+        insertIcon.tintColor = GlassKey.accentText
+        insertIcon.contentMode = .scaleAspectFit
+        let content = UIStackView(arrangedSubviews: [phrase, insertIcon])
+        content.spacing = 10
+        content.isUserInteractionEnabled = false
+        content.translatesAutoresizingMaskIntoConstraints = false
+        proposal.addSubview(content)
+        selectionHint.font = .preferredFont(forTextStyle: .footnote)
+        selectionHint.textColor = GlassKey.accentText
+        selectionHint.numberOfLines = 0
+        selectionHint.isHidden = true
+        let card = UIStackView(arrangedSubviews: [proposal, selectionHint, detail])
+        card.axis = .vertical
+        card.spacing = 8
+        card.translatesAutoresizingMaskIntoConstraints = false
+        scroll.addSubview(card)
+        constrainProposal(card: card, content: content)
+    }
+
+    func constrainProposal(card: UIStackView, content: UIStackView) {
+        let minimumTap = proposal.heightAnchor.constraint(greaterThanOrEqualToConstant: 48)
+        minimumTap.priority = .defaultHigh
+        let bottom = content.bottomAnchor.constraint(equalTo: proposal.bottomAnchor, constant: -12)
+        bottom.priority = .init(999)
+        NSLayoutConstraint.activate([
+            minimumTap, bottom,
+            content.topAnchor.constraint(equalTo: proposal.topAnchor, constant: 12),
+            content.leadingAnchor.constraint(equalTo: proposal.leadingAnchor, constant: 12),
+            content.trailingAnchor.constraint(equalTo: proposal.trailingAnchor, constant: -12),
+            insertIcon.widthAnchor.constraint(equalToConstant: 24),
+            card.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 10),
+            card.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -10),
+            card.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 10),
+            card.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -10),
+            card.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -20)
+        ])
+    }
+}
+
 private final class StatusLabel: UILabel {
     override var text: String? {
         didSet {
             let empty = text?.isEmpty ?? true
             if isHidden != empty { isHidden = empty }
-        }
-    }
-}
-
-// Keep the visual spacing, but split the gaps between neighbouring keys.
-private final class KeyGrid: UIStackView {
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        let hit = super.hitTest(point, with: event)
-        guard arrangedSubviews.count == 4, !isHidden, isUserInteractionEnabled,
-              alpha > 0.01, bounds.contains(point),
-              hit == nil || hit === self || hit is UIStackView else { return hit }
-        var closest: GlassKey?
-        var distance = CGFloat.infinity
-        for case let row as UIStackView in arrangedSubviews where !row.isHidden {
-            let local = row.convert(point, from: self)
-            for case let key as GlassKey in row.arrangedSubviews where !key.isHidden && key.isEnabled {
-                let frame = key.frame
-                let dx = max(0, frame.minX - local.x, local.x - frame.maxX)
-                let dy = max(0, frame.minY - local.y, local.y - frame.maxY)
-                let squared = dx * dx + dy * dy
-                if squared < distance {
-                    closest = key
-                    distance = squared
-                }
-            }
-        }
-        guard let closest, closest.acceptsTypingGap else { return hit }
-        return closest
-    }
-}
-
-private extension ReadingCue {
-    var ink: UIColor {
-        switch self {
-        case .neutral: return .secondaryLabel
-        case .reserve, .shorten, .clarify: return UIColor { $0.userInterfaceStyle == .dark
-            ? UIColor(red: 1, green: 0.75, blue: 0.48, alpha: 1)
-            : UIColor(red: 0.53, green: 0.19, blue: 0, alpha: 1) }
-        case .pause: return UIColor { $0.userInterfaceStyle == .dark
-            ? UIColor(red: 1, green: 0.63, blue: 0.61, alpha: 1)
-            : UIColor(red: 0.68, green: 0.04, blue: 0.08, alpha: 1) }
         }
     }
 }
