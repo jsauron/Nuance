@@ -85,6 +85,8 @@ Le premier banc examine X, Z, Y puis les sondes. Les colonnes par ID sont l’at
 
 ## Suite recommandée
 
+Après ces essais, quatre ateliers ont établi un [référentiel produit de 98 cas](../Product/L04c/README.md). Les mesures ci-dessus portent sur les séries X, Z et Y antérieures. Le référentiel est réservé au développement.
+
 Avant d’ajouter un modèle, annoter sur de nouvelles situations **qui parle, quel détail est confié, ce que la personne veut partager maintenant et si la réserve porte sur ce même détail**. Inclure la résolution d’une hésitation, les demandes d’aide, les changements de sujet et les limites maintenues. Faire vérifier un échantillon par des humains. Comparer ensuite un petit classifieur local de relations entre passages aux variantes figées, avec séparation des situations avant paraphrase et mesure des fausses alertes, omissions et abstentions. Écarter toute perte de protection, même avec un meilleur rappel.
 
 Lorsque le texte seul ne permet pas de conclure, laisser la frappe tranquille. Tester séparément en L05 le même brouillon associé à des intentions contraires volontairement confirmées. Ne jamais inventer cette information, relire les conversations ni constituer un profil. Aucun nouvel accès, envoi distant ou changement de la version installée.

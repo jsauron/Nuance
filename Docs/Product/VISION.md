@@ -13,6 +13,7 @@ La réserve s’applique aussi aux émotions positives. Un message joyeux peut d
 | Intimité choisie, y compris enthousiasme, disponibilité, détails privés et pensées | Validé | [Principes](PROTECTION_PRINCIPLES.md) |
 | Réserve prononcée par défaut pour les propositions | Validé | [Niveau 3](RESERVE.md) |
 | Cinq piliers et seize signaux | Familles validées, seuils à évaluer | [Critères](DETECTION_CRITERIA.md) |
+| L04c · Confidence choisie et surexposition émotionnelle | Quatre dimensions validées selon le contexte, évaluation du moteur à poursuivre | [98 cas et 31 principes](L04c/README.md) |
 | Protections et conflits entre signaux | Priorités à tester | [Arbitrages](PROTECTIONS.md) |
 | Coût sur iPhone | Protocole proposé | [Évaluation](../AI/IOS_EVALUATION.md) |
 | C01 à C12, dont cumul des confidences | Décisions produit validées | [Intelligence contextuelle](CONTEXT.md) |
