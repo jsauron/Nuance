@@ -250,6 +250,35 @@ final class KeyboardStartupTests: XCTestCase {
 
 extension KeyboardStartupTests {
     @MainActor
+    func testIdleLetterGridSurvivesSwitchWithoutKeepingShiftOrNumbers() throws {
+        let controller = KeyboardViewController()
+        controller.loadViewIfNeeded()
+        func key(_ label: String) throws -> GlassKey {
+            func find(_ view: UIView) -> GlassKey? {
+                if let key = view as? GlassKey, key.accessibilityLabel == label { return key }
+                for child in view.subviews {
+                    if let result = find(child) { return result }
+                }
+                return nil
+            }
+            return try XCTUnwrap(find(controller.view))
+        }
+        let first = try key("a")
+        try key("Majuscule").sendActions(for: .touchUpInside)
+        XCTAssertEqual(first.title(for: .normal), "A")
+        controller.viewWillDisappear(false)
+        controller.viewWillAppear(false)
+        XCTAssertTrue(try key("a") === first)
+        XCTAssertEqual(first.title(for: .normal), "a")
+        try key("123").sendActions(for: .touchUpInside)
+        let digit = try key("1")
+        controller.viewWillDisappear(false)
+        XCTAssertFalse(digit.isDescendant(of: controller.view))
+        controller.viewWillAppear(false)
+        XCTAssertEqual(try key("a").title(for: .normal), "a")
+    }
+
+    @MainActor
     func testContextCannotCollapseKeyboard() throws {
         let controller = KeyboardViewController()
         controller.loadViewIfNeeded()

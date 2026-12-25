@@ -28,7 +28,7 @@ if [[ "$1" == keyboard ]]; then
     defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 fi
 options=(-scheme KeyboardSimulator -project Nuance.xcodeproj
-    -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO
+    -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO COMPILER_INDEX_STORE_ENABLE=NO
     -derivedDataPath "$RUNNER_TEMP/NuanceDerivedData" NUANCE_EPHEMERAL_SIM=1)
 
 # Compile before boot so the simulator's first start doesn't compete with the compiler.

@@ -248,8 +248,10 @@ final class KeyboardLaunch: XCTestCase {
                         let option = app.descendants(matching: .any).matching(NSPredicate(format:
                             "label CONTAINS[c] 'Nuance' AND label CONTAINS[c] %@", layout)).firstMatch
                         if option.waitForExistence(timeout: 5), option.isHittable {
+                            let began = ProcessInfo.processInfo.systemUptime
                             option.tap()
-                            print("LAYOUT_REQUESTED", layout, attempt)
+                            let milliseconds = Int((ProcessInfo.processInfo.systemUptime - began) * 1000)
+                            print("LAYOUT_REQUESTED", layout, attempt, "tap_ms", milliseconds)
                         } else if !ready() && !selected() {
                             // A cold simulator can finish the press after the menu closes.
                             // Retry only after confirming a different active keyboard.

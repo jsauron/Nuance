@@ -307,11 +307,14 @@ final class KeyboardViewController: UIInputViewController {
     }
     override func viewWillDisappear(_ animated: Bool) {
         attached = false
+        let discardGrid = numeric || editingContext || pendingKey != nil || activeHold != nil || repeatTask?.isCancelled == false
+        let resetCase = shifted || caps
         stopTypingEffects()
         numeric = false
         symbolPage = 0
-        keys.arrangedSubviews.forEach { $0.removeFromSuperview() }
         resetGesture()
+        if discardGrid { keys.arrangedSubviews.forEach { $0.removeFromSuperview() } }
+        else if resetCase { updateShift(false) }
         super.viewWillDisappear(animated)
         invalidate(); clearContext(); documentID = nil
         importing = false
