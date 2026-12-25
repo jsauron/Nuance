@@ -1,6 +1,30 @@
 import XCTest
 import UIKit
 
+final class GlassKeyStartupTests: XCTestCase {
+    @MainActor
+    func testOnlyNonLetterKeysBuildAMaskedRim() throws {
+        for style in [GlassKey.Style.letter, .utility, .pill, .primary, .enter] {
+            let key = GlassKey("A", style: style)
+            XCTAssertEqual(key.hasRim, style != .letter)
+            for width in [CGFloat(28), 44] {
+                key.frame = CGRect(x: 0, y: 0, width: width, height: 40)
+                key.setNeedsLayout()
+                key.layoutIfNeeded()
+                let gradients = try XCTUnwrap(key.layer.sublayers).compactMap { $0 as? CAGradientLayer }
+                XCTAssertEqual(gradients.count, style == .letter ? 1 : 2)
+                XCTAssertEqual(gradients.first?.frame, key.bounds)
+                XCTAssertNotNil(key.layer.shadowPath)
+                if style != .letter {
+                    let mask = try XCTUnwrap(gradients.last?.mask as? CAShapeLayer)
+                    XCTAssertEqual(mask.frame, key.bounds)
+                    XCTAssertNotNil(mask.path)
+                }
+            }
+        }
+    }
+}
+
 final class KeyboardStartupTests: XCTestCase {
     @MainActor
     func testCuesAndCompletionsKeepGridStableAtLargeTextSizes() throws {

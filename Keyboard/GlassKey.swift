@@ -26,28 +26,21 @@ final class GlassKey: UIButton {
     }
     private var paintedBounds = CGRect.null
     private let face = CAGradientLayer()
-    private let rim = CAGradientLayer()
-    private let outline = CAShapeLayer()
+    private let rim: CAGradientLayer?
+    var hasRim: Bool { rim != nil }
     private var accented: Bool { style == .primary || style == .enter }
     private var indicator = ReadingCue.neutral
     private var flagged: Bool { indicator != .neutral }
 
     init(_ title: String, style: Style, symbol: String? = nil) {
         self.style = style
+        rim = style == .letter ? nil : Self.makeRim()
         super.init(frame: .zero)
         let pill = style == .pill || style == .primary
-        let light = UIColor.white
         face.locations = [0, 0.12, 0.43, 0.65, 0.91, 1]
         face.cornerCurve = .continuous
         layer.insertSublayer(face, at: 0)
-        rim.colors = [0.9, 0.18, 0.04, 0.44].map { light.withAlphaComponent($0).cgColor }
-        rim.locations = [0, 0.25, 0.68, 1]
-        outline.fillColor = nil
-        outline.strokeColor = light.cgColor
-        outline.lineWidth = 1
-        rim.mask = outline
-        // Avoid compositing a masked gradient for every printable key.
-        if style != .letter { layer.addSublayer(rim) }
+        if let rim { layer.addSublayer(rim) }
         layer.shadowColor = (accented ? UIColor(red: 0, green: 0.52, blue: 1, alpha: 1) : UIColor.black).cgColor
         layer.shadowOffset = CGSize(width: 0, height: 2)
         layer.shadowRadius = accented ? 4 : 2
@@ -74,12 +67,26 @@ final class GlassKey: UIButton {
             name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         refreshTitleFont()
         refreshPalette()
-        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (key: GlassKey, _: UITraitCollection) in
-            key.refreshTitleFont()
+        if pill {
+            registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (key: GlassKey, _: UITraitCollection) in
+                key.refreshTitleFont()
+            }
         }
         registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) { (key: GlassKey, _: UITraitCollection) in
             key.refreshPalette()
         }
+    }
+
+    private static func makeRim() -> CAGradientLayer {
+        let rim = CAGradientLayer()
+        rim.colors = [0.9, 0.18, 0.04, 0.44].map { UIColor.white.withAlphaComponent($0).cgColor }
+        rim.locations = [0, 0.25, 0.68, 1]
+        let outline = CAShapeLayer()
+        outline.fillColor = nil
+        outline.strokeColor = UIColor.white.cgColor
+        outline.lineWidth = 1
+        rim.mask = outline
+        return rim
     }
 
     @objc private func refreshPalette() {
@@ -133,9 +140,11 @@ final class GlassKey: UIButton {
         CATransaction.setDisableActions(true)
         face.frame = bounds
         face.cornerRadius = radius
-        rim.frame = bounds
-        outline.frame = bounds
-        outline.path = UIBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerRadius: max(0, radius - 0.5)).cgPath
+        if let rim, let outline = rim.mask as? CAShapeLayer {
+            rim.frame = bounds
+            outline.frame = bounds
+            outline.path = UIBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerRadius: max(0, radius - 0.5)).cgPath
+        }
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
         CATransaction.commit()
     }
