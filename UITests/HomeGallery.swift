@@ -31,6 +31,20 @@
                 XCTAssertTrue(app.buttons["Terminé"].waitForExistence(timeout: 5))
                 XCTAssertTrue(app.buttons["Ouvrir les réglages de Nuance"].exists)
                 capture("guide-\(appearance)", in: app)
+                // A launch override masks writes to AppStorage. Capture the second state
+                // without changing the fresh install used by testHomeExamplesAndGuide.
+                app.terminate()
+                app.launchArguments = ["-NuanceAppearance", appearance, "-nuanceGuideCompleted", "YES", "-NuanceHostFixture"]
+                app.launch()
+                let trial = app.buttons["Essayer Nuance"]
+                XCTAssertTrue(trial.waitForExistence(timeout: 5))
+                if !trial.isHittable { app.swipeUp() }
+                trial.tap()
+                let review = app.buttons["Relire"].firstMatch
+                XCTAssertTrue(review.waitForExistence(timeout: 5))
+                review.tap()
+                XCTAssertTrue(app.buttons["NuanceHostProposal"].waitForExistence(timeout: 8))
+                capture("trial-\(appearance)", in: app)
             }
         }
 

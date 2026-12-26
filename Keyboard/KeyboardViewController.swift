@@ -32,6 +32,7 @@ final class KeyboardViewController: UIInputViewController {
     private var undoExpiry: Task<Void, Never>?
     private let keys = KeyGrid()
     private let reading = UIStackView()
+    private lazy var fullCard = reading.topAnchor.constraint(equalTo: root.topAnchor)
     private var reviewSnapshot: DraftSnapshot?
     private var fallbackTask: Task<Void, Never>?
     private var modelDeadline: Task<Void, Never>?
@@ -45,7 +46,7 @@ final class KeyboardViewController: UIInputViewController {
     private var symbolPage = 0
     private lazy var panel = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
     private var review: NuanceButton { strip.review }
-    private lazy var apply = button("Copier sur cet iPhone", .primary) { [weak self] in self?.copyProposal() }
+    private lazy var apply = button("Copier sur cet iPhone", .pill) { [weak self] in self?.copyProposal() }
 
     override func viewDidLoad() {
         KeyboardStage.load.mark()
@@ -79,16 +80,14 @@ final class KeyboardViewController: UIInputViewController {
         let body = UIView()
         root.addArrangedSubview(body)
         keys.accessibilityIdentifier = "NuanceKeyGrid"
-        for child in [keys as UIView, reading as UIView] {
-            body.addSubview(child)
-            child.translatesAutoresizingMaskIntoConstraints = false
-            NSLayoutConstraint.activate([
-                child.topAnchor.constraint(equalTo: body.topAnchor),
-                child.bottomAnchor.constraint(equalTo: body.bottomAnchor),
-                child.leadingAnchor.constraint(equalTo: body.leadingAnchor),
-                child.trailingAnchor.constraint(equalTo: body.trailingAnchor)
-            ])
-        }
+        body.addSubview(keys)
+        keys.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            keys.topAnchor.constraint(equalTo: body.topAnchor),
+            keys.bottomAnchor.constraint(equalTo: body.bottomAnchor),
+            keys.leadingAnchor.constraint(equalTo: body.leadingAnchor),
+            keys.trailingAnchor.constraint(equalTo: body.trailingAnchor)
+        ])
         let minimum = body.heightAnchor.constraint(greaterThanOrEqualToConstant: 144)
         minimum.priority = UILayoutPriority(749)
         minimum.isActive = true
@@ -131,6 +130,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         let area = view.safeAreaLayoutGuide.layoutFrame
+        if showingResult { reviewPanel.fit(height: area.height) }
         let compact = area.height < 215
         let tight = compact || area.width < 360
         let target: CGFloat = compact ? 46 : (area.height < 250 ? 52 : 56)
@@ -139,13 +139,23 @@ final class KeyboardViewController: UIInputViewController {
         if root.spacing != gap { root.spacing = gap }
         let keyGap: CGFloat = compact ? 3 : 7
         if keys.spacing != keyGap { keys.spacing = keyGap }
-        let rowGap: CGFloat = tight ? 3 : 5
+        layoutRows(width: area.width, rowGap: tight ? 3 : 5)
+        if attached, let globe = switchKey {
+            let needed = needsInputModeSwitchKey
+            if globe.isHidden == needed {
+                switchWidth?.isActive = needed
+                globe.isHidden = !needed
+            }
+        }
+    }
+
+    private func layoutRows(width: CGFloat, rowGap: CGFloat) {
         for case let row as UIStackView in keys.arrangedSubviews where row.spacing != rowGap {
             row.spacing = rowGap
         }
         if !numeric, keys.arrangedSubviews.count == 4, alphabet[1].count == 9 {
             let row = keys.arrangedSubviews[1]
-            let inset = (max(0, area.width - 10) + rowGap) / 20
+            let inset = (max(0, width - 10) + rowGap) / 20
             if row.layoutMargins.left != inset { row.layoutMargins = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset) }
         }
         if !numeric, keys.arrangedSubviews.count == 4,
@@ -154,13 +164,6 @@ final class KeyboardViewController: UIInputViewController {
             for key in [third.arrangedSubviews[0], third.arrangedSubviews[third.arrangedSubviews.count - 2]]
                 where third.customSpacing(after: key) != gap {
                 third.setCustomSpacing(gap, after: key)
-            }
-        }
-        if attached, let globe = switchKey {
-            let needed = needsInputModeSwitchKey
-            if globe.isHidden == needed {
-                switchWidth?.isActive = needed
-                globe.isHidden = !needed
             }
         }
     }
@@ -218,19 +221,15 @@ final class KeyboardViewController: UIInputViewController {
         if !ownEdit && handlesHostNotification() { return }
         if !reading.isHidden, let original = reviewSnapshot {
             let current = snapshot
-            if original == current {
-                if !original.hasSelection && showingResult && !rewrite.isEmpty { status.text = "Sélectionne le passage" }
-                return
-            }
+            if original == current { return }
             if showingResult, original.acceptsSelection(current, replacement: rewrite) {
                 selectedSnapshot = current
                 reviewSnapshot = current
                 enableProposal()
-                status.text = "Sélection prête"
                 return
             }
             if showingResult, !rewrite.isEmpty, original.sameVisibleDraft(as: current) {
-                status.text = "Sélectionne tout le passage"
+                reviewPanel.requireSelection(ambiguous: false, partial: current.hasSelection)
                 return
             }
         }
@@ -321,6 +320,8 @@ final class KeyboardViewController: UIInputViewController {
             lastIndicator = .neutral
         }
         if resetCard {
+            fullCard.isActive = false
+            strip.alpha = 1
             status.accessibilityValue = nil
             status.accessibilityIdentifier = "NuanceStatus"
         }
@@ -1081,16 +1082,12 @@ final class KeyboardViewController: UIInputViewController {
     private func renderReview(_ advice: Advice, original: DraftSnapshot, options: ReviewContext,
                               alternative: Advice? = nil) {
         status.text = nil
-        if let duration = reviewWindow?.elapsed {
-            review.accessibilityValue = duration < 1 ? "\(Int(duration * 1000)) ms" : String(format: "%.1f s", duration)
-        }
         showingResult = true
-        review.setTitle("Garder mes mots", for: .normal)
-        review.accessibilityLabel = "Garder mes mots"
-        review.accessibilityHint = "Revenir au clavier sans modifier le message"
+        fullCard.isActive = true
+        strip.alpha = 0
         let passage = Self.passage(advice.signal, in: original.draft)
         rewrite = reviewPanel.display(advice, alternative: alternative, draft: original.draft,
-                                      options: options, passage: passage)
+                                      options: options, passage: passage, elapsed: reviewWindow?.elapsed)
         selectedSnapshot = nil
         guard !rewrite.isEmpty else { return }
         if original.canReplace(original, with: rewrite) {
@@ -1130,6 +1127,7 @@ final class KeyboardViewController: UIInputViewController {
         UIPasteboard.general.setItems([["public.utf8-plain-text": rewrite]],
                                       options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(60)])
         status.text = "Copie locale · colle dans la sélection"
+        reviewPanel.didCopy()
     }
     private func applyRewrite() {
         guard checkLifetime(interaction: true) else { return }
@@ -1523,23 +1521,12 @@ private extension KeyboardViewController {
     // Keep the first grid independent of the review and context controls.
     func mountCardIfNeeded() {
         guard reading.arrangedSubviews.isEmpty else { return }
-        reading.axis = .vertical
-        reading.spacing = 4
+        reviewPanel.mount(reading, in: view, above: keys)
+        reviewPanel.keep.addAction(UIAction { [weak self] _ in self?.returnToTyping() }, for: .touchUpInside)
+        reviewPanel.context.addAction(UIAction { [weak self] _ in self?.showContext() }, for: .touchUpInside)
         reading.addArrangedSubview(panel)
         reading.addArrangedSubview(apply)
-        panel.accessibilityIdentifier = "NuanceReviewPanel"
-        panel.clipsToBounds = true
-        panel.layer.cornerRadius = 20
-        panel.layer.cornerCurve = .continuous
-        panel.layer.borderWidth = 1
-        panel.contentView.addSubview(scroll)
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: panel.contentView.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: panel.contentView.bottomAnchor),
-            scroll.leadingAnchor.constraint(equalTo: panel.contentView.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: panel.contentView.trailingAnchor)
-        ])
+        reviewPanel.embed(in: panel)
         let applyHeight = apply.heightAnchor.constraint(equalToConstant: 44)
         applyHeight.priority = UILayoutPriority(999)
         applyHeight.isActive = true
@@ -1731,8 +1718,10 @@ private final class PasteTarget: UIView {
                 }
                 return
             }
-            if ["card", "unselected", "ambiguous", "undo"].contains(screen) {
-                let draft = "Tu m’en veux ? Promis ?"
+            if ["card", "unselected", "ambiguous", "undo", "keep", "smallcard", "longcard", "axcard"].contains(screen) {
+                let samples = ["keep": "On se retrouve à midi.",
+                               "longcard": "Je voulais juste te dire que si Zoé confirme, je pourrai livrer jeudi."]
+                let draft = samples[screen] ?? "Tu m’en veux ? Promis ?"
                 let original = DraftSnapshot(document: UUID(), selected: screen == "unselected" ? nil : draft,
                                              before: screen == "unselected" ? draft : "", after: screen == "ambiguous" ? nil : "")
                 if screen == "undo" {

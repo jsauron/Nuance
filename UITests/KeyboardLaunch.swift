@@ -1,6 +1,45 @@
 import XCTest
 
 @MainActor
+private func verifyReplacement(in app: XCUIApplication, editor: XCUIElement) {
+    let apply = app.buttons["NuanceProposal"].firstMatch
+    XCTAssertTrue(apply.waitForExistence(timeout: 8), "No replacement action for the verified selection")
+    XCTAssertEqual(apply.label, "Tu m’en veux ?")
+    XCTAssertTrue(apply.isEnabled)
+    XCTAssertTrue(apply.isHittable)
+    XCTAssertGreaterThanOrEqual(apply.frame.height, 44)
+    let keep = app.buttons["NuanceKeep"].firstMatch
+    XCTAssertEqual(keep.label, "Garder mes mots")
+    XCTAssertTrue(keep.isHittable)
+    XCTAssertGreaterThanOrEqual(keep.frame.minY, apply.frame.maxY)
+    apply.tap()
+    let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Avant Tu m’en veux ? Après"), object: editor)
+    XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 6), .completed)
+}
+
+@MainActor
+private func verifyReturn(in app: XCUIApplication, review: XCUIElement, first: XCUIElement, editor: XCUIElement) {
+    // A third-party keyboard exposes its controls without an XCUI keyboard container.
+    let baseline = review.frame.minY
+    let visibleArea = CGRect(x: app.frame.minX, y: baseline, width: app.frame.width, height: app.frame.maxY - baseline)
+    review.tap()
+    let keep = app.buttons["NuanceKeep"].firstMatch
+    XCTAssertTrue(keep.waitForExistence(timeout: 24))
+    let advice = app.staticTexts["NuanceReviewText"].firstMatch
+    XCTAssertTrue(advice.waitForExistence(timeout: 4))
+    XCTAssertFalse(advice.label.isEmpty)
+    XCTAssertGreaterThan(advice.frame.intersection(visibleArea).height, 24)
+    XCTAssertEqual(keep.label, "Retour au clavier")
+    XCTAssertFalse(app.buttons["NuanceProposal"].firstMatch.exists)
+    XCTAssertGreaterThanOrEqual(keep.frame.minY, advice.frame.maxY)
+    XCTAssertGreaterThanOrEqual(keep.frame.intersection(visibleArea).height, 44)
+    XCTAssertTrue(keep.isHittable)
+    keep.tap()
+    XCTAssertTrue(first.waitForExistence(timeout: 4))
+    XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
+}
+
+@MainActor
 private func verifyModelStatus(in app: XCUIApplication) {
     let identifier = "NuanceModelStatus"
     XCTAssertTrue(app.staticTexts[identifier].firstMatch.waitForExistence(timeout: 8))
@@ -156,6 +195,9 @@ final class KeyboardLaunch: XCTestCase {
         let use = app.buttons["NuanceHostProposal"].firstMatch
         XCTAssertTrue(use.waitForExistence(timeout: 5))
         XCTAssertEqual(use.label, "Tu m’en veux ?")
+        let keep = app.buttons["Garder mes mots"].firstMatch
+        XCTAssertTrue(keep.isHittable)
+        XCTAssertGreaterThanOrEqual(keep.frame.minY, use.frame.maxY)
         use.tap()
         let undo = app.buttons["Annuler le remplacement"].firstMatch
         XCTAssertTrue(undo.waitForExistence(timeout: 5))
@@ -163,6 +205,12 @@ final class KeyboardLaunch: XCTestCase {
         undo.tap()
         XCTAssertEqual(editor.value as? String, original)
         XCTAssertFalse(use.exists)
+        app.buttons["Relire"].firstMatch.tap()
+        XCTAssertTrue(keep.waitForExistence(timeout: 5))
+        keep.tap()
+        XCTAssertFalse(use.exists)
+        XCTAssertFalse(app.staticTexts["NuanceHostHint"].exists)
+        XCTAssertEqual(editor.value as? String, original)
     }
 
     @MainActor
@@ -337,21 +385,7 @@ final class KeyboardLaunch: XCTestCase {
         first.tap()
         verifyText("a")
         print("SWITCH_CONFIRMED AZERTY", uptimeMS)
-        // A third-party keyboard exposes its controls without an XCUI keyboard container.
-        let baseline = review.frame.minY
-        let visibleArea = CGRect(x: app.frame.minX, y: baseline, width: app.frame.width, height: app.frame.maxY - baseline)
-        review.tap()
-        let keep = app.buttons["Garder mes mots"].firstMatch
-        XCTAssertTrue(keep.waitForExistence(timeout: 24))
-        let advice = app.staticTexts["NuanceReviewText"].firstMatch
-        XCTAssertTrue(advice.waitForExistence(timeout: 4))
-        XCTAssertFalse(advice.label.isEmpty)
-        XCTAssertGreaterThan(advice.frame.intersection(visibleArea).height, 24)
-        XCTAssertLessThanOrEqual(keep.frame.minY, baseline + 12)
-        XCTAssertTrue(keep.isHittable)
-        keep.tap()
-        XCTAssertTrue(first.waitForExistence(timeout: 4))
-        XCTAssertEqual((editor.value as? String)?.lowercased(), "a")
+        verifyReturn(in: app, review: review, first: first, editor: editor)
         checkKeyboardModel(in: app, editor: editor)
         verifyAutomaticCue(in: app, editor: editor, review: review, letter: letter("x"))
         let fixture = app.buttons["Sélection test"].firstMatch
@@ -361,15 +395,6 @@ final class KeyboardLaunch: XCTestCase {
         XCTAssertEqual(editor.value as? String, "Avant Tu m’en veux ? Promis ? Après")
         verifyContext(in: app, first: first, editor: editor)
         review.tap()
-        let apply = app.buttons["NuanceProposal"].firstMatch
-        guard apply.waitForExistence(timeout: 8) else {
-            XCTFail("No replacement action: " + String(app.debugDescription.suffix(2100)))
-            return
-        }
-        XCTAssertEqual(apply.label, "Tu m’en veux ?")
-        XCTAssertTrue(apply.isEnabled)
-        apply.tap()
-        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Avant Tu m’en veux ? Après"), object: editor)
-        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 6), .completed)
+        verifyReplacement(in: app, editor: editor)
     }
 }
