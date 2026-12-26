@@ -52,13 +52,13 @@ struct SandboxView: View {
         task = nil
         advice = nil
         reviewed = nil
+        hint = nil
         loading = false
     }
     private func reset() {
         invalidate()
         draft = ""
         undo = nil
-        hint = nil
         showContext = false
         details = ReviewContext()
         captureID = UUID()
@@ -167,6 +167,7 @@ struct SandboxView: View {
                         }
                     } else if let hint, advice == nil {
                         Text(hint).foregroundStyle(nuanceBlue).font(.subheadline)
+                            .accessibilityIdentifier("NuanceHostHint")
                     }
                     if draft.isEmpty {
                         Text("Pour choisir Nuance, maintiens le globe du clavier enfoncé.")
@@ -253,14 +254,15 @@ struct SandboxView: View {
             .onChange(of: draft) {
                 if let undo, !draft.utf8.elementsEqual(undo.after.utf8) { self.undo = nil }
                 invalidate()
-                hint = nil
             }
             .task(id: draft) {
-                guard !draft.isEmpty else { return }
+                guard !draft.isEmpty, !loading, advice == nil else { return }
+                let token = generation
                 let sample = draft
                 do { try await Task.sleep(for: .milliseconds(Typing.localPause)) } catch { return }
                 let result = await ReadingCue.compute(sample)
-                guard !Task.isCancelled, !loading, draft.utf8.elementsEqual(sample.utf8) else { return }
+                guard !Task.isCancelled, generation == token, !loading, advice == nil,
+                      draft.utf8.elementsEqual(sample.utf8) else { return }
                 hint = result.1
             }
             .onChange(of: details) { invalidate(); copied = false }

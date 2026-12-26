@@ -88,6 +88,7 @@ extension ReviewPanel {
 
     // The controller knows the keyboard appearance even before the card has a window.
     func applyPalette(_ traits: UITraitCollection) {
+        updateLayout(traits.preferredContentSizeCategory)
         accent = GlassKey.accentText.resolvedColor(with: traits)
         foreground = UIColor.label.resolvedColor(with: traits)
         detail.textColor = heading.isHidden ? foreground : accent
@@ -230,17 +231,21 @@ extension ReviewPanel {
         }
     }
 
-    func display(_ advice: Advice, alternative: Advice?, draft: String, options: ReviewContext,
-                 passage: String?, elapsed: TimeInterval? = nil) -> String {
-        clear()
-        let text = ReviewPresentation(advice: advice, draft: draft, options: options, passage: passage)
-        let large = scroll.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+    private func updateLayout(_ category: UIContentSizeCategory) {
+        let large = category.isAccessibilityCategory
         heading.axis = large ? .vertical : .horizontal
         heading.alignment = large ? .leading : .center
         source.textAlignment = large ? .left : .right
         actions.axis = large ? .vertical : .horizontal
         content.axis = large ? .vertical : .horizontal
-        content.alignment = large ? .leading : .center
+        content.alignment = large ? .fill : .center
+    }
+
+    func display(_ advice: Advice, alternative: Advice?, draft: String, options: ReviewContext,
+                 passage: String?, elapsed: TimeInterval? = nil) -> String {
+        clear()
+        let text = ReviewPresentation(advice: advice, draft: draft, options: options, passage: passage)
+        updateLayout(scroll.traitCollection.preferredContentSizeCategory)
         heading.isHidden = false
         badge.text = "  " + text.kind.rawValue + "  "
         badge.backgroundColor = text.kind.ink
@@ -279,14 +284,16 @@ extension ReviewPanel {
         proposal.accessibilityHint = "Remplacer la sélection par cette phrase"
     }
 
-    func requireSelection(ambiguous: Bool) {
+    func requireSelection(ambiguous: Bool, partial: Bool = false) {
         proposal.isEnabled = false
         proposal.accessibilityHint = nil
         phrase.textColor = foreground
         command.isHidden = true
         proposal.layer.borderWidth = 1
         hint.isHidden = false
-        hint.text = ambiguous ? "Sélectionne un extrait plus court puis touche Nuance." : "Sélectionne le passage à remplacer."
+        if ambiguous { hint.text = "Sélectionne un extrait plus court puis touche Nuance." }
+        else if partial { hint.text = "Sélectionne tout le passage relu." }
+        else { hint.text = "Sélectionne le passage à remplacer." }
     }
 
     func didCopy() {

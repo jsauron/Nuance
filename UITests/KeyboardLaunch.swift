@@ -1,6 +1,23 @@
 import XCTest
 
 @MainActor
+private func verifyReplacement(in app: XCUIApplication, editor: XCUIElement) {
+    let apply = app.buttons["NuanceProposal"].firstMatch
+    XCTAssertTrue(apply.waitForExistence(timeout: 8), "No replacement action for the verified selection")
+    XCTAssertEqual(apply.label, "Tu m’en veux ?")
+    XCTAssertTrue(apply.isEnabled)
+    XCTAssertTrue(apply.isHittable)
+    XCTAssertGreaterThanOrEqual(apply.frame.height, 44)
+    let keep = app.buttons["NuanceKeep"].firstMatch
+    XCTAssertEqual(keep.label, "Garder mes mots")
+    XCTAssertTrue(keep.isHittable)
+    XCTAssertGreaterThanOrEqual(keep.frame.minY, apply.frame.maxY)
+    apply.tap()
+    let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Avant Tu m’en veux ? Après"), object: editor)
+    XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 6), .completed)
+}
+
+@MainActor
 private func verifyReturn(in app: XCUIApplication, review: XCUIElement, first: XCUIElement, editor: XCUIElement) {
     // A third-party keyboard exposes its controls without an XCUI keyboard container.
     let baseline = review.frame.minY
@@ -188,6 +205,12 @@ final class KeyboardLaunch: XCTestCase {
         undo.tap()
         XCTAssertEqual(editor.value as? String, original)
         XCTAssertFalse(use.exists)
+        app.buttons["Relire"].firstMatch.tap()
+        XCTAssertTrue(keep.waitForExistence(timeout: 5))
+        keep.tap()
+        XCTAssertFalse(use.exists)
+        XCTAssertFalse(app.staticTexts["NuanceHostHint"].exists)
+        XCTAssertEqual(editor.value as? String, original)
     }
 
     @MainActor
@@ -372,21 +395,6 @@ final class KeyboardLaunch: XCTestCase {
         XCTAssertEqual(editor.value as? String, "Avant Tu m’en veux ? Promis ? Après")
         verifyContext(in: app, first: first, editor: editor)
         review.tap()
-        let apply = app.buttons["NuanceProposal"].firstMatch
-        guard apply.waitForExistence(timeout: 8) else {
-            XCTFail("No replacement action: " + String(app.debugDescription.suffix(2100)))
-            return
-        }
-        XCTAssertEqual(apply.label, "Tu m’en veux ?")
-        XCTAssertTrue(apply.isEnabled)
-        XCTAssertTrue(apply.isHittable)
-        XCTAssertGreaterThanOrEqual(apply.frame.height, 44)
-        let keep = app.buttons["NuanceKeep"].firstMatch
-        XCTAssertEqual(keep.label, "Garder mes mots")
-        XCTAssertTrue(keep.isHittable)
-        XCTAssertGreaterThanOrEqual(keep.frame.minY, apply.frame.maxY)
-        apply.tap()
-        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Avant Tu m’en veux ? Après"), object: editor)
-        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 6), .completed)
+        verifyReplacement(in: app, editor: editor)
     }
 }

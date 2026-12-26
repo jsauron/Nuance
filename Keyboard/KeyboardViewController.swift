@@ -225,7 +225,7 @@ final class KeyboardViewController: UIInputViewController {
                 return
             }
             if showingResult, !rewrite.isEmpty, original.sameVisibleDraft(as: current) {
-                reviewPanel.requireSelection(ambiguous: false)
+                reviewPanel.requireSelection(ambiguous: false, partial: current.hasSelection)
                 return
             }
         }
@@ -1714,7 +1714,7 @@ private final class PasteTarget: UIView {
                 }
                 return
             }
-            if ["card", "unselected", "ambiguous", "undo", "keep", "smallcard", "longcard"].contains(screen) {
+            if ["card", "unselected", "ambiguous", "undo", "keep", "smallcard", "longcard", "axcard"].contains(screen) {
                 let samples = ["keep": "On se retrouve à midi.",
                                "longcard": "Je voulais juste te dire que si Zoé confirme, je pourrai livrer jeudi."]
                 let draft = samples[screen] ?? "Tu m’en veux ? Promis ?"

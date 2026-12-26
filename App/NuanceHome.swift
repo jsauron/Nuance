@@ -161,7 +161,7 @@ struct NuanceHome: View {
             } else {
                 NavigationStack {
                     ScrollView { PrivacyGuide() }
-                        .background(Canvas())
+                        .background(NuanceCanvas())
                         .navigationTitle(item.rawValue)
                         .toolbar { ToolbarItem(placement: .confirmationAction) { closeButton } }
                 }
