@@ -29,6 +29,7 @@ final class ReviewPanel: NSObject {
     private lazy var inset = card.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 13)
     private lazy var buttonHeight = proposal.heightAnchor.constraint(greaterThanOrEqualToConstant: 48)
     private var compact = false
+    private lazy var presentationTraits = scroll.traitCollection
     private var otherVersion: (text: String, origin: String)?
     private var accent = GlassKey.accentText
     private var foreground = UIColor.label
@@ -94,6 +95,7 @@ extension ReviewPanel {
 
     // The controller knows the keyboard appearance even before the card has a window.
     func applyPalette(_ traits: UITraitCollection) {
+        presentationTraits = traits
         updateLayout(traits)
         accent = GlassKey.accentText.resolvedColor(with: traits)
         foreground = UIColor.label.resolvedColor(with: traits)
@@ -111,10 +113,9 @@ extension ReviewPanel {
     }
 
     private func configureLabels() {
-        for label in [detail, hint, phrase, explanation, source, badge] {
-            label.numberOfLines = 0
-            label.adjustsFontForContentSizeCategory = true
-        }
+        // The controller observes Dynamic Type. Use the same traits for fonts and
+        // geometry, even before the card has inherited the host window's traits.
+        for label in [detail, hint, phrase, explanation, source, badge] { label.numberOfLines = 0 }
         detail.accessibilityIdentifier = "NuanceReviewText"
         detail.heightAnchor.constraint(greaterThanOrEqualToConstant: 26).isActive = true
         hint.textAlignment = .center
@@ -150,7 +151,6 @@ extension ReviewPanel {
         line.isActive = true
         actions.distribution = .fillEqually
         for control in [keep, explain, another, context] {
-            control.titleLabel?.adjustsFontForContentSizeCategory = true
             control.titleLabel?.numberOfLines = 0
             control.titleLabel?.textAlignment = .center
             let minimum = control.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
@@ -180,7 +180,6 @@ extension ReviewPanel {
         replace.textColor = .white
         replace.textAlignment = .right
         replace.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-        replace.adjustsFontForContentSizeCategory = true
         replace.setContentCompressionResistancePriority(.required, for: .horizontal)
         replace.isAccessibilityElement = false
         command.spacing = 5
@@ -239,7 +238,7 @@ extension ReviewPanel {
         card.spacing = tight ? 3 : 10
         buttonHeight.constant = tight ? 44 : 48
         for item in [proposal, hint, keep, divider] as [UIView] { card.setCustomSpacing(tight ? 0 : 1, after: item) }
-        updateLayout(scroll.traitCollection)
+        updateLayout(presentationTraits)
     }
 
     private func updateLayout(_ traits: UITraitCollection) {
@@ -250,9 +249,8 @@ extension ReviewPanel {
         actions.axis = large ? .vertical : .horizontal
         content.axis = large ? .vertical : .horizontal
         content.alignment = large ? .fill : .center
-        if !heading.isHidden {
-            detail.font = .preferredFont(forTextStyle: compact ? .subheadline : .callout, compatibleWith: traits)
-        }
+        let body: UIFont.TextStyle = compact ? .subheadline : .callout
+        detail.font = .preferredFont(forTextStyle: heading.isHidden ? .footnote : body, compatibleWith: traits)
         phrase.font = .preferredFont(forTextStyle: .headline, compatibleWith: traits)
         hint.font = .preferredFont(forTextStyle: .footnote, compatibleWith: traits)
         explanation.font = .preferredFont(forTextStyle: .subheadline, compatibleWith: traits)
@@ -271,7 +269,7 @@ extension ReviewPanel {
         clear()
         let text = ReviewPresentation(advice: advice, draft: draft, options: options, passage: passage)
         heading.isHidden = false
-        updateLayout(scroll.traitCollection)
+        updateLayout(presentationTraits)
         badge.text = "  " + text.kind.rawValue + "  "
         badge.backgroundColor = text.kind.ink
         source.text = advice.source
