@@ -8,7 +8,7 @@
             continueAfterFailure = false
             for appearance in ["light", "dark"] {
                 let app = XCUIApplication()
-                app.launchArguments = ["-NuanceAppearance", appearance, "-nuanceGuideCompleted", "NO", "-NuanceHostFixture"]
+                app.launchArguments = ["-NuanceAppearance", appearance, "-nuanceGuideCompleted", "NO"]
                 app.launch()
                 defer { app.terminate() }
 
@@ -31,9 +31,11 @@
                 XCTAssertTrue(app.buttons["Terminé"].waitForExistence(timeout: 5))
                 XCTAssertTrue(app.buttons["Ouvrir les réglages de Nuance"].exists)
                 capture("guide-\(appearance)", in: app)
-                let done = app.buttons["Terminé"]
-                if !done.isHittable { app.swipeUp() }
-                done.tap()
+                // A launch override masks writes to AppStorage. Capture the second state
+                // without changing the fresh install used by testHomeExamplesAndGuide.
+                app.terminate()
+                app.launchArguments = ["-NuanceAppearance", appearance, "-nuanceGuideCompleted", "YES", "-NuanceHostFixture"]
+                app.launch()
                 let trial = app.buttons["Essayer Nuance"]
                 XCTAssertTrue(trial.waitForExistence(timeout: 5))
                 if !trial.isHittable { app.swipeUp() }
