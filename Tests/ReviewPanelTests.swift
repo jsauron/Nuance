@@ -204,6 +204,29 @@ final class ReviewPanelTests: XCTestCase {
 
 extension ReviewPanelTests {
     @MainActor
+    func testCompactCardShowsActionsAndScrollsAfterTextEnlarges() throws {
+        let panel = ReviewPanel()
+        let scroll = panel.scroll
+        scroll.frame = CGRect(x: 0, y: 0, width: 310, height: 206)
+        _ = panel.display(NuanceEngine.fallback(draft), alternative: nil, draft: draft, options: .init(), passage: nil)
+        panel.enableReplacement()
+        panel.fit(height: 216)
+        panel.applyPalette(.init(preferredContentSizeCategory: .large))
+        scroll.layoutIfNeeded()
+        let footer = panel.context.convert(panel.context.bounds, to: scroll)
+        XCTAssertLessThanOrEqual(footer.maxY, scroll.bounds.maxY)
+        let normal = panel.detail.font.pointSize
+        panel.applyPalette(.init(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge))
+        scroll.layoutIfNeeded()
+        XCTAssertGreaterThan(panel.detail.font.pointSize, normal)
+        XCTAssertGreaterThan(scroll.contentSize.height, scroll.bounds.height)
+        let exit = panel.keep.convert(panel.keep.bounds, to: scroll)
+        scroll.scrollRectToVisible(exit, animated: false)
+        XCTAssertGreaterThanOrEqual(scroll.bounds.intersection(exit).height, 44)
+        XCTAssertTrue(panel.proposal.isEnabled)
+    }
+
+    @MainActor
     func testReplacementCommandIsPartOfThePhraseOnlyWhenEnabled() throws {
         let panel = ReviewPanel()
         let command = try XCTUnwrap(find("NuanceReplaceCommand", in: panel.proposal) as? UIStackView)

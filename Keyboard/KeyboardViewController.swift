@@ -130,6 +130,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         let area = view.safeAreaLayoutGuide.layoutFrame
+        if showingResult { reviewPanel.fit(height: area.height) }
         let compact = area.height < 215
         let tight = compact || area.width < 360
         let target: CGFloat = compact ? 46 : (area.height < 250 ? 52 : 56)
@@ -138,13 +139,23 @@ final class KeyboardViewController: UIInputViewController {
         if root.spacing != gap { root.spacing = gap }
         let keyGap: CGFloat = compact ? 3 : 7
         if keys.spacing != keyGap { keys.spacing = keyGap }
-        let rowGap: CGFloat = tight ? 3 : 5
+        layoutRows(width: area.width, rowGap: tight ? 3 : 5)
+        if attached, let globe = switchKey {
+            let needed = needsInputModeSwitchKey
+            if globe.isHidden == needed {
+                switchWidth?.isActive = needed
+                globe.isHidden = !needed
+            }
+        }
+    }
+
+    private func layoutRows(width: CGFloat, rowGap: CGFloat) {
         for case let row as UIStackView in keys.arrangedSubviews where row.spacing != rowGap {
             row.spacing = rowGap
         }
         if !numeric, keys.arrangedSubviews.count == 4, alphabet[1].count == 9 {
             let row = keys.arrangedSubviews[1]
-            let inset = (max(0, area.width - 10) + rowGap) / 20
+            let inset = (max(0, width - 10) + rowGap) / 20
             if row.layoutMargins.left != inset { row.layoutMargins = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset) }
         }
         if !numeric, keys.arrangedSubviews.count == 4,
@@ -153,13 +164,6 @@ final class KeyboardViewController: UIInputViewController {
             for key in [third.arrangedSubviews[0], third.arrangedSubviews[third.arrangedSubviews.count - 2]]
                 where third.customSpacing(after: key) != gap {
                 third.setCustomSpacing(gap, after: key)
-            }
-        }
-        if attached, let globe = switchKey {
-            let needed = needsInputModeSwitchKey
-            if globe.isHidden == needed {
-                switchWidth?.isActive = needed
-                globe.isHidden = !needed
             }
         }
     }

@@ -25,6 +25,10 @@ final class ReviewPanel: NSObject {
     private let explain = UIButton(type: .system)
     private let another = UIButton(type: .system)
     private let actions = UIStackView()
+    private let card = UIStackView()
+    private lazy var inset = card.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 13)
+    private lazy var buttonHeight = proposal.heightAnchor.constraint(greaterThanOrEqualToConstant: 48)
+    private var compact = false
     private var otherVersion: (text: String, origin: String)?
     private var accent = GlassKey.accentText
     private var foreground = UIColor.label
@@ -34,7 +38,9 @@ final class ReviewPanel: NSObject {
         configureLabels()
         configureActions()
         configureProposal()
-        let card = UIStackView(arrangedSubviews: [heading, detail, proposal, hint, keep, divider, actions, explanation])
+        for item in [heading, detail, proposal, hint, keep, divider, actions, explanation] as [UIView] {
+            card.addArrangedSubview(item)
+        }
         card.axis = .vertical
         card.spacing = 10
         for item in [proposal, hint, keep, divider] as [UIView] { card.setCustomSpacing(1, after: item) }
@@ -42,7 +48,7 @@ final class ReviewPanel: NSObject {
         scroll.addSubview(card)
         scroll.backgroundColor = .clear
         NSLayoutConstraint.activate([
-            card.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 13),
+            inset,
             card.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -10),
             card.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 13),
             card.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -13),
@@ -88,7 +94,7 @@ extension ReviewPanel {
 
     // The controller knows the keyboard appearance even before the card has a window.
     func applyPalette(_ traits: UITraitCollection) {
-        updateLayout(traits.preferredContentSizeCategory)
+        updateLayout(traits)
         accent = GlassKey.accentText.resolvedColor(with: traits)
         foreground = UIColor.label.resolvedColor(with: traits)
         detail.textColor = heading.isHidden ? foreground : accent
@@ -111,15 +117,11 @@ extension ReviewPanel {
         }
         detail.accessibilityIdentifier = "NuanceReviewText"
         detail.heightAnchor.constraint(greaterThanOrEqualToConstant: 26).isActive = true
-        hint.font = .preferredFont(forTextStyle: .footnote)
         hint.textAlignment = .center
         hint.accessibilityIdentifier = "NuanceSelectionHint"
-        explanation.font = .preferredFont(forTextStyle: .subheadline)
         explanation.accessibilityIdentifier = "NuanceExplanation"
         source.accessibilityIdentifier = "NuanceReviewSource"
-        source.font = .preferredFont(forTextStyle: .caption1)
         source.textAlignment = .right
-        badge.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: .systemFont(ofSize: 12, weight: .semibold))
         badge.textColor = .white
         badge.textAlignment = .center
         badge.layer.cornerRadius = 11
@@ -148,7 +150,6 @@ extension ReviewPanel {
         line.isActive = true
         actions.distribution = .fillEqually
         for control in [keep, explain, another, context] {
-            control.titleLabel?.font = .preferredFont(forTextStyle: .subheadline)
             control.titleLabel?.adjustsFontForContentSizeCategory = true
             control.titleLabel?.numberOfLines = 0
             control.titleLabel?.textAlignment = .center
@@ -171,14 +172,14 @@ extension ReviewPanel {
         let hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
         hold.cancelsTouchesInView = true
         proposal.addGestureRecognizer(hold)
-        phrase.font = .preferredFont(forTextStyle: .headline)
         phrase.isAccessibilityElement = false
         arrow.tintColor = .white
         arrow.contentMode = .scaleAspectFit
         replace.text = "Remplacer"
         command.accessibilityIdentifier = "NuanceReplaceCommand"
         replace.textColor = .white
-        replace.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .systemFont(ofSize: 13, weight: .semibold))
+        replace.textAlignment = .right
+        replace.setContentHuggingPriority(.defaultHigh, for: .horizontal)
         replace.adjustsFontForContentSizeCategory = true
         replace.setContentCompressionResistancePriority(.required, for: .horizontal)
         replace.isAccessibilityElement = false
@@ -193,14 +194,13 @@ extension ReviewPanel {
         content.isUserInteractionEnabled = false
         content.translatesAutoresizingMaskIntoConstraints = false
         proposal.addSubview(content)
-        let minimum = proposal.heightAnchor.constraint(greaterThanOrEqualToConstant: 48)
-        minimum.priority = .defaultHigh
+        buttonHeight.priority = .defaultHigh
         let bottom = content.bottomAnchor.constraint(equalTo: proposal.bottomAnchor, constant: -10)
         bottom.priority = .init(999)
         let arrowWidth = arrow.widthAnchor.constraint(equalToConstant: 16)
         arrowWidth.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            minimum, bottom, arrowWidth,
+            buttonHeight, bottom, arrowWidth,
             content.topAnchor.constraint(equalTo: proposal.topAnchor, constant: 10),
             content.leadingAnchor.constraint(equalTo: proposal.leadingAnchor, constant: 12),
             content.trailingAnchor.constraint(equalTo: proposal.trailingAnchor, constant: -12)
@@ -231,27 +231,51 @@ extension ReviewPanel {
         }
     }
 
-    private func updateLayout(_ category: UIContentSizeCategory) {
-        let large = category.isAccessibilityCategory
+    func fit(height: CGFloat) {
+        let tight = height > 0 && height < 235
+        guard tight != compact else { return }
+        compact = tight
+        inset.constant = tight ? 5 : 13
+        card.spacing = tight ? 3 : 10
+        buttonHeight.constant = tight ? 44 : 48
+        for item in [proposal, hint, keep, divider] as [UIView] { card.setCustomSpacing(tight ? 0 : 1, after: item) }
+        updateLayout(scroll.traitCollection)
+    }
+
+    private func updateLayout(_ traits: UITraitCollection) {
+        let large = traits.preferredContentSizeCategory.isAccessibilityCategory
         heading.axis = large ? .vertical : .horizontal
         heading.alignment = large ? .leading : .center
         source.textAlignment = large ? .left : .right
         actions.axis = large ? .vertical : .horizontal
         content.axis = large ? .vertical : .horizontal
         content.alignment = large ? .fill : .center
+        if !heading.isHidden {
+            detail.font = .preferredFont(forTextStyle: compact ? .subheadline : .callout, compatibleWith: traits)
+        }
+        phrase.font = .preferredFont(forTextStyle: .headline, compatibleWith: traits)
+        hint.font = .preferredFont(forTextStyle: .footnote, compatibleWith: traits)
+        explanation.font = .preferredFont(forTextStyle: .subheadline, compatibleWith: traits)
+        source.font = .preferredFont(forTextStyle: .caption1, compatibleWith: traits)
+        badge.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
+            for: .systemFont(ofSize: 12, weight: .semibold), compatibleWith: traits)
+        replace.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+            for: .systemFont(ofSize: 13, weight: .semibold), compatibleWith: traits)
+        for control in [keep, explain, another, context] {
+            control.titleLabel?.font = .preferredFont(forTextStyle: .subheadline, compatibleWith: traits)
+        }
     }
 
     func display(_ advice: Advice, alternative: Advice?, draft: String, options: ReviewContext,
                  passage: String?, elapsed: TimeInterval? = nil) -> String {
         clear()
         let text = ReviewPresentation(advice: advice, draft: draft, options: options, passage: passage)
-        updateLayout(scroll.traitCollection.preferredContentSizeCategory)
         heading.isHidden = false
+        updateLayout(scroll.traitCollection)
         badge.text = "  " + text.kind.rawValue + "  "
         badge.backgroundColor = text.kind.ink
         source.text = advice.source
         if let elapsed { source.accessibilityValue = elapsed < 1 ? "\(Int(elapsed * 1000)) ms" : String(format: "%.1f s", elapsed) }
-        detail.font = .preferredFont(forTextStyle: .callout)
         detail.textColor = accent
         detail.text = text.reason
         explanation.text = text.more
