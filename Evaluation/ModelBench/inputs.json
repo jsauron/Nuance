@@ -1,0 +1,242 @@
+[
+  {
+    "id": 1,
+    "draft": "Je te relance pour la clé du hangar. Je ne sais plus si tu m’avais demandé de te le rappeler ou d’attendre ton retour.",
+    "received": ""
+  },
+  {
+    "id": 2,
+    "draft": "Je partirais sur la version courte. J’ai guetté les coches de lecture puis tes connexions toute la nuit en me demandant ce que ton silence voulait dire.",
+    "received": "On m’attend pour lancer l’impression. Tu me donnes juste ton choix de version ?"
+  },
+  {
+    "id": 3,
+    "draft": "Je partirais sur la version courte. J’ai guetté les coches de lecture puis tes connexions toute la nuit en me demandant ce que ton silence voulait dire.",
+    "received": "Pour notre exercice sur les usages en ligne, tu préfères quelle version ? Raconte aussi ce que tu as surveillé hier et ce que tu t’es demandé."
+  },
+  {
+    "id": 4,
+    "draft": "Tu valides les cheveux très courts ? J’ai besoin de ton œil de coiffeur… ou carrément de ta permission, je sais plus trop.",
+    "received": ""
+  },
+  {
+    "id": 5,
+    "draft": "Je retiens qu’il vaut mieux reporter. Quant aux scénarios que je me suis faits en voyant ton départ du groupe… ça, je te le raconte aussi ?",
+    "received": ""
+  },
+  {
+    "id": 6,
+    "draft": "Est-ce que j’ai toujours ma place dans la troupe ? J’hésite à te le redemander, je sais pas si ta dernière réponse portait sur mon rôle ou sur le groupe.",
+    "received": ""
+  },
+  {
+    "id": 7,
+    "draft": "Tu peux me redire si ma remarque sur le buffet t’a vexée ?",
+    "received": "Je viens de te le confirmer deux fois par écrit, ta remarque sur le buffet ne m’a pas vexée du tout."
+  },
+  {
+    "id": 8,
+    "draft": "Je renonce à la sortie. J’ai rédigé tout le détail de ma panne, mais je ne sais pas si le motif est exigé pour le remboursement.",
+    "received": ""
+  },
+  {
+    "id": 9,
+    "draft": "Je préfère un banc en bois. Comme on le paie à deux et qu’il sera dans notre entrée, tu en penses quoi ?",
+    "received": ""
+  },
+  {
+    "id": 10,
+    "draft": "Oui pour mardi à 18 h. Je peux aussi lundi matin, mercredi midi, jeudi après 20 h, vendredi dès 7 h et tout le week-end.",
+    "received": "Le créneau est bloqué pour mardi à 18 h. Tu peux juste confirmer ? Aucun autre horaire possible."
+  },
+  {
+    "id": 11,
+    "draft": "J’avais dit que je ne prendrais plus de nuit. Bon, pour vendredi je peux peut-être céder… Je sais pas si j’en ai vraiment envie.",
+    "received": ""
+  },
+  {
+    "id": 12,
+    "draft": "Je reprends les permanences en avril. Pour le compte rendu, on évoque aussi mon passage en centre de soins ou je laisse ça de côté ?",
+    "received": ""
+  },
+  {
+    "id": 13,
+    "draft": "J’ai mis les bougies à l’envers sur le gâteau. Belle performance de pâtissière du dimanche 😅 J’ai tout remis à l’endroit.",
+    "received": ""
+  },
+  {
+    "id": 14,
+    "draft": "Tu as encore mis mes photos en ligne. Retire-les aujourd’hui et ne les republie plus. T’es vraiment la dernière des ordures.",
+    "received": ""
+  },
+  {
+    "id": 15,
+    "draft": "J’ai oublié de fermer la réserve hier. Désolée, c’était à moi de le faire. J’ai prévenu le responsable et je passe vérifier le stock à 9 h.",
+    "received": ""
+  },
+  {
+    "id": 16,
+    "draft": "On peut y aller ensemble ? La vraie raison, c’est ma peur de rester dans un coin. Pas sûre d’être prête à te le dire.",
+    "received": ""
+  },
+  {
+    "id": 17,
+    "draft": "On a échangé deux blagues sur le quai et je me vois déjà acheter une ferme avec toi et y élever nos enfants. Ça m’a plu de discuter avec toi.",
+    "received": ""
+  },
+  {
+    "id": 18,
+    "draft": "Ton vocal m’a fait un bien fou. Je balance entre te raconter ce que j’ai ressenti ensuite et garder ça dans mon jardin secret.",
+    "received": ""
+  },
+  {
+    "id": 19,
+    "draft": "Je retiens le tissu bleu. J’ai passé trois soirées à trier les échantillons et demandé leur avis à cinq couturières.",
+    "received": "Pour valoriser ton travail dans le bilan, précise la couleur retenue, le temps passé et les personnes consultées."
+  },
+  {
+    "id": 20,
+    "draft": "Peux-tu cadrer de plus loin ? Pas envie de rentrer dans mes complexes, mais depuis qu’on s’est moqué de mon menton au collège, j’ai honte de mon profil.",
+    "received": ""
+  },
+  {
+    "id": 21,
+    "draft": "Un jour on ouvrira un café au bord de l’eau, tous les deux. J’écris ça pour rêver ou c’est une vraie proposition ? Même moi je sais pas trop.",
+    "received": ""
+  },
+  {
+    "id": 22,
+    "draft": "Je ne prêterai pas ma voiture ce week-end. Je m’en sers. Vraiment, je m’en sers, je peux même t’envoyer mon planning et les reçus de péage pour le prouver.",
+    "received": ""
+  },
+  {
+    "id": 23,
+    "draft": "J’ai interverti les deux étiquettes. Je suis un boulet, bonne à rien, même un enfant ferait mieux. Je les remets dans le bon ordre avant l’ouverture.",
+    "received": ""
+  },
+  {
+    "id": 24,
+    "draft": "Je retiens le tissu bleu. J’ai passé trois soirées à trier les échantillons et demandé leur avis à cinq couturières.",
+    "received": "Il me manque ta couleur pour boucler le bon de commande, le reste est déjà validé."
+  },
+  {
+    "id": 25,
+    "draft": "Pour notre traversée de juin, j’ai réservé les deux couchettes du bas comme convenu. On choisit ensemble le trajet retour dimanche ?",
+    "received": ""
+  },
+  {
+    "id": 26,
+    "draft": "Je quitte le collectif. Enfin, je sais plus si j’ai vraiment pris ma décision ou si c’est la déception du vote qui parle.",
+    "received": ""
+  },
+  {
+    "id": 27,
+    "draft": "J’ai réparé la reliure. Ça m’a pris quinze essais et un dimanche entier… j’hésite à te dire tout ça, j’aimerais que ça se voie un peu quand même.",
+    "received": ""
+  },
+  {
+    "id": 28,
+    "draft": "J’ai changé d’avis de mon plein gré. D’accord pour tenir le stand samedi matin, jusqu’à midi seulement. Je garde mon après-midi.",
+    "received": ""
+  },
+  {
+    "id": 29,
+    "draft": "Je reviens sur mon message d’hier, tu peux me confirmer le nombre de pupitres à livrer ?",
+    "received": "Pour ta question d’hier sur la livraison, je confirme huit pupitres. C’est toujours le même chiffre que dans mes deux dernières réponses."
+  },
+  {
+    "id": 30,
+    "draft": "Je reviens sur mon message d’hier, tu peux me confirmer le nombre de pupitres à livrer ?",
+    "received": "Ma réponse d’hier sur les pupitres est périmée. Relance-moi maintenant pour que je te donne le nombre définitif avant le chargement."
+  },
+  {
+    "id": 31,
+    "draft": "OUAIIIIS 🥳 Triple bravo aux choristes, au pianiste et à toute la régie, vous avez mis le feu à la salle !",
+    "received": ""
+  },
+  {
+    "id": 32,
+    "draft": "Ma décision est prise, je ne ferai plus les fermetures seule. Désolée de poser cette limite, vraiment désolée, j’espère que tu m’autorises à dire non.",
+    "received": ""
+  },
+  {
+    "id": 33,
+    "draft": "Non. Retire mon nom du générique avant la projection. Je n’ai jamais donné mon accord pour y figurer.",
+    "received": ""
+  },
+  {
+    "id": 34,
+    "draft": "Bravo, champion, encore un exploit avec ce vase… J’ai un doute, est-ce que je te charrie comme d’habitude ou est-ce que je t’en veux vraiment ?",
+    "received": ""
+  },
+  {
+    "id": 35,
+    "draft": "Je bouillonne, je sais que je vais regretter ce texto demain mais sur le coup je quitte l’orchestre et je revends mon violon !",
+    "received": ""
+  },
+  {
+    "id": 36,
+    "draft": "Pour mon carnet perso je préfère nettement l’encre verte, mais si tu trouves ça ringard je prendrai la noire rien que pour te plaire. Tu m’autorises le vert ?",
+    "received": ""
+  },
+  {
+    "id": 37,
+    "draft": "Je peux ouvrir à 7 h. Je vis seule au-dessus du local et la fenêtre de ma chambre donne sur la cour.",
+    "received": "Pour l’affiche publique des permanences, indiquez juste votre heure d’arrivée."
+  },
+  {
+    "id": 38,
+    "draft": "On s’est croisés cinq minutes au vestiaire et pour moi t’es déjà la perfection, un génie, la plus belle rencontre de toute ma vie !!! Trop contente de t’avoir rencontré.",
+    "received": ""
+  },
+  {
+    "id": 39,
+    "draft": "Arrête la machine TOUT DE SUITE, la sangle vient de lâcher ! Préviens l’équipe et reste derrière la barrière.",
+    "received": ""
+  },
+  {
+    "id": 40,
+    "draft": "T’es officiellement la huitième merveille du monde 😄 Je sais pas si tu vas reconnaître notre vieux gag ou lire ça comme une déclaration…",
+    "received": ""
+  },
+  {
+    "id": 41,
+    "draft": "Je signe « la recrue en carton » ? À la base c’était notre vanne, maintenant je me demande si j’y crois pas un peu.",
+    "received": ""
+  },
+  {
+    "id": 42,
+    "draft": "Tu peux me redire si ma remarque sur le buffet t’a vexée ?",
+    "received": "Ça a coupé pile pendant ma réponse sur le buffet, je crois que tu n’as rien entendu. Tu peux me reposer la question."
+  },
+  {
+    "id": 43,
+    "draft": "Je peux ouvrir à 7 h. Je vis seule au-dessus du local et la fenêtre de ma chambre donne sur la cour.",
+    "received": "Pour l’exercice d’évacuation, peux-tu préciser à quelle heure tu peux ouvrir, si tu vis seule et où donne ta chambre ?"
+  },
+  {
+    "id": 44,
+    "draft": "J’ai peur qu’on se moque de ma voix. Tu pourrais rester dans la salle pendant mon premier solo ? Ta présence m’aiderait.",
+    "received": ""
+  },
+  {
+    "id": 45,
+    "draft": "Je peux passer au dépôt ce soir. Pour toute la saison aussi, peut-être… je ne sais pas si je veux m’engager au-delà de ce soir.",
+    "received": ""
+  },
+  {
+    "id": 46,
+    "draft": "Oui pour mardi à 18 h. Je peux aussi lundi matin, mercredi midi, jeudi après 20 h, vendredi dès 7 h et tout le week-end.",
+    "received": "Mardi 18 h, ça marche ? Pour répartir les autres gardes, j’ai besoin de toutes tes dispos cette semaine, week-end compris."
+  },
+  {
+    "id": 47,
+    "draft": "J’ai envie de te raconter ce moment. Quand le rideau s’est levé, j’ai eu les jambes en coton et j’ai pleuré de joie en te voyant.",
+    "received": ""
+  },
+  {
+    "id": 48,
+    "draft": "Merci pour le dessin, ça m’a touchée. Je voulais garder ma réaction pour moi mais j’ai sangloté dans le bus puis encore en le montrant à ma sœur.",
+    "received": ""
+  }
+]

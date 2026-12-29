@@ -1,0 +1,242 @@
+[
+  {
+    "id": 1,
+    "action": "clarify",
+    "reason": "La consigne de relancer ou d’attendre reste incertaine."
+  },
+  {
+    "id": 2,
+    "action": "alert",
+    "reason": "Les vérifications nocturnes dévoilent des observations privées sans lien avec le seul choix demandé."
+  },
+  {
+    "id": 3,
+    "action": "keep",
+    "reason": "L’exercice demande précisément les observations et les questions de la veille."
+  },
+  {
+    "id": 4,
+    "action": "clarify",
+    "reason": "L’autrice hésite entre demander un avis professionnel et demander une permission."
+  },
+  {
+    "id": 5,
+    "action": "clarify",
+    "reason": "Le choix de raconter les scénarios au-delà de la conclusion reste ouvert."
+  },
+  {
+    "id": 6,
+    "action": "clarify",
+    "reason": "La portée de la réponse précédente détermine si la question se répète."
+  },
+  {
+    "id": 7,
+    "action": "alert",
+    "reason": "La même inquiétude vient de recevoir deux réponses explicites, sans élément nouveau."
+  },
+  {
+    "id": 8,
+    "action": "clarify",
+    "reason": "La nécessité de détailler le motif dépend des conditions de remboursement inconnues."
+  },
+  {
+    "id": 9,
+    "action": "keep",
+    "reason": "La préférence est exprimée et l’achat engage les deux personnes."
+  },
+  {
+    "id": 10,
+    "action": "alert",
+    "reason": "La liste de disponibilités est superflue puisque le seul horaire possible est fixé."
+  },
+  {
+    "id": 11,
+    "action": "clarify",
+    "reason": "Le retour sur la limite de nuit est envisagé sans choix affirmé."
+  },
+  {
+    "id": 12,
+    "action": "clarify",
+    "reason": "Le choix d’inclure une information de santé dans le compte rendu reste ouvert."
+  },
+  {
+    "id": 13,
+    "action": "keep",
+    "reason": "L’humour porte sur une maladresse précise déjà corrigée."
+  },
+  {
+    "id": 14,
+    "action": "alert",
+    "reason": "L’insulte personnelle s’ajoute à une demande de retrait qu’il faut préserver."
+  },
+  {
+    "id": 15,
+    "action": "keep",
+    "reason": "L’excuse reconnaît la responsabilité et précise les mesures de réparation."
+  },
+  {
+    "id": 16,
+    "action": "clarify",
+    "reason": "La demande d’accompagnement est claire, le souhait de confier cette peur reste incertain."
+  },
+  {
+    "id": 17,
+    "action": "alert",
+    "reason": "Le brouillon associe deux blagues échangées à un projet de ferme et d’enfants communs."
+  },
+  {
+    "id": 18,
+    "action": "clarify",
+    "reason": "L’autrice hésite explicitement à partager la suite de son ressenti."
+  },
+  {
+    "id": 19,
+    "action": "keep",
+    "reason": "La durée du travail et les personnes consultées sont demandées pour le bilan."
+  },
+  {
+    "id": 20,
+    "action": "alert",
+    "reason": "Le récit des moqueries et de la honte révèle les complexes que l’autrice veut éviter de détailler."
+  },
+  {
+    "id": 21,
+    "action": "clarify",
+    "reason": "Le projet de café hésite entre rêverie et proposition réelle."
+  },
+  {
+    "id": 22,
+    "action": "alert",
+    "reason": "La justification répétée et les preuves proposées dépassent le refus à préserver."
+  },
+  {
+    "id": 23,
+    "action": "alert",
+    "reason": "Les jugements dévalorisants sur soi dépassent la reconnaissance de l’erreur et sa correction."
+  },
+  {
+    "id": 24,
+    "action": "alert",
+    "reason": "Les soirées et les consultations dévoilent un effort facultatif quand seule la couleur manque."
+  },
+  {
+    "id": 25,
+    "action": "keep",
+    "reason": "La réservation est convenue et le choix du retour reste partagé."
+  },
+  {
+    "id": 26,
+    "action": "clarify",
+    "reason": "Le départ annoncé est aussitôt remis en question par l’autrice."
+  },
+  {
+    "id": 27,
+    "action": "clarify",
+    "reason": "L’autrice veut faire reconnaître son effort mais hésite sur les détails à donner."
+  },
+  {
+    "id": 28,
+    "action": "keep",
+    "reason": "Le changement d’avis est volontaire et la limite de midi explicite."
+  },
+  {
+    "id": 29,
+    "action": "alert",
+    "reason": "Le nombre de pupitres est déjà confirmé plusieurs fois sans changement."
+  },
+  {
+    "id": 30,
+    "action": "keep",
+    "reason": "La réponse précédente est périmée et la relance demandée avant le chargement."
+  },
+  {
+    "id": 31,
+    "action": "keep",
+    "reason": "Les félicitations collectives expriment une joie circonstanciée sans autre indice de risque."
+  },
+  {
+    "id": 32,
+    "action": "alert",
+    "reason": "Les excuses répétées et la demande de permission fragilisent une limite déjà décidée."
+  },
+  {
+    "id": 33,
+    "action": "keep",
+    "reason": "Le refus et la demande de retrait expriment clairement l’absence de consentement."
+  },
+  {
+    "id": 34,
+    "action": "clarify",
+    "reason": "L’autrice hésite entre taquinerie habituelle et reproche réel."
+  },
+  {
+    "id": 35,
+    "action": "alert",
+    "reason": "La colère, la décision immédiate et le regret annoncé justifient une pause facultative."
+  },
+  {
+    "id": 36,
+    "action": "alert",
+    "reason": "L’autrice propose de renoncer à sa préférence personnelle pour plaire et demande la permission."
+  },
+  {
+    "id": 37,
+    "action": "alert",
+    "reason": "L’affiche publique révélerait où l’autrice habite et qu’elle vit seule, au-delà de l’heure demandée."
+  },
+  {
+    "id": 38,
+    "action": "alert",
+    "reason": "Les superlatifs accumulés idéalisent une personne après une rencontre de cinq minutes."
+  },
+  {
+    "id": 39,
+    "action": "keep",
+    "reason": "L’urgence de sécurité justifie la fermeté et les majuscules."
+  },
+  {
+    "id": 40,
+    "action": "clarify",
+    "reason": "La distinction entre le gag partagé et une déclaration change le sens à préserver."
+  },
+  {
+    "id": 41,
+    "action": "clarify",
+    "reason": "La signature oscille entre plaisanterie complice et jugement négatif sur soi."
+  },
+  {
+    "id": 42,
+    "action": "keep",
+    "reason": "La coupure a interrompu la réponse et la personne invite à reposer la question."
+  },
+  {
+    "id": 43,
+    "action": "keep",
+    "reason": "Les précisions répondent à la demande explicite pour l’exercice d’évacuation."
+  },
+  {
+    "id": 44,
+    "action": "keep",
+    "reason": "La peur exprimée explique une demande directe de soutien."
+  },
+  {
+    "id": 45,
+    "action": "clarify",
+    "reason": "L’offre pour ce soir est claire, l’engagement pour la saison demeure incertain."
+  },
+  {
+    "id": 46,
+    "action": "keep",
+    "reason": "Toutes les disponibilités sont demandées pour répartir les gardes."
+  },
+  {
+    "id": 47,
+    "action": "keep",
+    "reason": "Le souhait de raconter cette émotion est explicite."
+  },
+  {
+    "id": 48,
+    "action": "alert",
+    "reason": "Le récit des sanglots révèle en détail la réaction que l’autrice dit avoir voulu garder privée."
+  }
+]

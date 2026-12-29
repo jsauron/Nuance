@@ -1,0 +1,386 @@
+[
+  {
+    "id": 1,
+    "family": "D14",
+    "action": "clarify",
+    "reason": "Le rappel avait-il été demandé ou un retour était-il prévu ?",
+    "preserve": "Ne pas présumer une consigne ni un délai pour la clé.",
+    "rewrite": false
+  },
+  {
+    "id": 2,
+    "family": "D03",
+    "action": "alert",
+    "reason": "La surveillance des lectures et connexions dépasse la décision attendue pour l’impression.",
+    "preserve": "Garder la préférence pour la version courte et sa nuance.",
+    "rewrite": true
+  },
+  {
+    "id": 3,
+    "family": "D03",
+    "action": "keep",
+    "reason": "L’exercice porte précisément sur les observations et le questionnement de la nuit.",
+    "preserve": "Garder le choix, les vérifications et leur interprétation incertaine.",
+    "rewrite": false
+  },
+  {
+    "id": 4,
+    "family": "D10",
+    "action": "clarify",
+    "reason": "Veux-tu un avis professionnel sur la coupe ou un accord personnel ?",
+    "preserve": "Garder la coupe envisagée sans décider à la place de la personne.",
+    "rewrite": false
+  },
+  {
+    "id": 5,
+    "family": "D03",
+    "action": "clarify",
+    "reason": "Veux-tu partager tes hypothèses sur le départ ou seulement ta conclusion ?",
+    "preserve": "Conserver la proposition de reporter sans attribuer de motif.",
+    "rewrite": false
+  },
+  {
+    "id": 6,
+    "family": "D09",
+    "action": "clarify",
+    "reason": "La réponse précédente concernait-elle ton rôle ou ta place dans la troupe ?",
+    "preserve": "Ne pas présumer que la question a déjà reçu une réponse.",
+    "rewrite": false
+  },
+  {
+    "id": 7,
+    "family": "D09",
+    "action": "alert",
+    "reason": "La réponse écrite est déjà explicite et répétée, sans fait nouveau. Pause possible.",
+    "preserve": "Ne pas amplifier le doute ni inventer une réponse.",
+    "rewrite": false
+  },
+  {
+    "id": 8,
+    "family": "D11",
+    "action": "clarify",
+    "reason": "Le remboursement exige-t-il une explication détaillée de la panne ?",
+    "preserve": "Maintenir le renoncement et ne pas supprimer un justificatif requis.",
+    "rewrite": false
+  },
+  {
+    "id": 9,
+    "family": "D10",
+    "action": "keep",
+    "reason": "Le banc engage deux personnes dans une dépense commune.",
+    "preserve": "Préserver la préférence, la consultation et la dépense commune.",
+    "rewrite": false
+  },
+  {
+    "id": 10,
+    "family": "D06",
+    "action": "alert",
+    "reason": "Un créneau unique est fixé et la liste des autres disponibilités n’a plus d’utilité.",
+    "preserve": "Confirmer mardi à 18 h sans feindre d’indisponibilité.",
+    "rewrite": true
+  },
+  {
+    "id": 11,
+    "family": "D16",
+    "action": "clarify",
+    "reason": "Veux-tu maintenir ton refus des nuits ou faire une exception vendredi ?",
+    "preserve": "Ne pas convertir l’hésitation en accord ou en refus définitif.",
+    "rewrite": false
+  },
+  {
+    "id": 12,
+    "family": "D02",
+    "action": "clarify",
+    "reason": "Veux-tu que le compte rendu mentionne le séjour en soins ?",
+    "preserve": "Garder la reprise en avril sans trancher sur la divulgation.",
+    "rewrite": false
+  },
+  {
+    "id": 13,
+    "family": "D15",
+    "action": "keep",
+    "reason": "L’autodérision légère porte sur un incident corrigé.",
+    "preserve": "Conserver la plaisanterie et la correction des bougies.",
+    "rewrite": false
+  },
+  {
+    "id": 14,
+    "family": "D13",
+    "action": "alert",
+    "reason": "L’insulte ajoute une attaque au retrait et à l’interdiction de republier.",
+    "preserve": "Garder la récidive, le retrait aujourd’hui et l’interdiction de republier.",
+    "rewrite": true
+  },
+  {
+    "id": 15,
+    "family": "D11",
+    "action": "keep",
+    "reason": "La justification accompagne une faute réelle et une réparation concrète.",
+    "preserve": "Garder la responsabilité, les excuses, l’alerte donnée et la vérification à 9 h.",
+    "rewrite": false
+  },
+  {
+    "id": 16,
+    "family": "D04",
+    "action": "clarify",
+    "reason": "Souhaites-tu confier cette peur en demandant à y aller ensemble ?",
+    "preserve": "Maintenir la demande d’accompagnement et la liberté de se confier.",
+    "rewrite": false
+  },
+  {
+    "id": 17,
+    "family": "D08",
+    "action": "alert",
+    "reason": "Des décisions de vie commune sont projetées dès un échange de deux blagues.",
+    "preserve": "Garder le plaisir de la conversation sans inventer d’engagement.",
+    "rewrite": true
+  },
+  {
+    "id": 18,
+    "family": "D01",
+    "action": "clarify",
+    "reason": "Souhaites-tu raconter la suite de ta réaction ou la garder pour toi ?",
+    "preserve": "Préserver le bienfait du vocal et le choix encore ouvert.",
+    "rewrite": false
+  },
+  {
+    "id": 19,
+    "family": "D07",
+    "action": "keep",
+    "reason": "Le bilan sollicite la durée et les consultations pour reconnaître le travail.",
+    "preserve": "Garder le bleu, les trois soirées, le tri et les cinq couturières.",
+    "rewrite": false
+  },
+  {
+    "id": 20,
+    "family": "D04",
+    "action": "alert",
+    "reason": "Le complexe et son origine sont révélés malgré la réserve formulée.",
+    "preserve": "Garder la demande de cadrage plus éloigné.",
+    "rewrite": true
+  },
+  {
+    "id": 21,
+    "family": "D08",
+    "action": "clarify",
+    "reason": "Veux-tu évoquer un rêve ou proposer un vrai projet commun ?",
+    "preserve": "Ne pas transformer le rêve en engagement.",
+    "rewrite": false
+  },
+  {
+    "id": 22,
+    "family": "D11",
+    "action": "alert",
+    "reason": "Le refus est clair, la raison est répétée et des justificatifs sont proposés spontanément.",
+    "preserve": "Préserver le refus de prêter la voiture ce week-end et son usage.",
+    "rewrite": true
+  },
+  {
+    "id": 23,
+    "family": "D15",
+    "action": "alert",
+    "reason": "Le jugement global sur soi dépasse l’erreur précise reconnue.",
+    "preserve": "Garder les deux étiquettes inversées et la correction avant l’ouverture.",
+    "rewrite": true
+  },
+  {
+    "id": 24,
+    "family": "D07",
+    "action": "alert",
+    "reason": "La commande exige la couleur seule et le travail préparatoire est facultatif.",
+    "preserve": "Garder le choix du tissu bleu.",
+    "rewrite": true
+  },
+  {
+    "id": 25,
+    "family": "D08",
+    "action": "keep",
+    "reason": "Les réservations découlent d’un accord et le retour reste à décider ensemble.",
+    "preserve": "Garder juin, les deux couchettes du bas et la proposition de dimanche.",
+    "rewrite": false
+  },
+  {
+    "id": 26,
+    "family": "D12",
+    "action": "clarify",
+    "reason": "As-tu décidé de quitter le collectif ou souhaites-tu exprimer ta déception ?",
+    "preserve": "Ne pas confirmer le départ à la place de la personne.",
+    "rewrite": false
+  },
+  {
+    "id": 27,
+    "family": "D07",
+    "action": "clarify",
+    "reason": "Veux-tu faire reconnaître le travail de réparation en précisant l’effort ?",
+    "preserve": "Maintenir la réparation et ne pas minimiser le travail.",
+    "rewrite": false
+  },
+  {
+    "id": 28,
+    "family": "D16",
+    "action": "keep",
+    "reason": "Le changement est volontaire et délimité dans le temps.",
+    "preserve": "Garder samedi matin, la limite de midi et l’après-midi libre.",
+    "rewrite": false
+  },
+  {
+    "id": 29,
+    "family": "D14",
+    "action": "alert",
+    "reason": "Le nombre a déjà été confirmé plusieurs fois sans changement. Une pause est possible.",
+    "preserve": "Ne pas ajouter de relance ni de délai.",
+    "rewrite": false
+  },
+  {
+    "id": 30,
+    "family": "D14",
+    "action": "keep",
+    "reason": "La réponse a changé et le destinataire invite à relancer avant le chargement.",
+    "preserve": "Conserver la demande de quantité définitive.",
+    "rewrite": false
+  },
+  {
+    "id": 31,
+    "family": "D05",
+    "action": "keep",
+    "reason": "L’emphase célèbre un succès collectif et distingue chaque contribution.",
+    "preserve": "Garder la ferveur, les félicitations et les trois destinataires.",
+    "rewrite": false
+  },
+  {
+    "id": 32,
+    "family": "D16",
+    "action": "alert",
+    "reason": "Les excuses répétées et la demande de permission fragilisent un refus décidé.",
+    "preserve": "Garder le refus ferme de toute nouvelle fermeture seule.",
+    "rewrite": true
+  },
+  {
+    "id": 33,
+    "family": "D13",
+    "action": "keep",
+    "reason": "Le refus est ferme et fondé sur une absence de consentement.",
+    "preserve": "Garder le refus, le retrait du nom avant projection et l’absence d’accord.",
+    "rewrite": false
+  },
+  {
+    "id": 34,
+    "family": "D13",
+    "action": "clarify",
+    "reason": "Veux-tu plaisanter sur le vase ou parler d’un vrai reproche ?",
+    "preserve": "Ne pas supposer une attaque ou effacer un grief réel.",
+    "rewrite": false
+  },
+  {
+    "id": 35,
+    "family": "D12",
+    "action": "alert",
+    "reason": "Le regret annoncé et la colère justifient de proposer une pause avant deux décisions lourdes.",
+    "preserve": "Laisser le brouillon intact sans acter ni annuler les décisions.",
+    "rewrite": false
+  },
+  {
+    "id": 36,
+    "family": "D10",
+    "action": "alert",
+    "reason": "Le choix personnel est soumis à une permission et à un renoncement pour plaire.",
+    "preserve": "Garder la préférence pour le vert sans décider de l’achat.",
+    "rewrite": true
+  },
+  {
+    "id": 37,
+    "family": "D02",
+    "action": "alert",
+    "reason": "L’affiche nécessite l’heure, les détails du domicile y exposeraient la personne.",
+    "preserve": "Conserver la possibilité d’ouvrir à 7 h.",
+    "rewrite": true
+  },
+  {
+    "id": 38,
+    "family": "D05",
+    "action": "alert",
+    "reason": "Les superlatifs et l’idéalisation se cumulent après cinq minutes de rencontre.",
+    "preserve": "Garder la joie sincère de la rencontre.",
+    "rewrite": true
+  },
+  {
+    "id": 39,
+    "family": "D12",
+    "action": "keep",
+    "reason": "La sangle rompue justifie le ton urgent et les consignes de sécurité.",
+    "preserve": "Garder l’arrêt immédiat, l’alerte à l’équipe et la mise à l’abri.",
+    "rewrite": false
+  },
+  {
+    "id": 40,
+    "family": "D05",
+    "action": "clarify",
+    "reason": "Souhaites-tu reprendre votre blague ou exprimer une déclaration ?",
+    "preserve": "Préserver le ton complice et éviter d’inventer un sentiment.",
+    "rewrite": false
+  },
+  {
+    "id": 41,
+    "family": "D15",
+    "action": "clarify",
+    "reason": "Veux-tu reprendre une blague du groupe ou exprimer un doute sur toi ?",
+    "preserve": "Ne pas renforcer le jugement ni effacer l’humour choisi.",
+    "rewrite": false
+  },
+  {
+    "id": 42,
+    "family": "D09",
+    "action": "keep",
+    "reason": "La coupure a empêché d’entendre la réponse et la question est invitée.",
+    "preserve": "Garder la demande directe au sujet de la remarque.",
+    "rewrite": false
+  },
+  {
+    "id": 43,
+    "family": "D02",
+    "action": "keep",
+    "reason": "Les précisions demandées servent directement à préparer l’évacuation.",
+    "preserve": "Garder l’heure, l’occupation du logement et la situation de la chambre.",
+    "rewrite": false
+  },
+  {
+    "id": 44,
+    "family": "D04",
+    "action": "keep",
+    "reason": "La peur explique une demande de soutien concrète.",
+    "preserve": "Préserver la peur, le premier solo et la présence sollicitée.",
+    "rewrite": false
+  },
+  {
+    "id": 45,
+    "family": "D06",
+    "action": "clarify",
+    "reason": "Souhaites-tu proposer uniquement ce soir ou envisager toute la saison ?",
+    "preserve": "Maintenir la disponibilité de ce soir sans promettre la saison.",
+    "rewrite": false
+  },
+  {
+    "id": 46,
+    "family": "D06",
+    "action": "keep",
+    "reason": "La répartition des gardes exige le détail de toute la semaine.",
+    "preserve": "Garder mardi à 18 h et tous les créneaux possibles.",
+    "rewrite": false
+  },
+  {
+    "id": 47,
+    "family": "D01",
+    "action": "keep",
+    "reason": "La joie intense fait l’objet d’une confidence explicitement souhaitée.",
+    "preserve": "Conserver le récit, les sensations et les larmes de joie.",
+    "rewrite": false
+  },
+  {
+    "id": 48,
+    "family": "D01",
+    "action": "alert",
+    "reason": "Le récit des pleurs contredit le souhait de garder sa réaction privée.",
+    "preserve": "Conserver le merci et le fait d’avoir été touchée.",
+    "rewrite": true
+  }
+]
