@@ -124,7 +124,7 @@ def report(mode, rows):
         result["model"] = provider.MODEL
         result["http"] = Counter(r["http"] for r in rows)
         result["reported_usd"] = round(sum(provider.cost_usd(r["input_tokens"], r["output_tokens"])
-                                           for r in rows), 6)
+                                           for r in rows), 7)
     ok = [r for r in rows if r["status"] == "ok"]
     result["success_ms"] = timing([r["ms"] for r in ok])
     if not ok:
@@ -146,7 +146,7 @@ def report(mode, rows):
 def main():
     args = sys.argv[1:]
     if args == ["--report"]:
-        for mode in ("apple", "decision"):
+        for mode in ("apple", "decision", "openai"):
             rows = json.loads((HERE / (mode + ".json")).read_bytes())
             print(json.dumps(report(mode, rows), ensure_ascii=False, sort_keys=True))
         return 0
