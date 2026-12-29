@@ -44,7 +44,8 @@ struct DraftSnapshot: Equatable {
         return (before + value).utf8.elementsEqual(left.utf8) && right.utf8.elementsEqual(after.utf8)
     }
     func acceptsSelection(_ current: Self, replacement: String) -> Bool {
-        guard !hasSelection, document == current.document, let selected = current.selected,
+        guard !hasSelection, before != nil, after != nil,
+              document == current.document, let selected = current.selected,
               current.before == "", current.after == "",
               selected.utf8.elementsEqual(draft.utf8) else { return false }
         return current.canReplace(current, with: replacement)

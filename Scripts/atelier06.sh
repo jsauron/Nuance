@@ -6,6 +6,7 @@ for n in 02 03 04 05 06; do
 done
 Scripts/check.sh
 Scripts/benchmark.sh --strict
+Evaluation/run-pipeline.sh
 work=$(mktemp -d)
 trap 'rm -f "$work/performance"; rmdir "$work"' EXIT
 swiftc -O -D RULES_ONLY Core/*.swift Scripts/Performance06.swift -o "$work/performance"
