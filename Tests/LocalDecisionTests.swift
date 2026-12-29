@@ -14,6 +14,9 @@ final class LocalDecisionTests: XCTestCase {
         XCTAssertFalse(ReviewGuard.permitsProposal(first.rewrite, draft: draft, details: .init(intention: .boundary)))
         XCTAssertFalse(ReviewGuard.permitsProposal(first.rewrite, draft: draft, details: details, turns: [Turn(speaker: .other, text: "Non.")]))
         XCTAssertFalse(ReviewGuard.permitsProposal("Je refuse. Tu m’en veux ?", draft: "Je refuse. Tu m’en veux ? Promis ?", details: details))
+        for prefix in ["Je voulais… ", "Je veux plus en parler. "] {
+            XCTAssertFalse(ReviewGuard.permitsProposal(prefix + "Tu m’en veux ?", draft: prefix + draft, details: details))
+        }
     }
 
     func testEachFamilyHasConsistentCueAndGuidance() {

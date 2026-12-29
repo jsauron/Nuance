@@ -98,7 +98,9 @@ enum ReviewGuard {
         // A faithful first question can remain visible. The separate panel
         // check still withholds a second option when an intention was chosen.
         if details.intention == .feeling, LocalReview.feelingPair(draft)?.rewrite != candidate {
-            return turns.isEmpty && details.situation.isEmpty && RewriteRule.isConfirmation(candidate, draft: draft)
+            guard turns.isEmpty, details.situation.isEmpty,
+                  RewriteRule.isConfirmation(candidate, draft: draft) else { return false }
+            return RewriteRule.verifies(candidate, draft: draft)
         }
         if RewriteRule.verifies(candidate, draft: draft) { return true }
         // A request for an explanation, an explicit intention or a private note
