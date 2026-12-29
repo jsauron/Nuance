@@ -1,6 +1,21 @@
 import XCTest
 
 final class LocalDecisionTests: XCTestCase {
+    func testAConfirmedQuestionCanStayVisibleWithoutOfferingASecondVersion() {
+        let draft = "Tu m’en veux ? Promis ?"
+        let details = ReviewContext(intention: .feeling)
+        let local = NuanceEngine.fallback(draft)
+        let first = Advice(exposure: local.exposure, signal: local.signal, counsel: local.counsel,
+                           rewrite: "M’en veux-tu ?", source: "IA locale · Apple")
+        let card = ReviewPresentation(advice: first, draft: draft, options: details, passage: nil)
+        XCTAssertEqual(card.rewrite, first.rewrite)
+        XCTAssertFalse(card.permits(local, for: draft, options: details))
+        XCTAssertFalse(ReviewGuard.permitsProposal("Tu m’en veux.", draft: draft, details: details))
+        XCTAssertFalse(ReviewGuard.permitsProposal(first.rewrite, draft: draft, details: .init(intention: .boundary)))
+        XCTAssertFalse(ReviewGuard.permitsProposal(first.rewrite, draft: draft, details: details, turns: [Turn(speaker: .other, text: "Non.")]))
+        XCTAssertFalse(ReviewGuard.permitsProposal("Je refuse. Tu m’en veux ?", draft: "Je refuse. Tu m’en veux ? Promis ?", details: details))
+    }
+
     func testEachFamilyHasConsistentCueAndGuidance() {
         for family in ReserveFamily.allCases {
             let indicator = family.indicator

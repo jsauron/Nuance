@@ -91,10 +91,14 @@ enum ReviewGuard {
               privateOutput(candidate, draft: draft, sources: sources) else { return false }
         guard details.intention != .boundary, !ExplicitProtection.ambiguousChoice(draft),
               ExplicitProtection.pressure(draft) == nil else { return false }
-        if details.intention == .feeling, LocalReview.feelingPair(draft)?.rewrite != candidate { return false }
         if ExplicitProtection.limit(draft) != nil {
             guard turns.isEmpty, details.allowsReserve, let option = ReserveRewrite.suggestion(draft) else { return false }
             return option.family == .d13 && option.text.utf8.elementsEqual(candidate.utf8)
+        }
+        // A faithful first question can remain visible. The separate panel
+        // check still withholds a second option when an intention was chosen.
+        if details.intention == .feeling, LocalReview.feelingPair(draft)?.rewrite != candidate {
+            return turns.isEmpty && details.situation.isEmpty && RewriteRule.isConfirmation(candidate, draft: draft)
         }
         if RewriteRule.verifies(candidate, draft: draft) { return true }
         // A request for an explanation, an explicit intention or a private note
@@ -206,7 +210,7 @@ enum RewriteRule {
         return ["Je veux ", "J’ai envie de "].contains { candidate == $0 + meeting + " à mon rythme" }
     }
 
-    private static func isConfirmation(_ candidate: String, draft: String) -> Bool {
+    static func isConfirmation(_ candidate: String, draft: String) -> Bool {
         guard let question = confirmation(draft), LocalReview.match(draft)?.0 == .checking else { return false }
         if question.rewrite == candidate { return true }
         return LocalReview.normalized(question.rewrite) == "tu m’en veux ?" &&

@@ -45,6 +45,10 @@ Le [jeu de transfert](../../Evaluation/TransferV1.txt) a été rédigé séparé
 - Le banc L05 distingue deux situations sur six lorsque l’auteur d’un tour change. Les 16 paires historiques en contexte libre restent indifférenciées. L’objectif explicite et le texte libre arbitraire doivent rester séparés dans les évaluations.
 - Les 200 cas historiques et les 337 contrôles restent conformes. Les tests de délai, de rejet et de contradiction utilisent des réponses synthétiques. Les essais de sécurité ont conduit à restreindre les pauses en cas de relance, protéger les demandes d’aide et les refus, traiter les citations et contrôler les deux bords du texte avant une sélection tardive.
 
+### Régression de présentation
+
+La première exécution iOS de la PR 58 a identifié deux assertions en échec dans un même test de carte. Le filtre « Dire mon ressenti » masquait aussi la première version d’une question de confirmation fidèle. Le contrôle prend désormais en compte ce type de question reconnu, en l’absence d’extrait ou de situation libre. La seconde version reste masquée et les protections de limite et de choix restent prioritaires. Le cas est reproduit séparément dans [LocalDecisionTests](../../Tests/LocalDecisionTests.swift) et le test du panneau demeure inchangé.
+
 ## Temps de détection
 
 Deux passages du banc optimisé, 100 mesures par taille et par version. Les cinq exemples de chaque groupe sont synthétiques et réutilisés. Sur les textes courts, les deux mesures montrent un surcoût. Sur les textes longs, l’écart est variable. La seconde passe de détection s’arrête au-delà de 600 caractères. L’analyse principale traite toujours les textes plus longs dans la limite de 2 000 caractères.
