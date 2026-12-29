@@ -110,28 +110,16 @@ enum NuanceEngine {
         LocalReview.hint(draft)
     }
     static func fallback(_ draft: String, context: [Turn] = [], details: ReviewContext = .init()) -> Advice {
-        if draft.count <= 2000, ReviewGuard.requestsHelp(draft) {
-            return Advice(exposure: "Indéterminée", signal: "Demande d’aide",
-                          counsel: "Conserver · Garde ta demande d’aide et son urgence si tu l’as précisée.",
-                          rewrite: "", source: "Règles locales · sans IA")
-        }
-        let advice = LocalReview.review(draft, context)
-        guard draft.count <= 2000, !draft.isEmpty else { return advice }
-        let local = details.contextualize(advice, draft: draft, turns: context)
-        guard !local.rewrite.isEmpty else { return local }
-        guard !local.counsel.hasPrefix("Conserver · "),
-              ReviewGuard.permitsProposal(local.rewrite, draft: draft, details: details, turns: context) else {
-            return Advice(exposure: local.exposure, signal: local.signal, counsel: local.counsel,
-                          rewrite: "", source: local.source)
-        }
-        return local
+        LocalDecision(draft, context: context, details: details).advice
     }
 
     private static func allowsModel(_ draft: String, details: ReviewContext, local: Advice) -> Bool {
         guard draft.count <= 2000, !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               DraftAttribution.authoredParts(draft) == nil,
               details.intention != .feeling, details.intention != .boundary,
+              !ConversationEvidence.handles(local), !SituationFocus.handles(local), !ExplicitProtection.ambiguousChoice(draft),
               !ReviewGuard.requestsHelp(draft) else { return false }
+        if local.rewrite.isEmpty, local.counsel.hasPrefix("Attendre · ") { return false }
         return !local.counsel.hasPrefix("Conserver · ") || local.signal == "Aucun indice évident"
     }
 

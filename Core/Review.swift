@@ -1,29 +1,5 @@
 import Foundation
 
-enum ReadingCue: String {
-    case neutral = "Nuance"
-    case reserve = "Intimité"
-    case shorten = "Réserve"
-    case clarify = "À clarifier"
-    case pause = "Pause"
-
-    static func compute(_ draft: String) async -> (ReadingCue, String?) {
-        guard !Task.isCancelled else { return (.neutral, nil) }
-        return local(draft)
-    }
-    static func local(_ draft: String) -> (ReadingCue, String?) {
-        guard draft.count <= 2000, let (kind, _) = LocalReview.match(draft),
-              let hint = LocalReview.hint(draft, kind: kind) else { return (.neutral, nil) }
-        switch kind {
-        case .waiting, .monitoring, .privacy, .hesitation, .thought: return (.reserve, hint)
-        case .uncertainty, .unfinished, .checking, .approval, .reciprocity: return (.clarify, hint)
-        case .explanation, .repeated, .availability: return (.shorten, hint)
-        case .escalation, .directAttack: return (.pause, hint)
-        case .boundary: return (.neutral, nil)
-        }
-    }
-}
-
 // Ranges are in the original string. Never join words on opposite sides
 // of a quote. Nil means the ordinary, unsegmented path can be used.
 enum DraftAttribution {
@@ -31,14 +7,15 @@ enum DraftAttribution {
     // Only a few explicit forms of reported or denied speech. Stop at
     // punctuation or a contrast rather than swallowing a new direct attack.
     private static let reported = try! NSRegularExpression(pattern:
-        #"(?im)^[ \t]*>[^\r\n]*|\b(?:"# +
+        #"(?im)^[ \t]*(?:>|(?:autre|message re[çc]u|je cite)[ \t]*[:·])[^\r\n]*|\b(?:"# +
         #"je (?:ne )?(?:dis|pense|crois) (?:pas|plus) que|je ne veux pas (?:te )?dire que|"# +
         #"(?:arr[eê]te de|cesse de) (?:me )?dire que|ne (?:me )?dis pas que|"# +
-        #"(?:il|elle|tu) (?:m[’'])?(?:a |as )?(?:dit|dis|[ée]crit|affirmes?) (?:que|:)"# +
+        #"(?:il|elle|tu) (?:m[’'])?(?:a |as )?(?:dit|dis|[ée]crit|r[ée]pondu|affirmes?)\s*(?:que|:)"# +
         #")(?=\s|$)(?:(?!\bmais\b)[^.!?;,\r\n])*"#)
 
     static func authoredParts(_ draft: String) -> [Substring]? {
         guard draft.count <= 2000 else { return [] }
+        if draft.contains("‘") { return [] }
         var parts: [Substring] = []
         var stack: [Character] = []
         var start = draft.startIndex
@@ -93,8 +70,7 @@ enum LocalReview {
         ["j’ai envie de te confier", "je choisis de t’en parler", "j’ai envie de te parler de", "je souhaite te parler de", "j’ai besoin de ton soutien", "j’ai besoin de ton aide", "j’ai besoin que tu m’écoutes", "je veux me confier"].contains(where: text.contains)
     }
     static func hint(_ draft: String) -> String? {
-        guard draft.count <= 2000, let (kind, _) = match(draft) else { return nil }
-        return hint(draft, kind: kind)
+        LocalFinding(draft)?.hint(for: draft)
     }
     static func hint(_ draft: String, kind: Kind) -> String? {
         guard !ReviewGuard.requestsHelp(draft) else { return nil }
@@ -201,7 +177,7 @@ enum LocalReview {
         return first
     }
 
-    static func match(_ draft: String) -> (Kind, String)? {
+    static func primaryMatch(_ draft: String) -> (Kind, String)? {
         if let parts = DraftAttribution.authoredParts(draft) { return attributedMatch(parts) }
         return matchPlain(draft)
     }
@@ -374,11 +350,16 @@ enum LocalReview {
         guard normalized(clean) != normalized(result) else { return nil }
         return result
     }
+}
+
+extension LocalReview {
     private static func result(_ level: String, _ signal: String, _ tip: String, _ rewrite: String = "") -> Advice {
         Advice(exposure: level, signal: signal, counsel: tip, rewrite: rewrite, source: "Règles locales · sans IA")
     }
 
     private static func withoutSignal(_ draft: String, invited: Bool) -> Advice {
+        if let extra = ReserveSignal.detect(draft),
+           let guidance = extra.family.guidance(passage: extra.passage, invited: invited) { return guidance }
         if invited { return result("Indéterminée", "Réponse à une invitation", "Conserver · On te donne la parole. Tu peux répondre avec le niveau de détail qui te convient.") }
         if let short = concise(draft) {
             return result("Indéterminée", "Version courte", "Tu peux commencer directement par ce que tu veux dire. Garde l’introduction si tu préfères une entrée plus douce.", short)
@@ -389,6 +370,21 @@ enum LocalReview {
         return result("Indéterminée", "Aucun indice évident", "Conserver · Si le message dit ce que tu souhaites partager, garde-le tel quel.")
     }
 
+    private static func attributedAdvice(_ draft: String, parts: [Substring]) -> Advice {
+        // Guidance can target the writer’s words. A partial rewrite could
+        // drop a quote, reverse a denial or weaken an explicit refusal.
+        guard let (kind, phrase) = attributedMatch(parts),
+              let question = hint(draft, kind: kind) else {
+            return result("Indéterminée", "Passage à préciser",
+                          "Conserver · Pour relire seulement tes mots, sélectionne le passage concerné.")
+        }
+        let span = parts.compactMap { part -> String? in
+            guard let range = part.range(of: phrase, options: [.caseInsensitive, .diacriticInsensitive]) else { return nil }
+            return String(part[range].prefix(90))
+        }.first
+        return result("Indéterminée", span.map { "« " + $0 + " »" } ?? "Tes mots", question)
+    }
+
     static func review(_ draft: String, _ context: [Turn]) -> Advice {
         let text = normalized(draft.trimmingCharacters(in: .whitespacesAndNewlines))
         let repeated = context.contains { $0.speaker == .me && normalized($0.text) == text }
@@ -396,18 +392,7 @@ enum LocalReview {
             return result("Indéterminée", "Extrait nécessaire", "Sélectionne entre 1 et 2 000 caractères. Aucun texte tronqué n’a été analysé.")
         }
         if let parts = DraftAttribution.authoredParts(draft) {
-            // Guidance can target the writer’s words. A partial rewrite could
-            // drop a quote, reverse a denial or weaken an explicit refusal.
-            guard let (kind, phrase) = attributedMatch(parts),
-                  let question = hint(draft, kind: kind) else {
-                return result("Indéterminée", "Passage à préciser",
-                              "Conserver · Pour relire seulement tes mots, sélectionne le passage concerné.")
-            }
-            let span = parts.compactMap { part -> String? in
-                guard let range = part.range(of: phrase, options: [.caseInsensitive, .diacriticInsensitive]) else { return nil }
-                return String(part[range].prefix(90))
-            }.first
-            return result("Indéterminée", span.map { "« " + $0 + " »" } ?? "Tes mots", question)
+            return attributedAdvice(draft, parts: parts)
         }
         let invited = ReceivedPrompt.invites(draft, from: context.last)
         let detected = matchPlain(draft)
@@ -470,8 +455,7 @@ enum LocalReview {
         case .boundary:
             return result("Faible", "Limite · " + quote, "Conserver · Tu peux poser cette limite sans ajouter d’excuse.")
         case .reciprocity:
-            let wasAsked = invited || ReceivedPrompt.asksFeeling(context.last)
-            if wasAsked {
+            if invited {
                 return result("Indéterminée", "Réciprocité · " + quote,
                               "Conserver · On te demande ton ressenti. Tu peux le dire franchement et poser ta question si elle compte pour toi.")
             }

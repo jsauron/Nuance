@@ -37,13 +37,15 @@ enum ReviewGuard {
     static func requestsHelp(_ draft: String) -> Bool {
         // Avoid tokenising every draft on the hot path.
         let lower = draft.lowercased()
-        guard ["aide", "besoin", "danger", "secours", "urgen", "ambulance", "pompier", "appelle", "appelez",
-               "bless", "cherch", "reste", "sauve", "menac", "respir"].contains(where: lower.contains) else { return false }
+        guard ["aide", "besoin", "danger", "secours", "urgen", "ambulance", "pompier", "appel", "samu",
+               "bless", "cherch", "reste", "sauve", "menac", "respir", "harcel", "rejoin", "médecin", "medecin"].contains(where: lower.contains) else { return false }
         let requests = [
             "j ai besoin d aide", "j ai besoin de ton aide", "j ai besoin de votre aide",
             "j ai besoin de soutien", "j ai besoin de ton soutien", "j ai besoin que tu m ecoutes",
             "j ai besoin de te parler", "j ai besoin de vous parler", "j ai besoin que tu me rassures",
             "j ai besoin que tu m aides", "peux tu m aider", "tu peux m aider", "pouvez vous m aider",
+            "appelle le samu", "appelez le samu", "appelle le 112", "appelez le 112",
+            "viens me rejoindre tout de suite", "venez me rejoindre tout de suite", "on me harcele", "je suis harcelee", "je suis harcele",
             "je suis en danger", "aide moi", "aidez moi", "au secours",
             "appelle les secours", "appelez les secours", "appelle les pompiers", "appelez les pompiers",
             "appelle une ambulance", "appelez une ambulance", "appelle la police", "appelez la police",
@@ -54,6 +56,7 @@ enum ReviewGuard {
         func matches(_ value: String) -> Bool {
             let words = " " + LocalReview.words(value).joined(separator: " ") + " "
             if requests.contains(where: { words.contains(" " + $0 + " ") }) { return true }
+            if asksForSupport(words) { return true }
             // A lift or a feeling alone need not be an urgent request.
             guard ["reponds moi", "repond moi", "j ai peur", "maintenant"].contains(where: { words.contains(" " + $0 + " ") }) else { return false }
             return ["viens me chercher", "venez me chercher", "reste avec moi", "restez avec moi", "je suis blesse", "je suis blessee"]
@@ -62,6 +65,15 @@ enum ReviewGuard {
         guard matches(draft) else { return false }
         guard let parts = DraftAttribution.authoredParts(draft) else { return true }
         return parts.contains { matches(String($0)) }
+    }
+
+    private static func asksForSupport(_ words: String) -> Bool {
+        let request = #" je (?:te |vous |t )?(?:demande|redemande|prie|implore) "#
+        let help = #"(?:de m aider|ton aide|votre aide|de l aide|(?:d appeler )?(?:les secours|les pompiers|une ambulance|un medecin|la police|le 112|le samu)) "#
+        if words.range(of: request + help, options: .regularExpression) != nil { return true }
+        let call = [" tu peux m appeler ", " peux tu m appeler ", " pourriez vous m appeler ", " tu pourrais m appeler "]
+        return call.contains(where: words.contains) &&
+            [" j ai pleure ", " j ai peur ", " je vais mal ", " je suis seule "].contains(where: words.contains)
     }
 
     // Shared by the engine (including its preview) and both slots of the card.
@@ -77,11 +89,25 @@ enum ReviewGuard {
               !ReceivedPrompt.invites(draft, from: turns.last),
               changesMeaningfulWords(candidate, draft: draft),
               privateOutput(candidate, draft: draft, sources: sources) else { return false }
+        guard details.intention != .boundary, !ExplicitProtection.ambiguousChoice(draft),
+              ExplicitProtection.pressure(draft) == nil else { return false }
+        if ExplicitProtection.limit(draft) != nil {
+            guard turns.isEmpty, details.allowsReserve, let option = ReserveRewrite.suggestion(draft) else { return false }
+            return option.family == .d13 && option.text.utf8.elementsEqual(candidate.utf8)
+        }
+        // A faithful first question can remain visible. The separate panel
+        // check still withholds a second option when an intention was chosen.
+        if details.intention == .feeling, LocalReview.feelingPair(draft)?.rewrite != candidate {
+            guard turns.isEmpty, details.situation.isEmpty,
+                  RewriteRule.isConfirmation(candidate, draft: draft) else { return false }
+            return RewriteRule.verifies(candidate, draft: draft)
+        }
         if RewriteRule.verifies(candidate, draft: draft) { return true }
         // A request for an explanation, an explicit intention or a private note
         // may make an otherwise optional detail essential.
         guard turns.isEmpty, details.allowsReserve else { return false }
         return RewriteRule.verifiesReserve(candidate, draft: draft)
+            || ReserveRewrite.candidate(draft)?.utf8.elementsEqual(candidate.utf8) == true
     }
 
     static func changesMeaningfulWords(_ candidate: String, draft: String) -> Bool {
@@ -186,7 +212,7 @@ enum RewriteRule {
         return ["Je veux ", "J’ai envie de "].contains { candidate == $0 + meeting + " à mon rythme" }
     }
 
-    private static func isConfirmation(_ candidate: String, draft: String) -> Bool {
+    static func isConfirmation(_ candidate: String, draft: String) -> Bool {
         guard let question = confirmation(draft), LocalReview.match(draft)?.0 == .checking else { return false }
         if question.rewrite == candidate { return true }
         return LocalReview.normalized(question.rewrite) == "tu m’en veux ?" &&
@@ -334,7 +360,7 @@ struct ReviewPresentation {
     init(advice: Advice, draft: String, options: ReviewContext, passage: String?) {
         origin = advice.source
         let keep = advice.counsel.hasPrefix("Conserver · ")
-        let privateNote = !options.situation.isEmpty && origin.contains("sans IA")
+        let privateNote = !options.situation.isEmpty && origin.contains("sans IA") && !SituationFocus.handles(advice)
         let candidate = advice.rewrite
         let admissible = !keep && ReviewGuard.permitsProposal(candidate, draft: draft, details: options)
         rewrite = admissible ? candidate : ""
