@@ -31,7 +31,7 @@ struct TrialContext: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Label(session.active.isEmpty ? "Contexte" : "Contexte ajouté", systemImage: "square.3.layers.3d")
                         if session.active.hasPreferences {
-                            Text(session.active.label).font(.subheadline).foregroundStyle(.secondary)
+                            Text(session.active.label).font(.subheadline).foregroundStyle(Color.primary)
                         }
                     }
                 }
@@ -108,7 +108,10 @@ struct TrialContext: View {
             }
             .pickerStyle(.inline)
         } label: {
-            LabeledContent("Relation", value: preview.relationship == .unspecified ? "Non précisée" : preview.relationship.rawValue)
+            LabeledContent("Relation") {
+                Text(preview.relationship == .unspecified ? "Non précisée" : preview.relationship.rawValue)
+                    .fontWeight(.semibold).foregroundStyle(nuanceBlue)
+            }
         }
         DisclosureGroup {
             Picker("Intention", selection: choices.intention) {
@@ -118,7 +121,10 @@ struct TrialContext: View {
             }
             .pickerStyle(.inline)
         } label: {
-            LabeledContent("Intention", value: preview.intention == .unspecified ? "Non précisée" : preview.intention.rawValue)
+            LabeledContent("Intention") {
+                Text(preview.intention == .unspecified ? "Non précisée" : preview.intention.rawValue)
+                    .fontWeight(.semibold).foregroundStyle(nuanceBlue)
+            }
         }
         if let previous = saved {
             Button("Reprendre · " + previous.label) {

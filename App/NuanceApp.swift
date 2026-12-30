@@ -183,6 +183,10 @@ struct SandboxView: View {
             .scrollContentBackground(.hidden)
             .background(NuanceCanvas())
             .navigationTitle("Essai privé")
+            #if os(iOS)
+                .toolbarBackground(Color(uiColor: .systemGroupedBackground), for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+            #endif
             #if targetEnvironment(simulator)
                 .toolbar {
                     if ProcessInfo.processInfo.arguments.contains("-NuanceReplacementFixture") {
