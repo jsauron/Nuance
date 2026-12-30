@@ -22,10 +22,11 @@ import subprocess
 import sys
 
 folder = Path(sys.argv[1])
-groups = ("Courts (≤ 80 caractères)", "Longs (1 900 à 2 000 caractères)")
+lengths = ("Courts (≤ 80 caractères)", "Longs (1 900 à 2 000 caractères)")
+groups = [f"{label} · {step}" for label in lengths for step in ("Signal", "Relecture")]
 versions = ("base", "current")
 times = {(g, v): [] for g in groups for v in versions}
-alerts = dict.fromkeys(times, 0)
+counts = dict.fromkeys(times, 0)
 
 # Alternating AB / BA pairs reduce the effect of machine load and warm-up.
 # Only aggregate numbers reach the log or GitHub summary.
@@ -42,14 +43,14 @@ for version in ("base", "current", "current", "base") * 2:
         if count > len(durations) or min(durations) <= 0:
             sys.exit("Mesures invalides dans le banc Swift.")
         times[group, version].extend(durations)
-        alerts[group, version] += count
+        counts[group, version] += count
 
 report = [
-    f"### Détection locale à chaud · base `{sys.argv[2][:12]}` et version proposée",
+    f"### Signal et relecture locale à chaud · base `{sys.argv[2][:12]}` et version proposée",
     "Mac, règles Swift seules, 5 textes fictifs par longueur, 100 mesures par version. "
-    "Frappe, attente, rendu et génération exclus. Écarts indicatifs à examiner en revue.",
+    "Signal = alertes. Relecture = variantes admises après validation de la carte. Frappe, attente, rendu et génération exclus. Écarts indicatifs à examiner en revue.",
     "",
-    "| Textes | Médiane (ms) | Écart | p95 (ms) | Écart | Alertes sur 100 |",
+    "| Textes | Médiane (ms) | Écart | p95 (ms) | Écart | Résultats sur 100 |",
     "|---|---:|---:|---:|---:|---:|",
 ]
 for group in groups:
@@ -59,7 +60,7 @@ for group in groups:
     cells = [group]
     for a, b in [(median(before), median(after)), (before[94], after[94])]:
         cells.extend([f"{a / 1e6:.3f} → {b / 1e6:.3f}", f"{(b / a - 1):+.1%}"])
-    cells.append(f"{alerts[group, 'base']} → {alerts[group, 'current']}")
+    cells.append(f"{counts[group, 'base']} → {counts[group, 'current']}")
     report.append("| " + " | ".join(cells) + " |")
 
 summary = "\n".join(report)

@@ -1,66 +1,6 @@
 import Foundation
 
-/// A temporary, editable preview. Only the user may confirm the proposed speakers.
-struct ContextExchange {
-    struct Line {
-        let speaker: Speaker?
-        let text: String
-
-        init(_ source: String) {
-            let labels: [(String, Speaker)] = [
-                ("Moi", .me), ("Message reçu", .other), ("Autre", .other)
-            ]
-            let parts = source.split(maxSplits: 1, omittingEmptySubsequences: false) { $0 == ":" || $0 == "·" }
-            if parts.count == 2,
-               let label = labels.first(where: { parts[0].trimmingCharacters(in: .whitespaces) == $0.0 }),
-               !parts[1].trimmingCharacters(in: .whitespaces).isEmpty {
-                speaker = label.1
-                text = parts[1].trimmingCharacters(in: .whitespaces)
-            } else {
-                speaker = nil
-                text = source
-            }
-        }
-
-        static func encoded(_ text: String, by author: Speaker?) -> String {
-            guard let author else { return text }
-            return (author == .me ? "Moi · " : "Message reçu · ") + text
-        }
-    }
-
-    private let source: [String]
-    let lines: [Line]
-    let isBlock: Bool
-
-    init(_ text: String) {
-        let parts = text.split(whereSeparator: \.isNewline).map(String.init)
-        let block = parts.count > 6
-        isBlock = block
-        source = block ? [text] : parts
-        lines = block ? [] : parts.map(Line.init)
-    }
-
-    /// Never silently discard an early line when ContextBuffer reaches its limit.
-    static func confirmedTurns(in text: String) -> [Turn] {
-        guard text.count <= ReviewContext.limit else { return [] }
-        let exchange = ContextExchange(text)
-        var buffer = ContextBuffer()
-        for line in exchange.lines {
-            guard let author = line.speaker else { return [] }
-            buffer.add(line.text, as: author)
-        }
-        guard buffer.turns.count == exchange.lines.count else { return [] }
-        return buffer.consume()
-    }
-
-    // Use one representation per excerpt, both for model input and for the card.
-    static func reviewInput(_ choices: ReviewContext) -> (options: ReviewContext, turns: [Turn]) {
-        let turns = confirmedTurns(in: choices.situation)
-        var options = choices
-        if !turns.isEmpty { options.situation = "" }
-        return (options, turns)
-    }
-
+extension ContextExchange {
     func changingSpeaker(at index: Int) -> String? {
         guard lines.indices.contains(index) else { return nil }
         let next: Speaker? = switch lines[index].speaker {

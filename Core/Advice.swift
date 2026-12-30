@@ -1,22 +1,66 @@
 import Foundation
 
+// Labels are presentation only. A translated explanation or an excerpt that
+// happens to match a label must never change the decision or unlock a rewrite.
 struct Advice: Equatable {
+    enum Action: String {
+        case review = ""
+        case keep = "Conserver · "
+        case pause = "Attendre · "
+        case rephrase = "Reformuler · "
+    }
+
+    enum Topic {
+        case general, noSignal, uncertainFeeling, repeatedTurn, alternative, conversation, clarification, situation
+    }
+
+    enum Origin: Equatable {
+        case rules, fallback(String), apple, appleVariant, localVariant
+
+        var isLocal: Bool {
+            switch self {
+            case .rules, .fallback: return true
+            case .apple, .appleVariant, .localVariant: return false
+            }
+        }
+
+        var label: String {
+            switch self {
+            case .rules: return "Règles locales · sans IA"
+            case let .fallback(reason): return Self.rules.label + " · " + reason
+            case .apple: return "IA locale · Apple"
+            case .appleVariant: return "Conseil local · Variante IA Apple"
+            case .localVariant: return "Conseil IA Apple · Variante locale"
+            }
+        }
+    }
+
     let exposure: String
     let signal: String
-    let counsel: String
+    let explanation: String
     let rewrite: String
-    let source: String
+    var action: Action = .review
+    var topic: Topic = .general
+    var origin: Origin = .rules
+    var counsel: String { action.rawValue + explanation }
+    var source: String { origin.label }
+
     // A rejected generation is not evidence that the draft needs no review.
     func afterRejectedResponse(_ reason: String = "Réponse écartée") -> Advice {
-        let fallback = withReason(reason)
-        guard signal == "Aucun indice évident", rewrite.isEmpty else { return fallback }
+        guard topic == .noSignal, rewrite.isEmpty else { return withReason(reason) }
         return Advice(exposure: exposure, signal: "Relecture incertaine",
-                      counsel: "Je n’ai pas de conseil assez fiable pour ce passage.",
-                      rewrite: "", source: fallback.source)
+                      explanation: "Je n’ai pas de conseil assez fiable pour ce passage.",
+                      rewrite: "", origin: .fallback(reason))
     }
 
     func withReason(_ reason: String) -> Advice {
-        Advice(exposure: exposure, signal: signal, counsel: counsel, rewrite: rewrite,
-               source: "Règles locales · sans IA · " + reason)
+        var copy = self
+        copy.origin = .fallback(reason)
+        return copy
+    }
+
+    func adapting(_ tip: String, _ action: Action, rewrite: String = "") -> Advice {
+        Advice(exposure: exposure, signal: signal, explanation: tip, rewrite: rewrite,
+               action: action, topic: topic, origin: origin)
     }
 }

@@ -171,7 +171,7 @@ enum RewriteRule {
         if text.contains("si tu pouvais "), refersToPast(clean) { return false }
         if isConfirmation(candidate, draft: clean) || rephrasesQuestion(candidate, draft: clean) { return true }
         if movesCondition(candidate, draft: clean) { return true }
-        if LocalReview.concise(clean) == candidate || LocalReview.alternative(clean) == candidate { return true }
+        if LocalReview.concise(clean) == candidate || LocalReview.alternative(clean)?.text == candidate { return true }
         if hesitation(clean) == candidate || explanation(clean) == candidate { return true }
         // These two recognised pairs fold accents and discard punctuation. Never
         // let that normalisation discard digits, symbols or a separate request.
@@ -351,25 +351,25 @@ struct ReviewPresentation {
     let reason: String
     let more: String
     let rewrite: String
-    let origin: String
+    private let provider: Advice.Origin
+    var origin: String { provider.label }
 
     var localOrigin: String {
-        origin == "IA locale · Apple" ? "Conseil IA Apple · Variante locale" : "Règles locales · sans IA"
+        provider == .apple ? Advice.Origin.localVariant.label : Advice.Origin.rules.label
     }
 
     init(advice: Advice, draft: String, options: ReviewContext, passage: String?) {
-        origin = advice.source
-        let keep = advice.counsel.hasPrefix("Conserver · ")
-        let privateNote = !options.situation.isEmpty && origin.contains("sans IA") && !SituationFocus.handles(advice)
+        provider = advice.origin
+        let keep = advice.action == .keep
+        let privateNote = !options.situation.isEmpty && provider.isLocal && !SituationFocus.handles(advice)
         let candidate = advice.rewrite
         let admissible = !keep && ReviewGuard.permitsProposal(candidate, draft: draft, details: options)
         rewrite = admissible ? candidate : ""
         if keep { kind = .keep }
-        else if advice.counsel.hasPrefix("Attendre · ") { kind = .pause }
+        else if advice.action == .pause { kind = .pause }
         else { kind = admissible ? .proposal : .review }
 
-        let tip = advice.counsel.replacingOccurrences(of: #"^(Conserver|Reformuler|Attendre) · "#,
-                                                      with: "", options: .regularExpression)
+        let tip = advice.explanation
         let split = tip.range(of: #"[.!?…](?=\s)"#, options: .regularExpression)
         let preview = split.map { String(tip[..<$0.upperBound]) } ?? tip
         let rest = split.map { String(tip[$0.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
@@ -382,9 +382,9 @@ struct ReviewPresentation {
     // this exact draft before Apple returned a distinct first suggestion.
     func permits(_ other: Advice, for draft: String, options: ReviewContext) -> Bool {
         let value = other.rewrite
-        guard !rewrite.isEmpty, options.isEmpty, other.source.hasPrefix("Règles locales"),
-              origin == "IA locale · Apple" || origin == "Conseil local · Variante IA Apple",
-              !other.counsel.hasPrefix("Conserver · "),
+        guard !rewrite.isEmpty, options.isEmpty, other.origin.isLocal,
+              provider == .apple || provider == .appleVariant,
+              other.action != .keep,
               ReviewGuard.permitsProposal(value, draft: draft, details: options) else { return false }
         return LocalReview.words(rewrite) != LocalReview.words(value)
     }

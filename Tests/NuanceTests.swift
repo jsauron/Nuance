@@ -3,7 +3,7 @@ final class ReviewDecisionTests: XCTestCase {
     func testDeadlineIncludesPreparationAndRejectsLateResultsEvenBeforeTimeoutRuns() {
         let window = ReviewWindow()
         let local = NuanceEngine.fallback("Le dossier est prêt.")
-        let response = Advice(exposure: "", signal: "Essai", counsel: "Conseil", rewrite: "", source: "IA locale · Apple")
+        let response = Advice(exposure: "", signal: "Essai", explanation: "Conseil", rewrite: "", origin: .apple)
         let limit = window.start.advanced(by: .milliseconds(2500))
         XCTAssertEqual(window.deadline, limit)
         XCTAssertEqual(window.resolve(response, local: local, now: limit.advanced(by: .milliseconds(-1))), response)

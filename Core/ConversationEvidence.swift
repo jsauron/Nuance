@@ -14,11 +14,13 @@ enum ConversationEvidence: String {
     case deadline = "Échéance à préserver"
 
     static func handles(_ advice: Advice) -> Bool {
-        advice.rewrite.isEmpty && Self(rawValue: advice.signal) != nil
+        advice.rewrite.isEmpty && (advice.topic == .conversation || advice.topic == .clarification)
     }
 
-    private func result(_ base: Advice, _ tip: String) -> Advice {
-        Advice(exposure: base.exposure, signal: rawValue, counsel: tip, rewrite: "", source: base.source)
+    private func result(_ base: Advice, _ tip: String, action: Advice.Action = .review) -> Advice {
+        let clarify = [.choice, .pace, .discretion, .personal].contains(self)
+        return Advice(exposure: base.exposure, signal: rawValue, explanation: tip, rewrite: "", action: action,
+                      topic: clarify ? .clarification : .conversation, origin: base.origin)
     }
 
     static func review(_ base: Advice, draft: String, turns: [Turn], intention: Intention) -> Advice? {
@@ -29,8 +31,8 @@ enum ConversationEvidence: String {
         let last = turns.last
         let question = ReceivedPrompt.isQuestion(draft)
         if refusalIsExplicit(text), !question {
-            if base.counsel.hasPrefix("Conserver · "), base.signal != "Aucun indice évident" { return base }
-            return refusal.result(base, "Conserver · Tu peux maintenir ton refus sans te justifier.")
+            if base.action == .keep, base.topic != .noSignal { return base }
+            return refusal.result(base, "Tu peux maintenir ton refus sans te justifier.", action: .keep)
         }
         if !question, let decision = consent(base, text: text, turns: turns) { return decision }
         guard !LocalReview.chosenConfidence(LocalReview.normalized(draft)),
@@ -63,20 +65,20 @@ enum ConversationEvidence: String {
     }
 
     private static func followUp(_ base: Advice, question: Bool, text: String, turns: [Turn]) -> Advice? {
-        if base.signal == "Déjà dans tes messages importés", hasDeadline(text) {
-            return deadline.result(base, "Conserver · Tu peux rappeler l’échéance si elle compte toujours.")
+        if base.topic == .repeatedTurn, hasDeadline(text) {
+            return deadline.result(base, "Tu peux rappeler l’échéance si elle compte toujours.", action: .keep)
         }
         guard question, !text.isEmpty else { return nil }
         if let reply = turns.last?.statement(by: .other) {
             if answered(text, by: reply) {
-                return assurance.result(base, "Attendre · Tu as déjà reçu une réponse à cette question. Qu’est-ce qui reste à éclaircir ?")
+                return assurance.result(base, "Tu as déjà reçu une réponse à cette question. Qu’est-ce qui reste à éclaircir ?", action: .pause)
             }
             if let decision = pending(base, text: text, reply: reply, turns: turns) { return decision }
         }
         guard let last = turns.last, ReceivedPrompt.isQuestion(last.text),
               last.words(by: .me) == text, !hasDeadline(text),
               isReminder(text) else { return nil }
-        return reminder.result(base, "Attendre · Tu as déjà posé cette question dans l’extrait. Tu peux attendre si rien n’a changé.")
+        return reminder.result(base, "Tu as déjà posé cette question dans l’extrait. Tu peux attendre si rien n’a changé.", action: .pause)
     }
 
     private static func answered(_ question: String, by reply: String) -> Bool {
@@ -110,7 +112,7 @@ enum ConversationEvidence: String {
         guard reply.range(of: promise + timing, options: .regularExpression) != nil else { return nil }
         let suffix = String(text.dropFirst(request.count))
         if suffix.range(of: "^ " + deadlinePhrase + "$", options: .regularExpression) != nil {
-            return deadline.result(base, "Conserver · Garde l’échéance qui précise quand tu as besoin d’une réponse.")
+            return deadline.result(base, "Garde l’échéance qui précise quand tu as besoin d’une réponse.", action: .keep)
         }
         guard text == request else { return nil }
         // The excerpt has no reliable timestamps. A promise alone cannot establish a delay.

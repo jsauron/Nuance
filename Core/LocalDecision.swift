@@ -18,8 +18,8 @@ struct LocalDecision {
         }
         if ReviewGuard.requestsHelp(draft) {
             advice = Advice(exposure: "Indéterminée", signal: "Demande d’aide",
-                            counsel: "Conserver · Garde ta demande d’aide et son urgence si tu l’as précisée.",
-                            rewrite: "", source: "Règles locales · sans IA")
+                            explanation: "Garde ta demande d’aide et son urgence si tu l’as précisée.",
+                            rewrite: "", action: .keep)
             variant = .none
             return
         }
@@ -32,8 +32,8 @@ struct LocalDecision {
         }
         if ExplicitProtection.ambiguousChoice(draft) {
             advice = Advice(exposure: "Indéterminée", signal: "Sens à préciser",
-                            counsel: "« Plus » peut se comprendre dans deux sens. Veux-tu dire davantage ou plus du tout ?",
-                            rewrite: "", source: "Règles locales · sans IA")
+                            explanation: "« Plus » peut se comprendre dans deux sens. Veux-tu dire davantage ou plus du tout ?",
+                            rewrite: "")
             variant = .none
             return
         }
@@ -47,13 +47,12 @@ struct LocalDecision {
         } else if local.rewrite.isEmpty {
             advice = local
             variant = Self.suppressed(base, local, focus: focus)
-        } else if !local.counsel.hasPrefix("Conserver · "),
+        } else if local.action != .keep,
                   ReviewGuard.permitsProposal(local.rewrite, draft: draft, details: details, turns: context) {
             advice = local
             variant = .proposed
         } else {
-            advice = Advice(exposure: local.exposure, signal: local.signal, counsel: local.counsel,
-                            rewrite: "", source: local.source)
+            advice = local.adapting(local.explanation, local.action)
             variant = .rejected
         }
     }
@@ -71,8 +70,8 @@ struct LocalDecision {
               ReviewGuard.permitsProposal(option.text, draft: draft, details: details, turns: context) else { return nil }
         let preserve = option.family == .d13 && ExplicitProtection.limit(draft) != nil
         return Advice(exposure: local.exposure, signal: "Version plus réservée",
-                      counsel: preserve ? "Ta limite reste explicite. Tu peux enlever l’attaque." : option.family.revisionTip,
-                      rewrite: option.text, source: local.source)
+                      explanation: preserve ? "Ta limite reste explicite. Tu peux enlever l’attaque." : option.family.revisionTip,
+                      rewrite: option.text, action: !preserve && option.family == .d13 ? .pause : .review, origin: local.origin)
     }
 }
 
@@ -106,7 +105,7 @@ enum ExplicitProtection {
               !ReceivedPrompt.ambiguous(text), !text.contains(":"),
               DraftAttribution.authoredParts(draft) == nil else { return nil }
         return Advice(exposure: "Indéterminée", signal: "Limite explicite",
-                      counsel: "Conserver · Garde les mots qui posent ta limite.",
-                      rewrite: "", source: "Règles locales · sans IA")
+                      explanation: "Garde les mots qui posent ta limite.",
+                      rewrite: "", action: .keep)
     }
 }

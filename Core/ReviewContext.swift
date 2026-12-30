@@ -53,7 +53,7 @@ struct ContextBuffer {
     }
     mutating func edit(_ index: Int, text: String) -> Bool {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard turns.indices.contains(index), (1...1000).contains(clean.count) else { return false }
+        guard turns.indices.contains(index), (1 ... 1000).contains(clean.count) else { return false }
         turns[index] = Turn(speaker: turns[index].speaker, text: clean)
         return true
     }
@@ -90,5 +90,169 @@ extension ContextBuffer {
     mutating func consume() -> [Turn] {
         defer { clear() }
         return turns
+    }
+}
+
+// Sleeping or reapplying choices cannot extend a session past its absolute limit.
+struct ContextLifetime {
+    typealias Instant = ContinuousClock.Instant
+    private let limit: Instant
+    private(set) var deadline: Instant
+
+    init(at start: Instant) {
+        limit = start.advanced(by: .seconds(600))
+        deadline = start.advanced(by: .seconds(120))
+    }
+
+    mutating func allows(_ now: Instant, interaction: Bool = false) -> Bool {
+        guard now < deadline else { return false }
+        if interaction { deadline = min(limit, now.advanced(by: .seconds(120))) }
+        return true
+    }
+}
+
+/// A temporary, editable preview. Only the user may confirm the proposed speakers.
+struct ContextExchange {
+    struct Line {
+        let speaker: Speaker?
+        let text: String
+
+        init(_ source: String) {
+            let labels: [(String, Speaker)] = [
+                ("Moi", .me), ("Message reçu", .other), ("Autre", .other)
+            ]
+            let parts = source.split(maxSplits: 1, omittingEmptySubsequences: false) { $0 == ":" || $0 == "·" }
+            if parts.count == 2,
+               let label = labels.first(where: { parts[0].trimmingCharacters(in: .whitespaces) == $0.0 }),
+               !parts[1].trimmingCharacters(in: .whitespaces).isEmpty {
+                speaker = label.1
+                text = parts[1].trimmingCharacters(in: .whitespaces)
+            } else {
+                speaker = nil
+                text = source
+            }
+        }
+
+        static func encoded(_ text: String, by author: Speaker?) -> String {
+            guard let author else { return text }
+            return (author == .me ? "Moi · " : "Message reçu · ") + text
+        }
+    }
+
+    let source: [String]
+    let lines: [Line]
+    let isBlock: Bool
+
+    init(_ text: String) {
+        let parts = text.split(whereSeparator: \.isNewline).map(String.init)
+        let block = parts.count > 6
+        isBlock = block
+        source = block ? [text] : parts
+        lines = block ? [] : parts.map(Line.init)
+    }
+
+    /// Never silently discard an early line when ContextBuffer reaches its limit.
+    static func confirmedTurns(in text: String) -> [Turn] {
+        guard text.count <= ReviewContext.limit else { return [] }
+        let exchange = ContextExchange(text)
+        var buffer = ContextBuffer()
+        for line in exchange.lines {
+            guard let author = line.speaker else { return [] }
+            buffer.add(line.text, as: author)
+        }
+        guard buffer.turns.count == exchange.lines.count else { return [] }
+        return buffer.consume()
+    }
+
+    // Use one representation per excerpt, both for model input and for the card.
+    static func reviewInput(_ choices: ReviewContext) -> (options: ReviewContext, turns: [Turn]) {
+        let turns = confirmedTurns(in: choices.situation)
+        var options = choices
+        if !turns.isEmpty { options.situation = "" }
+        return (options, turns)
+    }
+}
+
+/// The host owns the draft. This state only holds the active choices and their
+/// reversible preview. A capture may update its original preview exactly once.
+struct TrialContextSession {
+    private(set) var active = ReviewContext()
+    private(set) var preview: ReviewContext?
+    private(set) var editorID = UUID()
+    private(set) var revision = UUID()
+    private var lifetime: ContextLifetime?
+    var deadline: ContextLifetime.Instant? { lifetime?.deadline }
+
+    mutating func allows(_ now: ContextLifetime.Instant, interaction: Bool = false) -> Bool {
+        guard lifetime?.allows(now, interaction: interaction) == false else { return true }
+        self = Self()
+        return false
+    }
+
+    mutating func open(at now: ContextLifetime.Instant) {
+        guard allows(now, interaction: true) else { return }
+        if lifetime == nil { lifetime = ContextLifetime(at: now) }
+        preview = active
+        editorID = UUID()
+        revision = UUID()
+    }
+
+    mutating func edit(_ choices: ReviewContext, at now: ContextLifetime.Instant) {
+        guard allows(now, interaction: true), preview != nil else { return }
+        preview = choices
+        revision = UUID()
+    }
+
+    // The trial owns a single editor. Clear on erasure or an apparent bulk
+    // replacement. An initial or final punctuation mark alone is not continuity.
+    mutating func draftEdited(from previous: String, to next: String) {
+        guard lifetime != nil else { return }
+        let old = previous.trimmingCharacters(in: .whitespacesAndNewlines)
+        let new = next.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !old.isEmpty, new.isEmpty || !Self.continues(old, as: new) {
+            self = Self()
+        } else {
+            invalidateCapture()
+        }
+    }
+
+    private static func continues(_ old: String, as new: String) -> Bool {
+        if new.hasPrefix(old) { return true }
+        let prefix = zip(old, new).prefix(while: ==).count
+        let suffix = zip(old.dropFirst(prefix).reversed(), new.dropFirst(prefix).reversed()).prefix(while: ==).count
+        let shared = prefix + suffix
+        return shared > 0 && shared * 2 >= max(old.count, new.count)
+    }
+
+    mutating func invalidateCapture() {
+        if preview != nil { revision = UUID() }
+    }
+
+    mutating func appendCapture(_ text: String, revision: UUID, at now: ContextLifetime.Instant) -> Bool {
+        guard self.revision == revision, allows(now), let preview,
+              let combined = ReviewContext.appending(text, to: preview.situation) else { return false }
+        self.preview?.situation = combined
+        self.revision = UUID()
+        return true
+    }
+
+    mutating func close(apply: Bool, at now: ContextLifetime.Instant) {
+        guard allows(now, interaction: true), let preview else { return }
+        if apply {
+            guard preview.situation.count <= ReviewContext.limit else { return }
+            active = preview
+        }
+        self.preview = nil
+        if active.isEmpty { lifetime = nil }
+        revision = UUID()
+    }
+
+    /// A preview (including an OCR result) must never reach a model directly.
+    mutating func takeReview(at now: ContextLifetime.Instant) -> (options: ReviewContext, turns: [Turn])? {
+        guard allows(now, interaction: true), preview == nil else { return nil }
+        let input = ContextExchange.reviewInput(active)
+        active.situation = ""
+        revision = UUID()
+        return input
     }
 }
