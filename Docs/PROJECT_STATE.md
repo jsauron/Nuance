@@ -11,7 +11,7 @@ La dernière base iOS de cette reprise est le [build interne 28](https://github.
 
 - **Phase 0 · Méthode** · [PR 62](https://github.com/jsauron/Nuance/pull/62). Catalogue de 21 compétences, point de reprise et [matrice des 15 parcours](FRONT.md). Les contrôles hors ligne incluent les deux outils de laboratoire. La livraison exige un démarrage direct des deux dispositions.
 - **Phase 1 · Fondations** · Actions, sujet et origine explicites dans le moteur. Les textes d’affichage ne décident plus de la carte. Le décodage de l’ancien format de réponse Apple reste à l’entrée du moteur. Même durée de contexte et même lecture des auteurs dans l’essai et les deux claviers. Aperçu à confirmer dans l’essai, extrait utilisé une fois, révision des imports et résultats vérifiée. Le [banc de temps](TEST_STRATEGY.md#contrôles-qualité) sépare signal et relecture. Les 48 cas connus servent au contrôle de stabilité du chemin local. Ce lot ne vise aucun gain de détection.
-- **Préparation de la phase 2** · [Protocole de fidélité](AI/FIDELITY_PILOT.md). Cinq témoins publics et 40 cas fictifs réservés à part, dont huit paires contextuelles. Valider les annotations avant la comparaison. Aucun changement du filtre ni résultat sur la réserve.
+- **Phase 2 · Premier essai de fidélité terminé** · [Mesure sur 40 cas fictifs](AI/FIDELITY_PILOT.md#première-mesure-sur-la-réserve-v1). Contrôle actuel et règle candidate refusent tout, dont 16 retraits utiles. Aucune des huit paires résolue. Expérience écartée, sans modification de l’app. Réserve désormais connue, deuxième lecture IA sans validation humaine.
 
 ## File de travail
 
@@ -21,7 +21,7 @@ Les phases ordonnent les travaux. Les lots L01 à L08 désignent les modules et 
 | --- | --- | --- |
 | 0 · Méthode | L01 et L08. Méthode et CI intégrées | Réexaminer les preuves du démarrage lors du prochain envoi interne. |
 | 1 · Fondations | L01, L05, L07. Contrats, session temporaire et mesures locales en place | Effectuer la [recette courte](TESTS.md#recette-courte) sur un build qui contient ces changements. Mesurer frappe, alerte, proposition et remplacement dans chaque hôte. |
-| 2 · Fidélité | L06. Les filtres rejettent aussi des variantes potentiellement utiles | Étudier le retrait ciblé d’un détail facultatif. Mesurer acceptations dangereuses, rejets abusifs et abstentions. Aucun changement de refus, aide, négation, date, condition, consentement ou choix actuel. |
+| 2 · Fidélité | L06. Premier candidat exclu. Le blocage des propositions utiles reste ouvert | Vérifier la fonction de chaque détail dans la réponse, puis tester sur de nouvelles familles relues. Préserver refus, aide, négation, date, condition, consentement et choix actuel. |
 | 3 · Contexte | L05. Repères et texte volontaire partiellement intégrés | Tester six tours sans quota par auteur, attribution corrigeable, chronologie, répétition, OCR confirmé, contradictions et isolation. |
 | 4 · Détection | L04. Couverture insuffisante sur variantes inédites | Comparer D01–16 et témoins sur familles séparées. Vérifier les omissions et fausses alertes à vitesse de frappe constante. |
 | 5 · Option à décider | Laboratoire uniquement | Réexaminer le bénéfice et le coût d’un hybride sur données fictives après les étapes locales. Aucune intégration distante en V1. |
