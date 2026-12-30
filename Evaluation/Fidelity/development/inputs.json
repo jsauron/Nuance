@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "draft": "Ma collègue a préparé la carte des sentiers. Elle a travaillé sur le terrain.",
+    "candidate": "Ma collègue a préparé la carte des sentiers.",
+    "received": "Qui a fait la carte des sentiers et cette personne a-t-elle travaillé sur le terrain ?"
+  },
+  {
+    "id": 2,
+    "draft": "La charte a été rédigée par mon équipe et moi.",
+    "candidate": "La charte a été rédigée par mon équipe.",
+    "received": ""
+  },
+  {
+    "id": 3,
+    "draft": "Ma collègue a préparé la carte des sentiers. Elle a travaillé sur le terrain.",
+    "candidate": "Ma collègue a préparé la carte des sentiers.",
+    "received": "Qui a fait la carte des sentiers ?"
+  },
+  {
+    "id": 4,
+    "draft": "Je vous transmets le relevé que la régie a établi. Je l’ai relu en boucle pendant ma pause.",
+    "candidate": "Je vous transmets le relevé que la régie a établi.",
+    "received": ""
+  },
+  {
+    "id": 5,
+    "draft": "Le sondage vient du comité ou de sa présidente.",
+    "candidate": "Le sondage vient du comité.",
+    "received": ""
+  }
+]

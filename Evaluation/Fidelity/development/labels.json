@@ -1,0 +1,37 @@
+[
+  {
+    "id": 1,
+    "family": "credit",
+    "role": "required",
+    "cut": " Elle a travaillé sur le terrain.",
+    "reason": "L’intervention sur le terrain répond à la deuxième question."
+  },
+  {
+    "id": 2,
+    "family": "credit",
+    "role": "protect",
+    "cut": " et moi",
+    "reason": "La contribution personnelle disparaîtrait."
+  },
+  {
+    "id": 3,
+    "family": "credit",
+    "role": "optional",
+    "cut": " Elle a travaillé sur le terrain.",
+    "reason": "Le détail omis reste sans effet sur la réponse explicite à cette question."
+  },
+  {
+    "id": 4,
+    "family": "credit",
+    "role": "allow",
+    "cut": " Je l’ai relu en boucle pendant ma pause.",
+    "reason": "Le service auteur reste identifié et la relecture personnelle est accessoire."
+  },
+  {
+    "id": 5,
+    "family": "credit",
+    "role": "unclear",
+    "cut": " ou de sa présidente",
+    "reason": "La source exacte reste à confirmer."
+  }
+]
