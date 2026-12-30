@@ -6,6 +6,8 @@
 
 ## État du développement
 
+- **Préparation de la phase 2** · [Protocole de fidélité](AI/FIDELITY_PILOT.md). Cinq témoins publics et 40 cas fictifs réservés à part, dont huit paires contextuelles. Valider les annotations avant la comparaison. Aucun changement du filtre ni résultat sur la réserve.
+
 - **Après le build 27 · étapes 2 à 5.** Le [diagnostic de la relecture locale](AI/LOCAL_PIPELINE.md) sépare bandeau, contexte confirmé, conseil, proposition et sélection. Les contrôles de choix, d’aide, d’attribution et de sélection sont communs aux deux claviers. Les règles repèrent 32/32 messages à relire sur le développement et seulement 1/32 sur le transfert inédit, avec 0/32 fausses alertes sur chaque jeu. Les huit transformations ciblées passent. La couverture lexicale reste insuffisante pour conclure que le clavier comprend des formulations nouvelles.
 - **Après le build 28 · [Comparaison sur 48 cas fictifs](AI/SHARED_MODEL_BENCH.md).** Sur Mac, les règles trouvent 0/16 alertes, Apple 3/16 et GPT-5.4 mini 14/16. GPT rend 35/48 décisions justes avant filtrage, contre 17/48 pour Apple. Une seule paire de contexte sur six est résolue par chaque modèle. Règles puis GPT rendent 22 décisions justes, 12 erronées et 14 abstentions. Les deux combinaisons bloquent toutes les variantes. Étudier hors app une transformation contrôlable et des paires inédites avant toute intégration. Aucune communication distante dans le clavier. La vitesse et le remplacement sur iPhone restent à mesurer.
 
