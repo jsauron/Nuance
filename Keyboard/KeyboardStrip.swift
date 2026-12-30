@@ -101,6 +101,7 @@ final class NuanceButton: UIButton {
         disc.image = Self.keyboardMark
         disc.contentMode = .center
         disc.isUserInteractionEnabled = false
+        badge.accessibilityIdentifier = "NuanceSignalBadge"
         badge.contentMode = .center
         badge.tintColor = .white
         halo.lineWidth = 2
@@ -155,13 +156,15 @@ final class NuanceButton: UIButton {
 
     override var isHighlighted: Bool { didSet { alpha = isHighlighted ? 0.62 : 1 } }
 
-    func markForReview(_ cue: ReadingCue) {
+    func markForReview(_ cue: ReadingCue, showsBadge: Bool = true) {
         let changed = signal != cue
         signal = cue
         let important = cue == .reserve || cue == .clarify || cue == .pause
         let color = cue.badgeColor
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        badgeFill.isHidden = !showsBadge || disc.isHidden
+        badge.isHidden = badgeFill.isHidden
         badgeFill.fillColor = color.cgColor
         badge.image = UIImage(systemName: cue.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .bold))
         let ring = cue == .pause ? UIColor(red: 1, green: 0.19, blue: 0.33, alpha: 1) : UIColor.systemOrange
@@ -198,6 +201,7 @@ final class KeyboardStrip: UIStackView {
     let keyboard = UIButton(type: .system)
     let settings = UIButton(type: .system)
     let undo = UIButton(type: .system)
+    private var selectionReady = false
     private let middle = UIView()
     private let cueLabel = UILabel()
     private var ink = UIColor.label
@@ -292,13 +296,11 @@ final class KeyboardStrip: UIStackView {
         ])
     }
 
-    // A completion can cover the longer question. Keep a short, visible
-    // action above the words without moving their touch targets.
+    // Keep the short action above completions without moving touch targets.
     func showSignal(_ signal: ReadingCue) {
         review.markForReview(signal)
         refreshCaption()
     }
-
     private func refreshCaption() {
         let signal = review.signal
         let visible = signal != .neutral && !suggestions.isHidden && undo.isHidden
@@ -374,5 +376,25 @@ final class KeyboardStrip: UIStackView {
         suggestions.isHidden = suggestions.arrangedSubviews.isEmpty
         refreshCaption()
         status.isHidden = !suggestions.isHidden || status.text?.isEmpty != false
+    }
+}
+
+extension KeyboardStrip {
+    func showUndo() {
+        selectionReady = false
+        undo.setTitle("✓ Remplacé · Annuler", for: .normal)
+        undo.accessibilityHint = "Sélectionne à nouveau la phrase puis touche Annuler"
+        undo.isHidden = false
+        status.isHidden = true
+    }
+    func refreshUndo(_ state: SelectionUndo, current: DraftSnapshot, now: TimeInterval) -> Bool {
+        guard state.mayKeep(current, now: now) else { return false }
+        let ready = state.restoration(current, now: now) != nil
+        if ready != selectionReady {
+            selectionReady = ready
+            undo.setTitle(ready ? "Annuler le remplacement" : "Resélectionne la phrase", for: .normal)
+            undo.accessibilityHint = ready ? "Restaurer le passage d’origine" : "Sélectionne à nouveau la phrase puis touche Annuler"
+        }
+        return true
     }
 }

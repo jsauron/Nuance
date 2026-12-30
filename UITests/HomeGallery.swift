@@ -45,6 +45,13 @@
                 review.tap()
                 XCTAssertTrue(app.buttons["NuanceHostProposal"].waitForExistence(timeout: 8))
                 capture("trial-\(appearance)", in: app)
+                app.buttons["NuanceHostProposal"].tap()
+                let undo = app.buttons["Annuler le remplacement"].firstMatch
+                XCTAssertTrue(undo.waitForExistence(timeout: 5))
+                XCTAssertEqual(app.textViews.firstMatch.value as? String, "Tu m’en veux ?")
+                capture("trial-applied-\(appearance)", in: app)
+                undo.tap()
+                XCTAssertEqual(app.textViews.firstMatch.value as? String, "Tu m’en veux ? Promis ?")
                 contextTrial(appearance, in: app)
             }
         }

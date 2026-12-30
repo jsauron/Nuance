@@ -21,14 +21,16 @@ final class ReviewPanel: NSObject {
     private let command = UIStackView()
     private let divider = UIView()
     private let hint = UILabel()
+    var focusTarget: UIView { hint.isHidden ? (proposal.isEnabled ? proposal : detail) : hint }
     private let explanation = UILabel()
-    private let explain = UIButton(type: .system)
-    private let another = UIButton(type: .system)
+    private let explain = UIButton(type: .custom)
+    private let another = UIButton(type: .custom)
     private let actions = UIStackView()
     private let card = UIStackView()
     private lazy var inset = card.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 13)
     private lazy var buttonHeight = proposal.heightAnchor.constraint(greaterThanOrEqualToConstant: 48)
     private var compact = false
+    private var showingLocal = false
     private lazy var presentationTraits = scroll.traitCollection
     private var otherVersion: (text: String, origin: String)?
     private var accent = GlassKey.accentText
@@ -39,11 +41,10 @@ final class ReviewPanel: NSObject {
         configureLabels()
         configureActions()
         configureProposal()
-        for item in [heading, detail, proposal, hint, keep, divider, actions, explanation] as [UIView] {
+        for item in [heading, hint, detail, proposal, keep, divider, actions, explanation] as [UIView] {
             card.addArrangedSubview(item)
         }
         card.axis = .vertical
-        card.spacing = 10
         for item in [proposal, hint, keep, divider] as [UIView] { card.setCustomSpacing(1, after: item) }
         card.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(card)
@@ -113,16 +114,12 @@ extension ReviewPanel {
     }
 
     private func configureLabels() {
-        // The controller observes Dynamic Type. Use the same traits for fonts and
-        // geometry, even before the card has inherited the host window's traits.
         for label in [detail, hint, phrase, explanation, source, badge] { label.numberOfLines = 0 }
         detail.accessibilityIdentifier = "NuanceReviewText"
         detail.heightAnchor.constraint(greaterThanOrEqualToConstant: 26).isActive = true
-        hint.textAlignment = .center
         hint.accessibilityIdentifier = "NuanceSelectionHint"
         explanation.accessibilityIdentifier = "NuanceExplanation"
         source.accessibilityIdentifier = "NuanceReviewSource"
-        source.textAlignment = .right
         badge.textColor = .white
         badge.textAlignment = .center
         badge.layer.cornerRadius = 11
@@ -166,7 +163,7 @@ extension ReviewPanel {
 
     private func configureProposal() {
         proposal.accessibilityIdentifier = "NuanceProposal"
-        proposal.layer.cornerRadius = 17
+        proposal.layer.cornerRadius = 16
         proposal.layer.cornerCurve = .continuous
         proposal.clipsToBounds = true
         let hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
@@ -183,12 +180,12 @@ extension ReviewPanel {
         replace.setContentCompressionResistancePriority(.required, for: .horizontal)
         replace.isAccessibilityElement = false
         command.spacing = 5
+        arrow.setContentHuggingPriority(.required, for: .horizontal)
         command.alignment = .center
         command.addArrangedSubview(replace)
         command.addArrangedSubview(arrow)
         content.addArrangedSubview(phrase)
         content.addArrangedSubview(command)
-        content.alignment = .center
         content.spacing = 10
         content.isUserInteractionEnabled = false
         content.translatesAutoresizingMaskIntoConstraints = false
@@ -210,6 +207,7 @@ extension ReviewPanel {
 extension ReviewPanel {
     func clear() {
         otherVersion = nil
+        showingLocal = false
         badge.text = nil
         source.text = nil
         hint.text = nil
@@ -234,8 +232,6 @@ extension ReviewPanel {
         let tight = height > 0 && height < 235
         guard tight != compact else { return }
         compact = tight
-        inset.constant = tight ? 5 : 13
-        card.spacing = tight ? 3 : 10
         buttonHeight.constant = tight ? 44 : 48
         for item in [proposal, hint, keep, divider] as [UIView] { card.setCustomSpacing(tight ? 0 : 1, after: item) }
         updateLayout(presentationTraits)
@@ -243,16 +239,26 @@ extension ReviewPanel {
 
     private func updateLayout(_ traits: UITraitCollection) {
         let large = traits.preferredContentSizeCategory.isAccessibilityCategory
+        // Move the view itself so the hierarchy and stack order agree.
+        let moved = (card.arrangedSubviews.first === heading) == large
+        if moved {
+            heading.removeFromSuperview()
+            if large { card.addArrangedSubview(heading) }
+            else { card.insertArrangedSubview(heading, at: 0) }
+        }
         heading.axis = large ? .vertical : .horizontal
         heading.alignment = large ? .leading : .center
         source.textAlignment = large ? .left : .right
         actions.axis = large ? .vertical : .horizontal
-        content.axis = large ? .vertical : .horizontal
-        content.alignment = large ? .fill : .center
+        let stack = large || (phrase.text?.count ?? 0) > 34
+        content.axis = stack ? .vertical : .horizontal
+        content.alignment = stack ? .fill : .center
+        inset.constant = compact || !hint.isHidden ? 5 : 13
+        card.spacing = compact || !hint.isHidden ? 3 : 10
         let body: UIFont.TextStyle = compact ? .subheadline : .callout
         detail.font = .preferredFont(forTextStyle: heading.isHidden ? .footnote : body, compatibleWith: traits)
         phrase.font = .preferredFont(forTextStyle: .headline, compatibleWith: traits)
-        hint.font = .preferredFont(forTextStyle: .footnote, compatibleWith: traits)
+        hint.font = .preferredFont(forTextStyle: .headline, compatibleWith: traits)
         explanation.font = .preferredFont(forTextStyle: .subheadline, compatibleWith: traits)
         source.font = .preferredFont(forTextStyle: .caption1, compatibleWith: traits)
         badge.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
@@ -262,14 +268,18 @@ extension ReviewPanel {
         for control in [keep, explain, another, context] {
             control.titleLabel?.font = .preferredFont(forTextStyle: .subheadline, compatibleWith: traits)
         }
+        if moved {
+            scroll.setNeedsLayout()
+            scroll.contentOffset = .zero
+        }
     }
 
     func display(_ advice: Advice, alternative: Advice?, draft: String, options: ReviewContext,
-                 passage: String?, elapsed: TimeInterval? = nil) -> String {
+                 passage: String?, elapsed: TimeInterval? = nil, turns: [Turn] = []) -> String {
         clear()
-        let text = ReviewPresentation(advice: advice, draft: draft, options: options, passage: passage)
+        let text = ReviewPresentation(advice: advice, draft: draft, options: options, passage: passage,
+                                      turns: turns, alternative: alternative)
         heading.isHidden = false
-        updateLayout(presentationTraits)
         badge.text = "  " + text.kind.rawValue + "  "
         badge.backgroundColor = text.kind.ink
         source.text = advice.source
@@ -279,11 +289,9 @@ extension ReviewPanel {
         explanation.text = text.more
         explain.isHidden = text.more.isEmpty
         explain.setTitle("Pourquoi ?", for: .normal)
-        if let alternative, text.permits(alternative, for: draft, options: options) {
-            otherVersion = (alternative.rewrite, text.localOrigin)
-        }
+        otherVersion = text.alternative.map { ($0, text.localOrigin) }
         another.isHidden = otherVersion == nil
-        another.setTitle("Autre version", for: .normal)
+        another.setTitle("Version locale", for: .normal)
         actions.isHidden = false
         divider.isHidden = false
         keep.isHidden = false
@@ -293,19 +301,21 @@ extension ReviewPanel {
             proposal.accessibilityLabel = text.rewrite
             proposal.isHidden = false
         }
+        updateLayout(presentationTraits)
         scroll.contentOffset = .zero
         return text.rewrite
     }
-
     func enableReplacement() {
+        let guided = !hint.isHidden
         hint.isHidden = true
+        if guided { updateLayout(presentationTraits) }
+        scroll.contentOffset = .zero
         phrase.textColor = .white
         proposal.layer.borderWidth = 0
         command.isHidden = false
         proposal.isEnabled = true
         proposal.accessibilityHint = "Remplacer la sélection par cette phrase"
     }
-
     func requireSelection(ambiguous: Bool, partial: Bool = false) {
         proposal.isEnabled = false
         proposal.accessibilityHint = nil
@@ -313,6 +323,8 @@ extension ReviewPanel {
         command.isHidden = true
         proposal.layer.borderWidth = 1
         hint.isHidden = false
+        updateLayout(presentationTraits)
+        scroll.contentOffset = .zero
         if ambiguous { hint.text = "Sélectionne un extrait plus court puis touche Nuance." }
         else if partial { hint.text = "Sélectionne tout le passage relu." }
         else { hint.text = "Sélectionne le passage à remplacer." }
@@ -332,22 +344,26 @@ extension ReviewPanel {
         guard !proposal.isHidden, let next = otherVersion, let current = phrase.text,
               let origin = source.text, onPreview?(next.text) == true else { return }
         otherVersion = (current, origin)
+        showingLocal.toggle()
         phrase.text = next.text
         proposal.accessibilityLabel = next.text
         source.text = next.origin
+        another.setTitle(showingLocal ? "Version Apple" : "Version locale", for: .normal)
+        updateLayout(presentationTraits)
         scroll.contentOffset = .zero
         UIAccessibility.post(notification: .layoutChanged, argument: proposal)
     }
 
-    func toggleDetails() {
-        guard !actions.isHidden, !explain.isHidden else { return }
+    @discardableResult func toggleDetails(animated: Bool = true) -> Bool {
+        guard !actions.isHidden, !explain.isHidden else { return false }
         explanation.isHidden.toggle()
         explain.setTitle(explanation.isHidden ? "Pourquoi ?" : "Moins de détails", for: .normal)
         scroll.layoutIfNeeded()
         let target: UIView = explanation.isHidden ? detail : explanation
         if explanation.isHidden { scroll.contentOffset = .zero }
-        else { scroll.scrollRectToVisible(target.convert(target.bounds, to: scroll), animated: !UIAccessibility.isReduceMotionEnabled) }
+        else { scroll.scrollRectToVisible(target.convert(target.bounds, to: scroll), animated: animated && !UIAccessibility.isReduceMotionEnabled) }
         UIAccessibility.post(notification: .layoutChanged, argument: target)
+        return true
     }
 }
 

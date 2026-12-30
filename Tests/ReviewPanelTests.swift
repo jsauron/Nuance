@@ -26,6 +26,19 @@ final class ReviewPanelTests: XCTestCase {
     }
 
     @MainActor
+    func testStatusDoesNotLookLikeSuccessfulReplacementWhileWaitingForHost() throws {
+        let logo = NuanceButton()
+        let badge = try XCTUnwrap(find("NuanceSignalBadge", in: logo))
+        logo.markForReview(.neutral, showsBadge: false)
+        XCTAssertTrue(badge.isHidden)
+        logo.markForReview(.neutral)
+        XCTAssertFalse(badge.isHidden)
+        logo.setTitle("Retour au clavier", for: .normal)
+        logo.markForReview(.neutral)
+        XCTAssertTrue(badge.isHidden)
+    }
+
+    @MainActor
     func testCompletionAfterLocalSignalKeepsCaptionAndTouchTarget() throws {
         let strip = KeyboardStrip()
         strip.frame = CGRect(x: 0, y: 0, width: 310, height: 46)
@@ -117,6 +130,24 @@ final class ReviewPanelTests: XCTestCase {
     }
 
     @MainActor
+    func testUndoTitleTracksExactReselectionAndExpiry() throws {
+        let strip = KeyboardStrip()
+        let id = UUID()
+        let selection = DraftSnapshot(document: id, selected: draft, before: "🍊", after: " !")
+        let echo = DraftSnapshot(document: id, selected: nil, before: "🍊" + first, after: " !")
+        let active = DraftSnapshot(document: id, selected: first, before: "🍊", after: " !")
+        let state = try XCTUnwrap(SelectionUndo(selection: selection, insertion: first, confirmed: echo, now: 0))
+        strip.showUndo()
+        XCTAssertTrue(strip.refreshUndo(state, current: echo, now: 1))
+        XCTAssertEqual(strip.undo.currentTitle, "✓ Remplacé · Annuler")
+        XCTAssertTrue(strip.refreshUndo(state, current: active, now: 2))
+        XCTAssertEqual(strip.undo.currentTitle, "Annuler le remplacement")
+        XCTAssertTrue(strip.refreshUndo(state, current: echo, now: 3))
+        XCTAssertEqual(strip.undo.currentTitle, "Resélectionne la phrase")
+        XCTAssertFalse(strip.refreshUndo(state, current: active, now: 10))
+    }
+
+    @MainActor
     func testPreviewChecksTheDraftAndNeverAppliesEitherVersion() throws {
         let panel = ReviewPanel()
         let local = NuanceEngine.fallback(draft)
@@ -126,6 +157,7 @@ final class ReviewPanelTests: XCTestCase {
         let variant = try XCTUnwrap(find("NuanceVariant", in: panel.scroll) as? UIButton)
         let source = try XCTUnwrap(find("NuanceReviewSource", in: panel.scroll) as? UILabel)
         XCTAssertFalse(variant.isHidden)
+        XCTAssertEqual(variant.currentTitle, "Version locale")
         var insertions = 0
         panel.proposal.addAction(UIAction { _ in insertions += 1 }, for: .touchUpInside)
         panel.onPreview = { _ in false }
@@ -140,6 +172,7 @@ final class ReviewPanelTests: XCTestCase {
         variant.sendActions(for: .touchUpInside)
         XCTAssertEqual(panel.proposal.accessibilityLabel, local.rewrite)
         XCTAssertEqual(source.text, "Conseil IA Apple · Variante locale")
+        XCTAssertEqual(variant.currentTitle, "Version Apple")
         variant.sendActions(for: .touchUpInside)
         XCTAssertEqual(panel.proposal.accessibilityLabel, first)
         XCTAssertEqual(source.text, "IA locale · Apple")
@@ -186,6 +219,7 @@ final class ReviewPanelTests: XCTestCase {
         XCTAssertTrue(more.isHidden)
         why.sendActions(for: .touchUpInside)
         XCTAssertFalse(more.isHidden)
+        XCTAssertEqual(why.currentTitle, "Moins de détails")
         XCTAssertEqual(more.text, "« Promis ? »\nLa seconde insiste.")
         panel.clear()
         XCTAssertTrue(more.isHidden)
@@ -219,11 +253,21 @@ extension ReviewPanelTests {
         panel.applyPalette(.init(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge))
         scroll.layoutIfNeeded()
         XCTAssertGreaterThan(panel.detail.font.pointSize, normal)
+        let source = try XCTUnwrap(find("NuanceReviewSource", in: scroll))
+        let heading = try XCTUnwrap(source.superview)
+        let stack = try XCTUnwrap(heading.superview as? UIStackView)
+        XCTAssertTrue(stack.arrangedSubviews.last === heading)
+        XCTAssertGreaterThan(source.convert(source.bounds, to: scroll).minY, panel.keep.convert(panel.keep.bounds, to: scroll).minY)
         XCTAssertGreaterThan(scroll.contentSize.height, scroll.bounds.height)
         let exit = panel.keep.convert(panel.keep.bounds, to: scroll)
         scroll.scrollRectToVisible(exit, animated: false)
         XCTAssertGreaterThanOrEqual(scroll.bounds.intersection(exit).height, 44)
         XCTAssertTrue(panel.proposal.isEnabled)
+        panel.applyPalette(.init(preferredContentSizeCategory: .large))
+        scroll.layoutIfNeeded()
+        XCTAssertTrue(stack.arrangedSubviews.first === heading)
+        XCTAssertLessThan(source.convert(source.bounds, to: scroll).minY, panel.detail.convert(panel.detail.bounds, to: scroll).minY)
+        XCTAssertEqual(scroll.contentOffset.y, 0, accuracy: 1)
     }
 
     @MainActor
@@ -238,10 +282,18 @@ extension ReviewPanelTests {
             XCTAssertTrue(command.isHidden)
             XCTAssertFalse(panel.proposal.isEnabled)
             XCTAssertEqual(panel.keep.currentTitle, "Garder mes mots")
+            panel.requireSelection(ambiguous: false, partial: true)
+            let hint = try XCTUnwrap(find("NuanceSelectionHint", in: panel.scroll) as? UILabel)
+            XCTAssertEqual(hint.text, "Sélectionne tout le passage relu.")
+            XCTAssertTrue(panel.focusTarget === hint)
+            XCTAssertFalse(panel.proposal.isEnabled)
             panel.enableReplacement()
             panel.scroll.layoutIfNeeded()
             let action = command.convert(command.bounds, to: panel.proposal)
             XCTAssertFalse(command.isHidden)
+            XCTAssertTrue(hint.isHidden)
+            XCTAssertTrue(panel.focusTarget === panel.proposal)
+            XCTAssertTrue(panel.proposal.hitTest(CGPoint(x: 22, y: 24), with: nil) === panel.proposal)
             XCTAssertGreaterThan(action.width, 44)
             XCTAssertTrue(panel.proposal.bounds.contains(action))
             XCTAssertTrue(panel.proposal.hitTest(CGPoint(x: action.midX, y: action.midY), with: nil) === panel.proposal)

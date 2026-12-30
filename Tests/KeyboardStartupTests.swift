@@ -150,10 +150,10 @@ final class KeyboardStartupTests: XCTestCase {
     @MainActor
     func testOnlyQuoteTextPresentInTheDraft() {
         let draft = "Promis ? 🌙 À demain."
-        XCTAssertEqual(KeyboardViewController.passage("Question · « promis ? »", in: draft), "Promis ?")
-        XCTAssertEqual(KeyboardViewController.passage("🌙 À demain", in: draft), "🌙 À demain")
-        XCTAssertNil(KeyboardViewController.passage("« Message absent »", in: draft))
-        XCTAssertNil(KeyboardViewController.passage(draft, in: draft))
+        XCTAssertEqual(Advice.passage("Question · « promis ? »", in: draft), "Promis ?")
+        XCTAssertEqual(Advice.passage("🌙 À demain", in: draft), "🌙 À demain")
+        XCTAssertNil(Advice.passage("« Message absent »", in: draft))
+        XCTAssertNil(Advice.passage(draft, in: draft))
         XCTAssertFalse(Relationship.allCases.map(\.rawValue).contains("Autre"))
     }
 

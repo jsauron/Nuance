@@ -34,6 +34,7 @@ final class KeyboardViewController: UIInputViewController {
     private let reading = UIStackView()
     private lazy var fullCard = reading.topAnchor.constraint(equalTo: root.topAnchor)
     private var reviewSnapshot: DraftSnapshot?
+    private var wantsExplanation = false
     private var fallbackTask: Task<Void, Never>?
     private var modelDeadline: Task<Void, Never>?
     private var cueTask: Task<Void, Never>?
@@ -210,7 +211,7 @@ final class KeyboardViewController: UIInputViewController {
         // The synthetic probe has no draft. Only a change of document
         // invalidates it here. Closing it explicitly always cancels the work.
         if showingProbe { return true }
-        if let undoState, undoState.mayKeep(snapshot, now: ProcessInfo.processInfo.systemUptime) { return true }
+        if let undoState, strip.refreshUndo(undoState, current: snapshot, now: ProcessInfo.processInfo.systemUptime) { return true }
         // Keep the pending verification alive for echoes of our own insertion.
         return insertionCheck != nil && reading.isHidden
     }
@@ -240,7 +241,7 @@ final class KeyboardViewController: UIInputViewController {
         }
         if importing, panelDraft == snapshot { return }
         if importing { clearContext() }
-        if !reading.isHidden { showKeys() }
+        if !reading.isHidden { closeChangedReview() }
         else {
             invalidate()
             let token = generation
@@ -327,6 +328,7 @@ final class KeyboardViewController: UIInputViewController {
         }
         if status.text != nil { status.text = nil }
         showingResult = false
+        wantsExplanation = false
         reviewSnapshot = nil
         fallbackTask?.cancel()
         fallbackTask = nil
@@ -938,7 +940,7 @@ final class KeyboardViewController: UIInputViewController {
         keys.addArrangedSubview(bottom)
         view.setNeedsLayout()
     }
-    private func showKeys() {
+    private func showKeys(notice: String? = nil) {
         invalidate()
         importing = false; clearContext()
         reading.isHidden = true
@@ -947,7 +949,10 @@ final class KeyboardViewController: UIInputViewController {
         keys.isHidden = false
         if keys.arrangedSubviews.isEmpty { buildKeys() }
         if attached { automaticShift() }
-        refreshCue()
+        if let notice {
+            review.markForReview(.neutral, showsBadge: false)
+            status.text = notice
+        } else { refreshCue() }
     }
     private func showCard(_ message: String) {
         mountCardIfNeeded()
@@ -1018,7 +1023,7 @@ final class KeyboardViewController: UIInputViewController {
     private func continueReview(_ local: Advice, original: DraftSnapshot, options: ReviewContext,
                                 turns: [Turn], token: Int) {
         guard checkLifetime(), let window = reviewWindow else { return }
-        guard snapshot == original else { showKeys(); return }
+        guard snapshot == original else { showKeys(notice: "Le texte a changé · relance Nuance"); return }
         let draft = original.draft
         detail.text = local.rewrite.isEmpty ? local.counsel : local.rewrite
         status.text = "Règles locales · vérification en cours…"
@@ -1048,46 +1053,33 @@ final class KeyboardViewController: UIInputViewController {
             self.present(window.resolve(advice, local: local), original: original, options: options, turns: turns, alternative: local)
         }
     }
-    // An explanation label is not a quotation. Show only a span the host supplied.
-    static func passage(_ signal: String, in draft: String) -> String? {
-        let candidate: String
-        if let start = signal.firstIndex(of: "«"), let end = signal.lastIndex(of: "»"), start < end {
-            candidate = String(signal[signal.index(after: start) ..< end]).trimmingCharacters(in: .whitespacesAndNewlines)
-        } else { candidate = signal }
-        guard (2 ... 100).contains(candidate.count),
-              let span = draft.range(of: candidate, options: [.caseInsensitive]),
-              draft[span].count < draft.count else { return nil }
-        return String(draft[span])
-    }
-
     private func present(_ advice: Advice, original: DraftSnapshot, options: ReviewContext,
                          turns: [Turn], alternative: Advice? = nil) {
         guard checkLifetime() else { return }
         guard attached, viewIfLoaded?.window != nil, !reading.isHidden, !showingResult else { return }
         guard snapshot == original else {
-            showKeys()
-            status.text = "Le texte a changé · relance Nuance"
+            showKeys(notice: "Le texte a changé · relance Nuance")
             return
         }
         renderReview(advice, original: original, options: options,
-                     alternative: turns.isEmpty ? alternative : nil)
+                     alternative: turns.isEmpty ? alternative : nil, turns: turns)
         if !rewrite.isEmpty && !proposal.isEnabled && hasFullAccess { showCopyButton() }
+        if wantsExplanation, reviewPanel.toggleDetails() { return }
         if UIAccessibility.isVoiceOverRunning {
-            let target: UIView = proposal.isHidden ? detail : proposal
-            UIAccessibility.post(notification: .layoutChanged, argument: target)
+            UIAccessibility.post(notification: .layoutChanged, argument: reviewPanel.focusTarget)
         }
     }
 
     // Rendering alone never queries the host or applies a suggestion.
     private func renderReview(_ advice: Advice, original: DraftSnapshot, options: ReviewContext,
-                              alternative: Advice? = nil) {
+                              alternative: Advice? = nil, turns: [Turn] = []) {
         status.text = nil
         showingResult = true
         fullCard.isActive = true
         strip.alpha = 0
-        let passage = Self.passage(advice.signal, in: original.draft)
+        let passage = Advice.passage(advice.signal, in: original.draft)
         rewrite = reviewPanel.display(advice, alternative: alternative, draft: original.draft,
-                                      options: options, passage: passage, elapsed: reviewWindow?.elapsed)
+                                      options: options, passage: passage, elapsed: reviewWindow?.elapsed, turns: turns)
         selectedSnapshot = nil
         guard !rewrite.isEmpty else { return }
         if original.canReplace(original, with: rewrite) {
@@ -1138,7 +1130,7 @@ final class KeyboardViewController: UIInputViewController {
         let value = rewrite
         guard original == selectedSnapshot, original.canReplace(current, with: value),
               original.canReplace(snapshot, with: value) else {
-            showKeys(); status.text = "Sélection modifiée · relance Nuance"; return
+            closeChangedReview(); return
         }
         commitSelection(original, value, restoring: false)
     }
@@ -1148,7 +1140,7 @@ final class KeyboardViewController: UIInputViewController {
         inserting = true
         textDocumentProxy.insertText(value)
         inserting = false
-        showKeys()
+        showKeys(notice: "Vérification…")
         // Acknowledge only what the host actually returned. Never retry.
         let token = generation
         insertionCheck = Task { [weak self] in
@@ -1165,14 +1157,12 @@ final class KeyboardViewController: UIInputViewController {
             let now = self.snapshot
             if original.confirmsInsertion(now, of: value) {
                 self.hideWords()
+                self.review.markForReview(.neutral)
                 if restoring { self.status.text = "✓ Texte restauré" }
                 else { self.showUndo(original, value, now) }
                 UIAccessibility.post(notification: .announcement, argument: restoring ? "Texte restauré" : "Texte remplacé")
             } else if !restoring && now == original {
-                self.showCard(value + "\n\nLa sélection est restée inchangée. Relance Nuance pour réessayer.")
-                self.status.text = "Remplacement non confirmé"
-                self.review.setTitle("Retour au clavier", for: .normal)
-                self.review.accessibilityLabel = "Retour au clavier"
+                self.unconfirmed(value)
                 if self.hasFullAccess {
                     self.reviewSnapshot = now
                     self.showingResult = true
@@ -1181,7 +1171,7 @@ final class KeyboardViewController: UIInputViewController {
                 }
             } else {
                 self.hideWords()
-                self.status.text = "Vérifie le texte dans la messagerie"
+                self.status.text = "Vérifie le texte dans le champ"
             }
         }
     }
@@ -1514,6 +1504,17 @@ final class KeyboardViewController: UIInputViewController {
 }
 
 private extension KeyboardViewController {
+    func unconfirmed(_ value: String) {
+        showCard("Vérifie la sélection dans le champ avant de relire.\n\n" + value)
+        status.text = "Remplacement non confirmé"
+        review.setTitle("Retour au clavier", for: .normal)
+        review.accessibilityLabel = "Retour au clavier"
+    }
+
+    func closeChangedReview() {
+        showKeys(notice: showingResult ? "Sélection modifiée · relance Nuance" : "Le texte a changé · relance Nuance")
+    }
+
     var detail: UILabel { reviewPanel.detail }
     var proposal: UIButton { reviewPanel.proposal }
     var scroll: UIScrollView { reviewPanel.scroll }
@@ -1603,17 +1604,17 @@ private extension KeyboardViewController {
         guard sender.state == .began, !editingContext, !importing else { return }
         finishPending()
         if showingResult { reviewPanel.toggleDetails() }
-        else { analyze() }
+        else if reading.isHidden {
+            analyze()
+            wantsExplanation = reviewSnapshot != nil
+        }
     }
 
     func showUndo(_ original: DraftSnapshot, _ value: String, _ now: DraftSnapshot) {
         undoState = SelectionUndo(selection: original, insertion: value, confirmed: now,
                                   now: ProcessInfo.processInfo.systemUptime)
         guard undoState != nil else { status.text = "✓ Texte remplacé"; return }
-        strip.undo.setTitle("✓ Remplacé · Annuler", for: .normal)
-        strip.undo.accessibilityHint = "Sélectionne à nouveau la phrase puis touche Annuler"
-        strip.undo.isHidden = false
-        status.isHidden = true
+        strip.showUndo()
         undoExpiry = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(10)) } catch { return }
             self?.discardUndo()
@@ -1706,7 +1707,7 @@ private final class PasteTarget: UIView {
 #if targetEnvironment(simulator) && NUANCE_GALLERY
     extension KeyboardViewController {
         // Render only in the unattached unit-test controller, with fictional content.
-        func prepareGallery(_ screen: String) {
+        func prepareGallery(_ screen: String, sample: String?, options: ReviewContext, suggestions: [UIButton]) {
             precondition(!attached && view.window == nil)
             if ["context", "import", "relations", "intentions"].contains(screen) {
                 details = ReviewContext(relationship: .friend, intention: .interestAndReserve)
@@ -1718,10 +1719,8 @@ private final class PasteTarget: UIView {
                 }
                 return
             }
-            if ["card", "unselected", "ambiguous", "undo", "keep", "smallcard", "longcard", "axcard"].contains(screen) {
-                let samples = ["keep": "On se retrouve à midi.",
-                               "longcard": "Je voulais juste te dire que si Zoé confirme, je pourrai livrer jeudi."]
-                let draft = samples[screen] ?? "Tu m’en veux ? Promis ?"
+            if screen == "unconfirmed" { unconfirmed("Tu m’en veux ?"); return }
+            if let draft = sample {
                 let original = DraftSnapshot(document: UUID(), selected: screen == "unselected" ? nil : draft,
                                              before: screen == "unselected" ? draft : "", after: screen == "ambiguous" ? nil : "")
                 if screen == "undo" {
@@ -1730,20 +1729,20 @@ private final class PasteTarget: UIView {
                     showUndo(original, value, echo)
                     return
                 }
-                let options = ReviewContext(relationship: .friend, intention: .reserve)
                 showCard("")
                 renderReview(NuanceEngine.fallback(draft, details: options), original: original, options: options)
+                if screen == "why" {
+                    view.layoutIfNeeded()
+                    reviewPanel.toggleDetails(animated: false)
+                }
+                if screen == "modified" { closeChangedReview() }
+                if screen == "partial" { reviewPanel.requireSelection(ambiguous: false, partial: true) }
                 return
             }
             let signals: [String: ReadingCue] = ["suggestion": .shorten, "pause": .pause, "review": .reserve]
             let cue = signals[screen] ?? .neutral
             displayCue(cue == .neutral ? nil : cue.bannerTitle, indicator: cue, source: "Règles locales", sample: "Dem")
-            displaySuggestions(["demain", "demande", "demi"].map { word in
-                let button = UIButton(type: .system)
-                button.setTitle(word, for: .normal)
-                button.tintColor = .label
-                return button
-            })
+            displaySuggestions(suggestions)
         }
     }
 #endif
