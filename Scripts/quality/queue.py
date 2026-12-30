@@ -40,15 +40,15 @@ def latest(pr):
     return run
 
 
-def check_validation(run):
+def check_validation(run, draft=False):
     jobs = api(f"actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"]
     checks = [j for j in jobs if j["name"] == "validation"]
     if len(checks) != 1 or checks[0]["conclusion"] != "success":
         raise Wait("Le contrôle validation doit avoir réussi.")
     log = gh("api", "--allow-escape-sequences",
              f"repos/{REPO}/actions/jobs/{checks[0]['id']}/logs")
-    if re.findall(r"(?m)\bDRAFT:[ \t]+(true|false)[ \t\r]*$", log) != ["false"]:
-        raise Wait("La validation de la PR prête reste à confirmer.")
+    if re.findall(r"(?m)\bDRAFT:[ \t]+(true|false)[ \t\r]*$", log) != ["true" if draft else "false"]:
+        raise Wait("Le statut de la validation reste à confirmer.")
 
 
 def preflight(mode, number):
@@ -64,6 +64,12 @@ def preflight(mode, number):
     if (target["baseRefOid"] != main or target["mergeable"] != "MERGEABLE"
             or api(f"compare/{main}...{head}?per_page=1")["status"] != "ahead"):
         raise Wait("Confirmer que la branche contient main et peut être fusionnée.")
+
+    if mode == "ready":
+        draft = latest(target)
+        if not draft or draft["status"] != "completed" or draft["conclusion"] != "success":
+            raise Wait("Attendre le succès de la validation du brouillon courant.")
+        check_validation(draft, draft=True)
 
     candidates = []
     for pr in prs:

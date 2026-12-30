@@ -2,6 +2,8 @@
 
 [Correctifs UX par lot](Architecture/PLAN_IOS.md#correctifs-ux-par-lot) · [Priorités IA](Architecture/PLAN_IOS.md#priorités-ia-par-lot) · [État du développement](PROJECT_STATE.md) · [Protocole de validation](TEST_STRATEGY.md)
 
+[Ordre des phases 0 à 7](PROJECT_STATE.md#file-de-travail) · [Finalisation du front](FRONT.md)
+
 ## Parcours UX/UI à corriger
 
 Les [maquettes validées UX01 à UX15](Product/Maquettes/README.md) sont la référence obligatoire de chaque lot concerné. Travaux restants, à vérifier selon le [protocole de revue](TEST_STRATEGY.md#revue-visuelle). Les correctifs P1 avancent avec les priorités IA des mêmes lots.
@@ -9,7 +11,7 @@ Les [maquettes validées UX01 à UX15](Product/Maquettes/README.md) sont la réf
 | Priorité | Lots | Résultat à vérifier |
 |---|---|---|
 | P0 | L01, L02, L07 · UX03, UX08–10 | Première frappe et bascule fiables, remplacement unique et confirmé, refus si doute, isolation du contexte. |
-| P1 en premier | L03, L04 · UX01–05, UX11 | Logo et pastilles lisibles, mots disponibles pendant l’alerte, grille stable. Corriger le test de masquage dans la même PR. |
+| P1 en premier | L03, L04 · UX01–05, UX11 | Logo et pastilles lisibles, mots disponibles pendant l’alerte, grille stable. Vérifier le geste simultané sur appareil. |
 | P1 | L03, L04, L06, L07 · UX05–08 | Signal révocable, conseil progressif, variantes fidèles à l’intention et annulation temporaire sécurisée. |
 | P1 | L03, L05 · UX09–10 | Repères intégrés, intentions combinées et import volontaire vérifiable message par message. |
 | P1 | L02, L03 · UX11, UX13–14 | Aide bilingue, accueil givré, confidentialité visible et guide accessible. |
@@ -39,8 +41,8 @@ Sur six textes fictifs, avec la révision de test précédant les nouveaux filtr
 
 | Ordre | Travaux | Lots | Résultat attendu |
 | --- | --- | --- | --- |
-| 1 | Calibrer la confiance du classificateur local (*confidence calibration*) | L04, contrôle en L06 | Comparer confiance annoncée et fréquence réelle de réussite sur des familles inédites. Distinguer la détection d’un signal de la fidélité d’une proposition. |
-| 2 | Définir l’abstention sélective (*selective prediction*) | L04 à L06 | Choisir entre silence, conseil, clarification et reformulation. Comparer erreurs et couverture aux règles actuelles, y compris les omissions critiques. |
+| Si un score exploitable existe | Calibrer la confiance du classificateur local (*confidence calibration*) | L04, contrôle en L06 | Comparer confiance annoncée et fréquence réelle de réussite sur des familles inédites. Distinguer la détection d’un signal de la fidélité d’une proposition. |
+| Dès les premiers essais | Définir l’abstention sélective (*selective prediction*) | L04 à L06 | Choisir entre silence, conseil, clarification et reformulation. Comparer erreurs et couverture aux règles actuelles, y compris les omissions critiques. |
 | En parallèle dès L04 | Renforcer les tests de robustesse (*adversarial testing*) | L04 à L08 | Rejouer les cas ambigus, contradictoires et les instructions intégrées. Bloquer toute régression critique avant livraison. |
 
 Ces priorités prolongent les travaux sur les confidences choisies, l’impulsivité et les demandes indirectes. Le contexte volontaire doit permettre de distinguer une réserve souhaitée d’une émotion que l’auteur tient à exprimer. Le critère de réussite est la fidélité à cette intention, quelle que soit la longueur du texte.

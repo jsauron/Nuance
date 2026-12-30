@@ -6,7 +6,7 @@ Les [budgets P12](../Performance/PERFORMANCE_ARCHITECTURE.md) remplacent les hyp
 
 ## Mesures à distinguer
 
-Le délai actuel de relecture de 6 s est une limite d’attente. La tentative automatique Apple est différée de 465 ms après la première pause de 85 ms. Le premier indice doit pouvoir être calculé indépendamment. Aucun objectif ci-dessous n’est acquis sur iPhone.
+Le délai actuel de relecture de 2,5 s est une limite d’attente. La tentative automatique Apple est différée de 465 ms après la première pause de 85 ms. Le premier indice doit pouvoir être calculé indépendamment. Aucun objectif ci-dessous n’est acquis sur iPhone.
 
 | Mesure | Départ → fin | Hypothèse p95 à chaud |
 |---|---|---|

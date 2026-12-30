@@ -72,13 +72,21 @@ def increases(before, after):
                 yield key, line
 
 
+def compare_snapshots(base, current):
+    # Both invocations use the same tools and configuration from ROOT.
+    # Reuse the first result only for identical paths and bytes, never by mtime.
+    before = diagnostics(base)
+    def sources(folder):
+        return {file.relative_to(folder): file.read_bytes() for file in folder.rglob("*.swift") if file.is_file()}
+    return before, before if sources(base) == sources(current) else diagnostics(current)
+
+
 def inspect(base):
     with tempfile.TemporaryDirectory() as tmp:
-        results = []
-        for name, ref in (("base", base), ("current", None)):
-            folder = Path(tmp) / name
-            snapshot(folder, ref)
-            results.append(diagnostics(folder))
+        original, current = Path(tmp) / "base", Path(tmp) / "current"
+        snapshot(original, base)
+        snapshot(current)
+        results = compare_snapshots(original, current)
     before, after = results
     regressions = list(increases(before, after))
     report = ["### Dette Swift · fichiers suivis", "", "| Indicateur | Base | Proposition |",

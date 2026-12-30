@@ -2,7 +2,7 @@
 
 [Décisions 01–05](../Product/VISION.md) · [Architecture Swift](../Architecture/SYSTEM_ARCHITECTURE.md) · [Protocole de qualification](NUANCE_LAB.md)
 
-**Cible produit validée.** Les composants ci-dessous sont à développer progressivement. Les budgets sont des hypothèses à mesurer sur iPhone. Le clavier actuel conserve ses [délais](../../Core/Typing.swift) de 85 ms, 550 ms, 1 500 ms et 6 s. Aucun changement de l’extension dans cette consolidation.
+**Cible produit validée.** Les composants ci-dessous sont à développer progressivement. Les budgets sont des hypothèses à mesurer sur iPhone. Le clavier actuel conserve ses [délais](../../Core/Typing.swift) de 85 ms, 550 ms, 1 500 ms et 2 500 ms. Distinguer les limites d’attente de la latence réellement mesurée.
 
 ## P01 · Délais perceptibles
 

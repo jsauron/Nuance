@@ -12,3 +12,5 @@ Depuis la racine de Nuance, suivre [AGENTS.md](../../../AGENTS.md) et la [Defini
 3. Comparer sur les mêmes exemples, versions et conditions. Exécuter Scripts/validate.sh rules puis full à la clôture. Identifier le moteur réellement exécuté, les replis et l’environnement. Si Apple est indisponible, marquer la comparaison Apple non mesurée.
 4. Pour la détection, compter fausses alertes, omissions et abstentions par catégorie avec dénominateurs. Pour la rédaction, contrôler négation, chiffres, limites, consentement et vulnérabilité légitime. Pour le contexte, isoler les inversions de locuteur et les instructions incorporées.
 5. Livrer un tableau référence/variante, deux erreurs contrastées si disponibles, les limites de l’échantillon et une recommandation motivée. Préserver tout échec observé.
+
+Pour toute reformulation, distinguer candidat absent, rejet de format, rejet de fidélité et refus d’écriture. Mesurer aussi les retraits légitimes bloqués. Les 48 cas de ModelBench ont déjà été examinés. Pour toute mesure distante, vérifier une autorisation spécifique à la campagne fictive et exclure les secrets des fichiers et sorties. Aucune requête payante en CI.
