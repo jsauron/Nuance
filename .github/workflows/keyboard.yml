@@ -38,6 +38,9 @@ jobs:
             echo "::warning::The keyboard required recovery. Verify cold launch on device."
             if [[ "$RELEASE_CHECK" == "true" ]]; then exit 1; fi
           fi
+          if [[ "$RELEASE_CHECK" == "true" ]]; then
+            python3 -B Scripts/quality/launch.py "$RUNNER_TEMP/keyboard.log"
+          fi
       - name: Inspect test and extension startup
         if: always()
         run: |

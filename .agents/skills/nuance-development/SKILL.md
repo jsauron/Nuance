@@ -11,3 +11,5 @@ Depuis la racine de Nuance, suivre [AGENTS.md](../../../AGENTS.md) et la [Defini
 2. Formuler le symptôme reproductible, le résultat attendu, les chemins concernés et le test qui départagera les options. Comparer impact produit, risques IA et vie privée, coût CI. Pour une demande de cadrage, livrer ce plan et s’arrêter là.
 3. Pour une implémentation, isoler le lot depuis la base vérifiée ou reprendre sa branche. Lire les références requises par domaine avant modification. Reproduire sur un cas fictif, effectuer le changement minimal et rejouer le même cas avec un contre-exemple.
 4. Appliquer les contrôles du lot. Rendre un bilan avant/après avec branche, preuves, blocages et prochain test utile. Garder toute PR en brouillon pendant les itérations.
+
+Consulter la phase active dans le point de reprise. Pour les lots parallèles, isoler les fichiers, réserver le contrôleur à un lot et sérialiser la revue iOS. Une modification de texte affiché ne doit jamais changer la décision du moteur.

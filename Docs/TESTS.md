@@ -1,10 +1,23 @@
-# Device acceptance checklist
+# Recette sur iPhone
+
+## Recette courte
+
+À lancer dès la première bêta contenant le changement. Avec le même texte fictif, hors ligne sans accès complet, rejouer AZERTY et QWERTY dans Notes puis Messages et WhatsApp. Ne rien envoyer.
+
+1. Basculer, saisir rapidement, inclure apostrophe et accent. Noter pertes et doublons.
+2. Écrire « Avant Tu m’en veux ? Promis ? Après ». Sélectionner uniquement « Tu m’en veux ? Promis ? », puis toucher Nuance. Noter le signal, la source et la présence ou l’absence de proposition. Si une variante est disponible, toucher la phrase proposée une fois. Vérifier les deux bords et le retour aux touches. Resélectionner exactement pour annuler.
+3. Recommencer en déplaçant la sélection avant le toucher. Aucun remplacement autorisé.
+4. Importer un extrait fictif, annuler, puis confirmer. Fermer et rouvrir dans un autre champ. Aucune trace de la première session. Refaire après expiration dans l’essai privé.
+
+Conserver uniquement build, modèle, version iOS, hôte, disposition, résultats et compteurs. Aucun texte, contact ou capture de conversation. Une perte de texte ou une fuite arrête la qualification.
+
+## Recette complète
 - [ ] xcodegen generate; xcodebuild build for iOS Simulator. Run tests.
 - [ ] real iPhone install; all basic keyboard keys, switch to native keyboard, accented letters, numbers, emoji via native keyboard.
 - [ ] no Full Access: offline typing + rules; no automatic clipboard reads.
 - [ ] Notes, Messages, WhatsApp: keyboard appears and input context matches actual draft (including long text, multi-line, cursor middle, selected text).
 - [ ] Select a short fragment, analyze, change selection, verify apply disabled; same selection, explicit tap, verify only selected text changed. Verify cursor behavior and Unicode.
-- [ ] Context: copy message, import with speaker marker, 3 per speaker maximum; mixed labeled block parsed with ordering; clear context, keyboard dismissal clears; switch threads while keyboard open -> manually clear; assess safer lifecycle using textDocumentProxy.documentIdentifier where available. Do not infer sender.
+- [ ] Context: copy message, import with speaker marker, six total without a per-speaker quota (check both 3+3 and 4+2, current parser still falls back to a note for 4+2); mixed labeled block parsed with ordering; clear context, keyboard dismissal clears; switch threads while keyboard open -> manually clear; assess safer lifecycle using textDocumentProxy.documentIdentifier where available. Do not infer sender.
 - [ ] Apple model unavailable / disabled / airplane mode / memory pressure: fallback explicit, no crash, no fabricated model rewrite.
 - [ ] Model output: no automatic send, no coercive or manipulative advice, no fabricated context; examples of healthy vulnerability, boundaries, work status, and impulsive message.
 - [ ] No text persisted, no network traffic, no logging of message content. Check device privacy prompts.

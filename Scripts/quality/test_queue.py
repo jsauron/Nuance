@@ -68,16 +68,31 @@ class QueueTests(unittest.TestCase):
         self.fail(f"Unexpected gh invocation {args}")
 
     def test_draft_may_be_readied_but_never_merged(self):
+        self.log = "DRAFT: true"
         self.prs = [pull(7, isDraft=True), pull(6, isDraft=True)]
         self.assertEqual(guard.preflight("ready", 7), HEAD)
         self.assertRaises(guard.Wait, guard.preflight, "merge", 7)
+
+    def test_ready_requires_this_drafts_latest_success(self):
+        self.prs = [pull(7, isDraft=True)]
+        self.assertRaises(guard.Wait, guard.preflight, "ready", 7)
+        self.log = "DRAFT: true"
+        for runs in ([], [run(7, status="queued")], [run(7, status="in_progress")],
+                     [run(7, conclusion="failure"), run(7)], [run(7, head_sha=BASE)]):
+            self.runs["lot/7"] = runs
+            self.assertRaises(guard.Wait, guard.preflight, "ready", 7)
+        self.runs["lot/7"] = [run(7)]
+        self.jobs = []
+        self.assertRaises(guard.Wait, guard.preflight, "ready", 7)
 
     def test_wait_for_active_validation_then_break_ties_by_number(self):
         self.prs.append(pull(6))
         self.runs["lot/6"] = [run(6, status="in_progress")]
         self.assertRaises(guard.Wait, guard.preflight, "merge", 7)
+        self.log = "DRAFT: true"
         self.prs[0]["isDraft"] = True
         self.assertRaises(guard.Wait, guard.preflight, "ready", 7)
+        self.log = "DRAFT: false"
         self.prs[0]["isDraft"] = False
         self.runs["lot/6"] = [run(6)]
         self.assertRaisesRegex(guard.Wait, "#6", guard.preflight, "merge", 7)

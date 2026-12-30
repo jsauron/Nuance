@@ -14,11 +14,17 @@ Choisir la compétence la plus proche de la décision attendue. Pour l’invoque
 | [`nuance-cto`](../.agents/skills/nuance-cto/SKILL.md) | Prioriser les décisions techniques selon la V1 | Choisir le prochain essai qui réduira le risque sur la frappe. |
 | [`apple-principal-engineer`](../.agents/skills/apple-principal-engineer/SKILL.md) | Vérifier les frontières SwiftUI, UIKit et Core | Vérifier si une dépendance est utilisable dans les deux extensions. |
 | [`ios-keyboard-expert`](../.agents/skills/ios-keyboard-expert/SKILL.md) | Sécuriser la frappe et le remplacement explicite | Analyser une sélection modifiée pendant une suggestion. |
-| [`on-device-ai-expert`](../.agents/skills/on-device-ai-expert/SKILL.md) | Qualifier le modèle local et son repli dans iOS | Vérifier le comportement de l’extension si le modèle apple est indisponible. |
+| [`on-device-ai-expert`](../.agents/skills/on-device-ai-expert/SKILL.md) | Qualifier le modèle local et son repli dans iOS | Vérifier le comportement de l’extension si le modèle Apple est indisponible. |
 | [`swift-concurrency-expert`](../.agents/skills/swift-concurrency-expert/SKILL.md) | Écarter les réponses tardives et les conflits d’état | Tester une réponse obsolète après fermeture puis réouverture. |
 | [`ios-performance-expert`](../.agents/skills/ios-performance-expert/SKILL.md) | Mesurer latence, mémoire et réactivité du clavier | Distinguer le coût d’insertion du délai visible dans messages. |
 | [`nlp-research-scientist`](../.agents/skills/nlp-research-scientist/SKILL.md) | Distinguer locuteur, négation et intention exprimée | Construire un contraste entre refus direct et discours rapporté. |
 | [`ai-evaluation-scientist`](../.agents/skills/ai-evaluation-scientist/SKILL.md) | Interpréter rappel, calibration et abstention | Examiner si une baisse des alertes cache davantage d’omissions. |
+| [`nuance-development`](../.agents/skills/nuance-development/SKILL.md) | Cadrer et exécuter un lot | Définir le périmètre et tester le retour au clavier. |
+| [`nuance-ai-evaluation`](../.agents/skills/nuance-ai-evaluation/SKILL.md) | Comparer des moteurs à entrées constantes | Départager erreurs de décision et variantes bloquées. |
+| [`nuance-privacy-review`](../.agents/skills/nuance-privacy-review/SKILL.md) | Suivre les données de leur import à leur effacement | Comparer expiration dans l’essai privé et dans les extensions. |
+| [`nuance-ux-review`](../.agents/skills/nuance-ux-review/SKILL.md) | Confronter une interaction aux vues UX01–UX15 | Vérifier la carte de remplacement dans les deux thèmes. |
+| [`nuance-pr-validation`](../.agents/skills/nuance-pr-validation/SKILL.md) | Contrôler la révision et les suites de la PR | Distinguer le succès en brouillon de la validation avant fusion. |
+| [`nuance-testflight`](../.agents/skills/nuance-testflight/SKILL.md) | Vérifier une livraison interne | Confirmer l’archive, le transfert puis la disponibilité du build. |
 
 ## Vérifications de comportement
 
