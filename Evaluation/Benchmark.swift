@@ -215,9 +215,9 @@ extension Benchmark {
         var durations: [Duration] = []
         var late = 0, rejected = 0, onTimeQuiet = 0, onTimeAlert = 0
         if apple {
-            let availability = NuanceEngine.availability
-            print("Modèle sur cet appareil ·", availability)
-            guard availability == "Disponible" else { exit(3) }
+            let availability = NuanceEngine.modelState
+            print("Modèle sur cet appareil ·", availability.rawValue)
+            guard availability == .available else { exit(3) }
         }
         for row in data.split(whereSeparator: \.isNewline).dropFirst() {
             let fields = row.components(separatedBy: "|")
