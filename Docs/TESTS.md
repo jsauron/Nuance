@@ -5,7 +5,7 @@
 À lancer dès la première bêta contenant le changement. Avec le même texte fictif, hors ligne sans accès complet, rejouer AZERTY et QWERTY dans Notes puis Messages et WhatsApp. Ne rien envoyer.
 
 1. Basculer, saisir rapidement, inclure apostrophe et accent. Noter pertes et doublons.
-2. Relire « Tu m’en veux ? Promis ? » au milieu d’un texte. Noter le signal, la source et la présence ou l’absence de proposition. Si une variante est disponible, sélectionner la partie centrale et la toucher une fois. Vérifier les deux bords et le retour aux touches. Resélectionner exactement pour annuler.
+2. Écrire « Avant Tu m’en veux ? Promis ? Après ». Sélectionner uniquement « Tu m’en veux ? Promis ? », puis toucher Nuance. Noter le signal, la source et la présence ou l’absence de proposition. Si une variante est disponible, toucher la phrase proposée une fois. Vérifier les deux bords et le retour aux touches. Resélectionner exactement pour annuler.
 3. Recommencer en déplaçant la sélection avant le toucher. Aucun remplacement autorisé.
 4. Importer un extrait fictif, annuler, puis confirmer. Fermer et rouvrir dans un autre champ. Aucune trace de la première session. Refaire après expiration dans l’essai privé.
 
