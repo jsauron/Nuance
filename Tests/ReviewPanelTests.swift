@@ -26,6 +26,19 @@ final class ReviewPanelTests: XCTestCase {
     }
 
     @MainActor
+    func testStatusDoesNotLookLikeSuccessfulReplacementWhileWaitingForHost() throws {
+        let logo = NuanceButton()
+        let badge = try XCTUnwrap(find("NuanceSignalBadge", in: logo))
+        logo.markForReview(.neutral, showsBadge: false)
+        XCTAssertTrue(badge.isHidden)
+        logo.markForReview(.neutral)
+        XCTAssertFalse(badge.isHidden)
+        logo.setTitle("Retour au clavier", for: .normal)
+        logo.markForReview(.neutral)
+        XCTAssertTrue(badge.isHidden)
+    }
+
+    @MainActor
     func testCompletionAfterLocalSignalKeepsCaptionAndTouchTarget() throws {
         let strip = KeyboardStrip()
         strip.frame = CGRect(x: 0, y: 0, width: 310, height: 46)
@@ -206,6 +219,7 @@ final class ReviewPanelTests: XCTestCase {
         XCTAssertTrue(more.isHidden)
         why.sendActions(for: .touchUpInside)
         XCTAssertFalse(more.isHidden)
+        XCTAssertEqual(why.currentTitle, "Moins de détails")
         XCTAssertEqual(more.text, "« Promis ? »\nLa seconde insiste.")
         panel.clear()
         XCTAssertTrue(more.isHidden)

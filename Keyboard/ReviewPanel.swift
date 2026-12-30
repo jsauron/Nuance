@@ -23,8 +23,8 @@ final class ReviewPanel: NSObject {
     private let hint = UILabel()
     var focusTarget: UIView { hint.isHidden ? (proposal.isEnabled ? proposal : detail) : hint }
     private let explanation = UILabel()
-    private let explain = UIButton(type: .system)
-    private let another = UIButton(type: .system)
+    private let explain = UIButton(type: .custom)
+    private let another = UIButton(type: .custom)
     private let actions = UIStackView()
     private let card = UIStackView()
     private lazy var inset = card.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 13)
@@ -45,7 +45,6 @@ final class ReviewPanel: NSObject {
             card.addArrangedSubview(item)
         }
         card.axis = .vertical
-        card.spacing = 10
         for item in [proposal, hint, keep, divider] as [UIView] { card.setCustomSpacing(1, after: item) }
         card.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(card)
@@ -233,8 +232,6 @@ extension ReviewPanel {
         let tight = height > 0 && height < 235
         guard tight != compact else { return }
         compact = tight
-        inset.constant = tight ? 5 : 13
-        card.spacing = tight ? 3 : 10
         buttonHeight.constant = tight ? 44 : 48
         for item in [proposal, hint, keep, divider] as [UIView] { card.setCustomSpacing(tight ? 0 : 1, after: item) }
         updateLayout(presentationTraits)
@@ -256,6 +253,8 @@ extension ReviewPanel {
         let stack = large || (phrase.text?.count ?? 0) > 34
         content.axis = stack ? .vertical : .horizontal
         content.alignment = stack ? .fill : .center
+        inset.constant = compact || !hint.isHidden ? 5 : 13
+        card.spacing = compact || !hint.isHidden ? 3 : 10
         let body: UIFont.TextStyle = compact ? .subheadline : .callout
         detail.font = .preferredFont(forTextStyle: heading.isHidden ? .footnote : body, compatibleWith: traits)
         phrase.font = .preferredFont(forTextStyle: .headline, compatibleWith: traits)
@@ -306,9 +305,10 @@ extension ReviewPanel {
         scroll.contentOffset = .zero
         return text.rewrite
     }
-
     func enableReplacement() {
+        let guided = !hint.isHidden
         hint.isHidden = true
+        if guided { updateLayout(presentationTraits) }
         scroll.contentOffset = .zero
         phrase.textColor = .white
         proposal.layer.borderWidth = 0
@@ -316,7 +316,6 @@ extension ReviewPanel {
         proposal.isEnabled = true
         proposal.accessibilityHint = "Remplacer la sélection par cette phrase"
     }
-
     func requireSelection(ambiguous: Bool, partial: Bool = false) {
         proposal.isEnabled = false
         proposal.accessibilityHint = nil
@@ -324,6 +323,7 @@ extension ReviewPanel {
         command.isHidden = true
         proposal.layer.borderWidth = 1
         hint.isHidden = false
+        updateLayout(presentationTraits)
         scroll.contentOffset = .zero
         if ambiguous { hint.text = "Sélectionne un extrait plus court puis touche Nuance." }
         else if partial { hint.text = "Sélectionne tout le passage relu." }

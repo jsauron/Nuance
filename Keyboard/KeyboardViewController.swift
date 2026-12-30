@@ -949,8 +949,10 @@ final class KeyboardViewController: UIInputViewController {
         keys.isHidden = false
         if keys.arrangedSubviews.isEmpty { buildKeys() }
         if attached { automaticShift() }
-        if let notice { status.text = notice }
-        else { refreshCue() }
+        if let notice {
+            review.markForReview(.neutral, showsBadge: false)
+            status.text = notice
+        } else { refreshCue() }
     }
     private func showCard(_ message: String) {
         mountCardIfNeeded()
@@ -1138,7 +1140,7 @@ final class KeyboardViewController: UIInputViewController {
         inserting = true
         textDocumentProxy.insertText(value)
         inserting = false
-        showKeys()
+        showKeys(notice: "Vérification…")
         // Acknowledge only what the host actually returned. Never retry.
         let token = generation
         insertionCheck = Task { [weak self] in
@@ -1155,6 +1157,7 @@ final class KeyboardViewController: UIInputViewController {
             let now = self.snapshot
             if original.confirmsInsertion(now, of: value) {
                 self.hideWords()
+                self.review.markForReview(.neutral)
                 if restoring { self.status.text = "✓ Texte restauré" }
                 else { self.showUndo(original, value, now) }
                 UIAccessibility.post(notification: .announcement, argument: restoring ? "Texte restauré" : "Texte remplacé")
