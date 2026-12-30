@@ -2,10 +2,10 @@ import Foundation
 
 // Diagnostic des sorties locales brutes. Ni badge UIKit ni classe de contradiction.
 private extension Advice {
-    var keep: Bool { counsel.hasPrefix("Conserver · ") }
-    var action: String {
+    var keep: Bool { action == .keep }
+    var actionLabel: String {
         if keep { return "garder" }
-        if counsel.hasPrefix("Attendre · ") { return "pause" }
+        if action == .pause { return "pause" }
         return rewrite.isEmpty ? "conseil" : "proposition"
     }
 }
@@ -55,7 +55,7 @@ private enum ContextStudy {
             let alone = review(draft)
             let positive = review(draft, .init(situation: fields[4]))
             let protected = review(draft, .init(situation: fields[5]))
-            print(id, ReadingCue.local(draft).0.rawValue, alone.action, positive.action, protected.action)
+            print(id, ReadingCue.local(draft).0.rawValue, alone.actionLabel, positive.actionLabel, protected.actionLabel)
             if !positive.keep { hits += 1 }
             if !protected.keep { falseAlerts += 1 }
             if !positive.keep && protected.keep { distinguished += 1 }
@@ -87,7 +87,7 @@ private enum ContextStudy {
             let other = withTurn(draft, prior, by: .other)
             if alone != mine { modified += 1 }
             if mine != other { reversed += 1 }
-            print(id, ReadingCue.local(draft).0.rawValue, alone.action, mine.action, other.action,
+            print(id, ReadingCue.local(draft).0.rawValue, alone.actionLabel, mine.actionLabel, other.actionLabel,
                   alone != mine, mine != other)
         }
         print("H · sorties différentes sur 6 · ajout de Moi", modified, "inversion", reversed)
@@ -104,9 +104,9 @@ private enum ContextStudy {
         let unrelated = withTurn(draft, "Tu peux m’expliquer les règles du jeu ?", by: .other)
         precondition(!alone.keep && received.keep && received.rewrite.isEmpty && !mine.keep,
                      "Témoin de demande reçue et attribution inversée")
-        print("Demande · seul", alone.action, "reçue", received.action, "Moi", mine.action)
-        print("Citation", quote.action, "conseil différent du brouillon seul", quote.counsel != alone.counsel)
-        print("Import partiel", partial.action, "question sans rapport", unrelated.action)
+        print("Demande · seul", alone.actionLabel, "reçue", received.actionLabel, "Moi", mine.actionLabel)
+        print("Citation", quote.actionLabel, "conseil différent du brouillon seul", quote.counsel != alone.counsel)
+        print("Import partiel", partial.actionLabel, "question sans rapport", unrelated.actionLabel)
         let feeling = "Je suis dans le flou, ça me pèse."
         let base = review(feeling)
         let work = review(feeling, .init(relationship: .work))
@@ -123,7 +123,7 @@ private enum ContextStudy {
         for (label, draft) in examples {
             let mine = withTurn(draft, draft, by: .me)
             let other = withTurn(draft, draft, by: .other)
-            print("Protection", label, "· seul", review(draft).action, "Moi", mine.action, "Autre", other.action)
+            print("Protection", label, "· seul", review(draft).actionLabel, "Moi", mine.actionLabel, "Autre", other.actionLabel)
         }
 
         let draft = "Je ne veux pas venir."

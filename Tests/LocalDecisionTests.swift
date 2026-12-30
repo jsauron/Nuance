@@ -5,8 +5,8 @@ final class LocalDecisionTests: XCTestCase {
         let draft = "Tu m’en veux ? Promis ?"
         let details = ReviewContext(intention: .feeling)
         let local = NuanceEngine.fallback(draft)
-        let first = Advice(exposure: local.exposure, signal: local.signal, counsel: local.counsel,
-                           rewrite: "M’en veux-tu ?", source: "IA locale · Apple")
+        let first = Advice(exposure: local.exposure, signal: local.signal, explanation: local.explanation,
+                           rewrite: "M’en veux-tu ?", action: local.action, origin: .apple)
         let card = ReviewPresentation(advice: first, draft: draft, options: details, passage: nil)
         XCTAssertEqual(card.rewrite, first.rewrite)
         XCTAssertFalse(card.permits(local, for: draft, options: details))

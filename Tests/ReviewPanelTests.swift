@@ -58,8 +58,8 @@ final class ReviewPanelTests: XCTestCase {
     }
 
     private func sample(_ rewrite: String, counsel: String = "Une seule question suffit. La seconde insiste.",
-                        source: String = "IA locale · Apple") -> Advice {
-        Advice(exposure: "Indéterminée", signal: "Promis ?", counsel: counsel, rewrite: rewrite, source: source)
+                        action: Advice.Action = .review, origin: Advice.Origin = .apple) -> Advice {
+        Advice(exposure: "Indéterminée", signal: "Promis ?", explanation: counsel, rewrite: rewrite, action: action, origin: origin)
     }
 
     @MainActor
@@ -105,7 +105,7 @@ final class ReviewPanelTests: XCTestCase {
     @MainActor
     func testNoActionForPunctuationOrAnExplicitKeepDecision() throws {
         let panel = ReviewPanel()
-        for advice in [sample("tu m’en veux ? promis !"), sample(first, counsel: "Conserver · Garde tes mots.")] {
+        for advice in [sample("tu m’en veux ? promis !"), sample(first, counsel: "Garde tes mots.", action: .keep)] {
             let result = panel.display(advice, alternative: NuanceEngine.fallback(draft),
                                        draft: draft, options: .init(), passage: nil)
             XCTAssertTrue(result.isEmpty)
@@ -152,8 +152,8 @@ final class ReviewPanelTests: XCTestCase {
         let panel = ReviewPanel()
         let local = NuanceEngine.fallback(draft)
         let cases: [(Advice, ReviewContext)] = [
-            (sample("Je refuse ?", source: local.source), .init()),
-            (sample(first, source: local.source), .init()),
+            (sample("Je refuse ?", origin: local.origin), .init()),
+            (sample(first, origin: local.origin), .init()),
             (local, .init(intention: .feeling)),
             (local, .init(situation: "Préparer une sortie."))
         ]
@@ -270,7 +270,7 @@ extension ReviewPanelTests {
             XCTAssertFalse(panel.proposal.isEnabled)
             XCTAssertTrue(variant.isHidden)
             XCTAssertFalse(panel.detail.text?.isEmpty ?? true)
-            let other = sample(candidate, source: local.source)
+            let other = sample(candidate, origin: local.origin)
             let retained = panel.display(sample(local.rewrite), alternative: other, draft: original, options: .init(), passage: nil)
             XCTAssertEqual(retained, local.rewrite)
             XCTAssertTrue(variant.isHidden)

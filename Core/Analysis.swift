@@ -15,27 +15,38 @@ private actor ModelGate {
 }
 
 enum NuanceEngine {
-    static var availability: String {
+    enum Availability: String {
+        case available = "Disponible"
+        case language = "Français indisponible"
+        case unsupported = "Appareil non compatible"
+        case disabled = "Apple Intelligence désactivée"
+        case preparing = "Modèle en préparation"
+        case unavailable = "IA indisponible ici"
+        case rules = "Règles locales"
+    }
+
+    static var availability: String { modelState.rawValue }
+    static var modelState: Availability {
         #if canImport(FoundationModels) && !RULES_ONLY
         if #available(iOS 26.0, macOS 26.0, *) {
             switch SystemLanguageModel.default.availability {
             case .available:
-                return SystemLanguageModel.default.supportsLocale(Locale(identifier: "fr_FR")) ? "Disponible" : "Français indisponible"
-            case .unavailable(.deviceNotEligible): return "Appareil non compatible"
-            case .unavailable(.appleIntelligenceNotEnabled): return "Apple Intelligence désactivée"
-            case .unavailable(.modelNotReady): return "Modèle en préparation"
-            default: return "IA indisponible ici"
+                return SystemLanguageModel.default.supportsLocale(Locale(identifier: "fr_FR")) ? .available : .language
+            case .unavailable(.deviceNotEligible): return .unsupported
+            case .unavailable(.appleIntelligenceNotEnabled): return .disabled
+            case .unavailable(.modelNotReady): return .preparing
+            default: return .unavailable
             }
         }
         #endif
-        return "Règles locales"
+        return .rules
     }
     // Use a synthetic prompt only. A local fallback must never count as a model response.
     static func probe() async -> String {
         #if canImport(FoundationModels) && !RULES_ONLY
         if #available(iOS 26.0, macOS 26.0, *) {
-            let state = availability
-            guard state == "Disponible" else { return state }
+            let state = modelState
+            guard state == .available else { return state.rawValue }
             for _ in 0..<50 {
                 if Task.isCancelled { return "Test annulé" }
                 if await ModelGate.shared.take() {
@@ -80,7 +91,7 @@ enum NuanceEngine {
     #if DETECTION_BENCH
     static func prepareDetection() async {
         #if canImport(FoundationModels) && !RULES_ONLY
-        if #available(iOS 26.0, macOS 26.0, *), !Task.isCancelled, availability == "Disponible" {
+        if #available(iOS 26.0, macOS 26.0, *), !Task.isCancelled, modelState == .available {
             await AppleReview.prepare()
         }
         #endif
@@ -95,7 +106,7 @@ enum NuanceEngine {
     static func semanticCue(_ draft: String) async -> SemanticCue? {
         #if canImport(FoundationModels) && !RULES_ONLY
         if #available(iOS 26.0, macOS 26.0, *), !Task.isCancelled,
-           SemanticCue.eligible(draft), SystemLanguageModel.default.isAvailable {
+           SemanticCue.eligible(draft), modelState == .available {
             guard ReviewGuard.eligibleInput(draft), !ReviewGuard.requestsHelp(draft),
                   await ModelGate.shared.take() else { return nil }
             let result = try? await AppleReview.classify(draft)
@@ -119,16 +130,16 @@ enum NuanceEngine {
               details.intention != .feeling, details.intention != .boundary,
               !ConversationEvidence.handles(local), !SituationFocus.handles(local), !ExplicitProtection.ambiguousChoice(draft),
               !ReviewGuard.requestsHelp(draft) else { return false }
-        if local.rewrite.isEmpty, local.counsel.hasPrefix("Attendre · ") { return false }
-        return !local.counsel.hasPrefix("Conserver · ") || local.signal == "Aucun indice évident"
+        if local.rewrite.isEmpty, local.action == .pause { return false }
+        return local.action != .keep || local.topic == .noSignal
     }
 
     static func initialReview(_ draft: String, details: ReviewContext, context: [Turn] = []) async -> Advice {
         fallback(draft, context: context, details: details)
     }
     static func readyLocally(_ local: Advice, details: ReviewContext) -> Bool {
-        guard details.situation.isEmpty, !local.rewrite.isEmpty else { return false }
-        return local.signal != "Une autre formulation" || local.rewrite.hasPrefix("Peux-tu me dire quand ")
+        guard local.action != .keep, details.situation.isEmpty, !local.rewrite.isEmpty else { return false }
+        return local.topic != .alternative
     }
     static func analyze(_ draft: String, context: [Turn], details: ReviewContext = .init()) async -> Advice {
         let local = fallback(draft, context: context, details: details)
@@ -137,7 +148,7 @@ enum NuanceEngine {
             return local
         }
         #if canImport(FoundationModels) && !RULES_ONLY
-        if #available(iOS 26.0, macOS 26.0, *), SystemLanguageModel.default.isAvailable {
+        if #available(iOS 26.0, macOS 26.0, *), modelState == .available {
             guard context.count <= 6, details.situation.count <= ReviewContext.limit,
                   context.allSatisfy({ $0.text.count <= 1000 }),
                   ([draft, details.situation] + context.map { $0.text }).allSatisfy(ReviewGuard.eligibleInput)
@@ -153,7 +164,7 @@ enum NuanceEngine {
                     }
                     await ModelGate.shared.release()
                     guard !Task.isCancelled else { return local }
-                    guard !result.source.contains("sans IA") else { return local.afterRejectedResponse() }
+                    guard !result.origin.isLocal else { return local.afterRejectedResponse() }
                     return result
                 }
                 do { try await Task.sleep(for: .milliseconds(40)) } catch { return local }
@@ -263,7 +274,7 @@ extension NuanceEngine {
         let validTip = anchored && specific && ReviewGuard.validCounsel(counsel) && (4...100).contains(verified.count)
             && ReviewGuard.privateOutput(counsel, draft: draft, sources: privateSources)
             && !["il semble que", "je comprends", "je suis désolé", "vous pouvez"].contains(where: normalized.contains)
-        let validRewrite = local.signal != "Ressenti et incertitude" &&
+        let validRewrite = local.topic != .uncertainFeeling &&
             ReviewGuard.permitsProposal(rewrite, draft: draft, details: details, turns: context)
         guard validTip || validRewrite else { return local }
         if LocalReview.match(draft)?.0 == .approval, local.rewrite.contains("peur") {
@@ -275,24 +286,32 @@ extension NuanceEngine {
                   !counsel.lowercased().contains("rythme de l’autre"),
                   !counsel.lowercased().contains("rythme de l'autre") else { return local }
         }
-        let preferLocal = LocalReview.match(draft) != nil && !local.counsel.isEmpty && details.situation.isEmpty
+        let preferLocal = LocalReview.match(draft) != nil && details.situation.isEmpty
         let appleTip = validTip && !preferLocal
         guard validRewrite || appleTip else { return local }
-        if appleTip, counsel.hasPrefix("Conserver · ") {
-            return Advice(exposure: local.exposure, signal: verified, counsel: counsel, rewrite: "", source: "IA locale · Apple")
+        // Decode the legacy model wire format once. Only validation can admit
+        // a rewrite. Model text cannot override any protected local decision.
+        let tip = appleTip ? modelTip(counsel) : (local.action, local.explanation)
+        if appleTip, tip.0 == .keep {
+            return Advice(exposure: local.exposure, signal: verified, explanation: tip.1, rewrite: "", action: .keep, origin: .apple)
         }
-        if validRewrite && !appleTip && ["Lisibilité", "Aucun indice évident"].contains(local.signal) {
+        if validRewrite && !appleTip && local.topic == .noSignal {
             return Advice(exposure: local.exposure, signal: "Autre formulation",
-                          counsel: "Vérifie que cette version garde ton intention et le niveau de détail que tu veux partager.",
-                          rewrite: rewrite, source: "Conseil local · Variante IA Apple")
+                          explanation: "Vérifie que cette version garde ton intention et le niveau de détail que tu veux partager.",
+                          rewrite: rewrite, origin: .appleVariant)
         }
         if !validRewrite, !local.rewrite.isEmpty {
-            return Advice(exposure: local.exposure, signal: verified, counsel: counsel, rewrite: local.rewrite,
-                          source: "Conseil IA Apple · Variante locale")
+            return Advice(exposure: local.exposure, signal: verified, explanation: tip.1, rewrite: local.rewrite,
+                          action: tip.0, origin: .localVariant)
         }
         return Advice(exposure: local.exposure, signal: appleTip ? verified : local.signal,
-                      counsel: appleTip ? counsel : local.counsel,
-                      rewrite: validRewrite ? rewrite : "",
-                      source: appleTip ? "IA locale · Apple" : "Conseil local · Variante IA Apple")
+                      explanation: tip.1, rewrite: validRewrite ? rewrite : "", action: tip.0,
+                      topic: appleTip ? .general : local.topic, origin: appleTip ? .apple : .appleVariant)
+    }
+
+    private static func modelTip(_ raw: String) -> (Advice.Action, String) {
+        let prefixes: [(String, Advice.Action)] = [("Conserver · ", .keep), ("Attendre · ", .pause), ("Reformuler · ", .rephrase)]
+        guard let (prefix, action) = prefixes.first(where: { raw.hasPrefix($0.0) }) else { return (.review, raw) }
+        return (action, String(raw.dropFirst(prefix.count)))
     }
 }

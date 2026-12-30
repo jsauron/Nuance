@@ -1030,9 +1030,9 @@ final class KeyboardViewController: UIInputViewController {
             present(local, original: original, options: options, turns: turns)
             return
         }
-        let availability = NuanceEngine.availability
-        if availability != "Disponible" {
-            present(local.withReason(availability), original: original, options: options, turns: turns)
+        let availability = NuanceEngine.modelState
+        if availability != .available {
+            present(local.withReason(availability.rawValue), original: original, options: options, turns: turns)
             return
         }
         fallbackTask = Task { [weak self] in

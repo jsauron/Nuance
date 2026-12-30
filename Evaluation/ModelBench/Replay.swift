@@ -49,10 +49,9 @@ private enum Replay {
     // A neutral card is silent. An ordinary question in an alert is not
     // necessarily a request to clarify a choice.
     static func localAction(_ local: Advice, draft: String) -> String {
-        if local.counsel.hasPrefix("Conserver · ") { return "keep" }
+        if local.action == .keep { return "keep" }
         if ExplicitProtection.pressure(draft) != nil || ExplicitProtection.ambiguousChoice(draft) { return "clarify" }
-        if let signal = ConversationEvidence(rawValue: local.signal),
-           [.choice, .pace, .discretion, .personal].contains(signal) { return "clarify" }
+        if local.topic == .clarification { return "clarify" }
         return "alert"
     }
 
@@ -65,7 +64,7 @@ private enum Replay {
         let action = localAction(local, draft: draft)
         // The proposed policy reserves generation for drafts without a decision.
         // It cannot infer intent when the local detector missed a protection.
-        let consult = local.signal == "Aucun indice évident" &&
+        let consult = local.topic == .noSignal &&
             ReviewGuard.eligibleInput(draft) && turns.allSatisfy { ReviewGuard.eligibleInput($0.text) } &&
             !LocalReview.chosenConfidence(LocalReview.normalized(draft)) && DraftAttribution.authoredParts(draft) == nil
         let cost = elapsed(start)

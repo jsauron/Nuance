@@ -64,7 +64,9 @@ Dans GitHub Actions, sélectionner iOS puis Run workflow. Le Mac hébergé exéc
 
 L’accueil propose trois exemples fictifs rédigés à l’avance. Balayer ou utiliser les flèches, toucher une proposition puis Annuler. « Activer le clavier » ouvre le guide. « Terminé » mémorise uniquement la fin du guide et affiche « Essayer Nuance ». Le guide reste accessible. Ce choix ne vérifie pas l’activation iOS.
 
-Le contexte est replié dans l’essai. Appliquer modifie le brouillon de l’app. Annuler restaure la version précédente tant que le texte reste inchangé. Le brouillon et cette copie temporaire sont effacés à la fermeture ou au passage en arrière-plan.
+Dans l’essai privé, ouvre **Contexte** pour choisir la relation et l’intention et vérifier un extrait facultatif. **Appliquer le contexte** confirme les choix sans modifier le brouillon. **Annuler** restaure les repères et l’extrait précédents. La relecture est indisponible tant que l’aperçu est ouvert. Pour retrouver les deux repères plus tard, active la mémorisation avant de confirmer. Ils restent à réactiver manuellement. Aucun extrait ne fait partie de ces préférences.
+
+L’extrait sert à une seule relecture. La session de contexte expire après deux minutes d’inactivité ou dix minutes au total. Le brouillon reste alors dans l’essai. Vider le champ efface aussi le contexte en cours. L’app essaie de repérer une réécriture importante mais ne peut pas déduire un changement de sujet. Utilise **Effacer la session** avant un nouvel échange. Après un remplacement, **Annuler le remplacement** rétablit le brouillon si le texte est inchangé et l’annulation encore disponible. Quitter l’essai ou passer en arrière-plan efface le brouillon, l’annulation et le contexte temporaire.
 
 Les deux extensions partagent le code UIKit. La variante QWERTY utilise la condition de compilation QWERTY et demande un profil App Store distinct pour fr.jeannesauron.nuance.qwerty (secret GitHub QWERTY_PROFILE). La présentation des deux choix dans Réglages et le clavier QWERTY restent à valider sur iOS.
 
@@ -88,7 +90,9 @@ La reprise de frappe interrompt la répétition d’Effacer. Une touche suivante
 
 Dans la bulle, choisir éventuellement une relation et une intention. Mémoriser enregistre uniquement ces deux choix dans les préférences locales du composant actif. L’app, AZERTY et QWERTY sont séparés. Reprendre est manuel, sans identification de la conversation. Oublier retire les choix mémorisés. Effacer vide seulement la session. Un changement de fil peut ne pas être signalé par iOS, donc fermer le panneau avant de changer de fil.
 
-Le bloc libre accepte 2 000 caractères. Seule l’IA locale interprète ce texte. Les règles utilisent le brouillon et les choix de relation et d’intention. Dans Essai privé, choisir une capture dans Photos. Vision effectue la lecture localement, sans attribuer automatiquement les messages. Vérifier l’ordre et les noms avant utilisation. La copie facultative vers le clavier reste sur cet iPhone pendant deux minutes maximum. La capture originale reste dans Photos.
+Le contexte accepte 2 000 caractères. Les règles peuvent exploiter un échange confirmé si chaque ligne commence par « Moi · » ou « Message reçu · », dans la limite de trois messages par auteur et 1 000 caractères par message. Sinon, le texte reste une note libre pour l’IA locale. Aucune ligne ancienne n’est écartée pour tenir dans ce quota.
+
+Dans l’essai, choisis une capture dans Photos si besoin. Vision lit le texte sur l’iPhone. Vérifie les noms, les auteurs et l’ordre avant de confirmer. Une modification de l’aperçu ou du brouillon invalide une lecture d’image en cours. Pour transférer l’extrait avant la relecture, touche **Copier le contexte pour le clavier**, puis **Coller** dans le contexte du clavier. Cette copie indépendante reste dans le presse-papiers local pendant deux minutes maximum, même si tu fermes l’essai. La capture originale reste dans Photos.
 
 ### Réglages, sécurité et évaluation
 

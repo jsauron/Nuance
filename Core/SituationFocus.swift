@@ -9,25 +9,25 @@ enum SituationFocus: String {
     case support = "Soutien souhaité"
 
     static func handles(_ advice: Advice) -> Bool {
-        advice.rewrite.isEmpty && advice.source.hasPrefix("Règles locales") && Self(rawValue: advice.signal) != nil
+        advice.rewrite.isEmpty && advice.origin.isLocal && advice.topic == .situation
     }
 
     static func review(_ base: Advice, draft: String, details: ReviewContext) -> Advice? {
         guard details.intention == .unspecified, !details.situation.isEmpty,
-              base.signal == "Aucun indice évident", base.rewrite.isEmpty,
-              base.counsel.hasPrefix("Conserver · "), base.source.hasPrefix("Règles locales"),
+              base.topic == .noSignal, base.rewrite.isEmpty,
+              base.action == .keep, base.origin.isLocal,
               let goal = goal(in: details.situation), let text = statement(draft),
               !ReviewGuard.requestsHelp(draft), !LocalReview.chosenConfidence(text),
               let focus = decision(goal, text: text) else { return nil }
-        return Advice(exposure: base.exposure, signal: focus.rawValue, counsel: focus.tip,
-                      rewrite: "", source: base.source)
+        return Advice(exposure: base.exposure, signal: focus.rawValue, explanation: focus.tip,
+                      rewrite: "", action: focus == .explanation ? .keep : .review, topic: .situation, origin: base.origin)
     }
 
     private var tip: String {
         switch self {
         case .schedule: return "En plus de confirmer, veux-tu raconter ce que tu as changé dans ton emploi du temps ?"
         case .waiting: return "En plus de confirmer, veux-tu dire combien de temps tu as attendu ?"
-        case .explanation: return "Conserver · Garde cette précision si elle aide à faire comprendre ce que tu as fait."
+        case .explanation: return "Garde cette précision si elle aide à faire comprendre ce que tu as fait."
         case .support: return "Qu’est-ce qui t’aiderait en ce moment ? Tu peux le demander en gardant tes mots."
         }
     }

@@ -104,8 +104,7 @@ extension ReviewContext {
         case .boundary: tip = "Quelle limite veux-tu exprimer ? Garde les mots qui la rendent claire."
         default: tip = "Si le temps passé à y penser compte dans cet échange, tu peux le préciser."
         }
-        return Advice(exposure: advice.exposure, signal: advice.signal, counsel: "Conserver · " + tip,
-                      rewrite: "", source: advice.source)
+        return advice.adapting(tip, .keep)
     }
 
     private func feelingAdvice(_ advice: Advice) -> Advice {
@@ -122,7 +121,7 @@ extension ReviewContext {
             }
         }
         let rewrite = intention == .boundary ? "" : advice.rewrite
-        return Advice(exposure: advice.exposure, signal: advice.signal, counsel: tip, rewrite: rewrite, source: advice.source)
+        return advice.adapting(tip, .review, rewrite: rewrite)
     }
 
     private func turnInsight(for kind: LocalReview.Kind?, turns: [Turn]) -> String? {
@@ -165,8 +164,7 @@ extension ReviewContext {
 
     private func pause(_ advice: Advice, kind: LocalReview.Kind?) -> Advice {
         guard kind == .privacy, intention == .unspecified, let tip = relationshipFocus(kind) else { return advice }
-        return Advice(exposure: advice.exposure, signal: advice.signal, counsel: "Attendre · " + tip,
-                      rewrite: "", source: advice.source)
+        return advice.adapting(tip, .pause)
     }
 
     func contextualize(_ advice: Advice, draft: String, turns: [Turn]) -> Advice {
@@ -178,16 +176,14 @@ extension ReviewContext {
         if let decision = ConversationEvidence.review(advice, draft: draft, turns: turns, intention: intention) {
             return decision
         }
-        if advice.counsel.hasPrefix("Conserver · ") { return advice }
-        if advice.signal == "Ressenti et incertitude" { return feelingAdvice(advice) }
-        if advice.counsel.hasPrefix("Attendre · ") { return pause(advice, kind: kind) }
+        if advice.action == .keep { return advice }
+        if advice.topic == .uncertainFeeling { return feelingAdvice(advice) }
+        if advice.action == .pause { return pause(advice, kind: kind) }
         if let family = finding?.family { return family.contextualAdvice(advice, options: self) }
         if kind == .thought { return thoughtAdvice(advice, turns: turns) }
         guard let tip = focus(kind, turns: turns) else { return advice }
         let rewrite = intention == .boundary || intention == .feeling ? "" : advice.rewrite
-        let prefix = !rewrite.isEmpty && advice.counsel.hasPrefix("Reformuler · ") ? "Reformuler · " : ""
-        return Advice(exposure: advice.exposure, signal: advice.signal, counsel: prefix + tip,
-                      rewrite: rewrite, source: advice.source)
+        return advice.adapting(tip, rewrite.isEmpty ? .review : advice.action, rewrite: rewrite)
     }
 }
 

@@ -288,7 +288,7 @@ enum LocalReview {
     }
 
     // Keep the actual complement, timing, uncertainty and any trailing hesitation.
-    static func alternative(_ draft: String) -> String? {
+    static func alternative(_ draft: String) -> (text: String, topic: Advice.Topic)? {
         let clean = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (8...420).contains(clean.count), !clean.contains(where: \.isNewline),
               !clean.contains("://"), !clean.contains("«"), !clean.contains("\""),
@@ -309,7 +309,7 @@ enum LocalReview {
             if replacement == "peux-tu me dire quand ", range.lowerBound == clean.startIndex,
                !clean.contains(where: { ",;!".contains($0) }) {
                 let rest = String(clean[range.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: " .?"))
-                if !rest.isEmpty, !rest.contains("."), !rest.contains("?") { return "Peux-tu me dire quand " + rest + " ?" }
+                if !rest.isEmpty, !rest.contains("."), !rest.contains("?") { return ("Peux-tu me dire quand " + rest + " ?", .general) }
             }
             if replacement == "peux-tu me dire quand " { continue }
             let prefix = clean[..<range.lowerBound]
@@ -321,7 +321,7 @@ enum LocalReview {
             let verb = split || start.isEmpty ? replacement.prefix(1).uppercased() + String(replacement.dropFirst()) : replacement
             let value = start + verb + String(clean[range.upperBound...])
             let candidate = polished(value) ?? value
-            if ReviewGuard.safeRewrite(candidate, draft: clean) { return candidate }
+            if ReviewGuard.safeRewrite(candidate, draft: clean) { return (candidate, .alternative) }
         }
         return nil
     }
@@ -353,21 +353,21 @@ enum LocalReview {
 }
 
 extension LocalReview {
-    private static func result(_ level: String, _ signal: String, _ tip: String, _ rewrite: String = "") -> Advice {
-        Advice(exposure: level, signal: signal, counsel: tip, rewrite: rewrite, source: "Règles locales · sans IA")
+    private static func result(_ level: String, _ signal: String, _ tip: String, _ rewrite: String = "", action: Advice.Action = .review, topic: Advice.Topic = .general) -> Advice {
+        Advice(exposure: level, signal: signal, explanation: tip, rewrite: rewrite, action: action, topic: topic)
     }
 
     private static func withoutSignal(_ draft: String, invited: Bool) -> Advice {
         if let extra = ReserveSignal.detect(draft),
            let guidance = extra.family.guidance(passage: extra.passage, invited: invited) { return guidance }
-        if invited { return result("Indéterminée", "Réponse à une invitation", "Conserver · On te donne la parole. Tu peux répondre avec le niveau de détail qui te convient.") }
+        if invited { return result("Indéterminée", "Réponse à une invitation", "On te donne la parole. Tu peux répondre avec le niveau de détail qui te convient.", action: .keep) }
         if let short = concise(draft) {
             return result("Indéterminée", "Version courte", "Tu peux commencer directement par ce que tu veux dire. Garde l’introduction si tu préfères une entrée plus douce.", short)
         }
         if let variant = alternative(draft) {
-            return result("Indéterminée", "Une autre formulation", "Ton intention est claire. Voici une autre façon de la dire si elle te ressemble davantage.", variant)
+            return result("Indéterminée", "Une autre formulation", "Ton intention est claire. Voici une autre façon de la dire si elle te ressemble davantage.", variant.text, topic: variant.topic)
         }
-        return result("Indéterminée", "Aucun indice évident", "Conserver · Si le message dit ce que tu souhaites partager, garde-le tel quel.")
+        return result("Indéterminée", "Aucun indice évident", "Si le message dit ce que tu souhaites partager, garde-le tel quel.", action: .keep, topic: .noSignal)
     }
 
     private static func attributedAdvice(_ draft: String, parts: [Substring]) -> Advice {
@@ -376,7 +376,7 @@ extension LocalReview {
         guard let (kind, phrase) = attributedMatch(parts),
               let question = hint(draft, kind: kind) else {
             return result("Indéterminée", "Passage à préciser",
-                          "Conserver · Pour relire seulement tes mots, sélectionne le passage concerné.")
+                          "Pour relire seulement tes mots, sélectionne le passage concerné.", action: .keep)
         }
         let span = parts.compactMap { part -> String? in
             guard let range = part.range(of: phrase, options: [.caseInsensitive, .diacriticInsensitive]) else { return nil }
@@ -397,7 +397,7 @@ extension LocalReview {
         let invited = ReceivedPrompt.invites(draft, from: context.last)
         let detected = matchPlain(draft)
         if repeated && !invited && detected?.0 != .boundary && !chosenConfidence(text) {
-            return result("Indéterminée", "Déjà dans tes messages importés", "Attendre · Ce texte figure déjà dans l’échange. Veux-tu rappeler quelque chose d’important ou ajouter une précision ?")
+            return result("Indéterminée", "Déjà dans tes messages importés", "Ce texte figure déjà dans l’échange. Veux-tu rappeler quelque chose d’important ou ajouter une précision ?", action: .pause, topic: .repeatedTurn)
         }
         guard let (kind, phrase) = detected else {
             return withoutSignal(draft, invited: invited)
@@ -415,8 +415,8 @@ extension LocalReview {
             return DirectAttack.advice(draft, signal: quote, context: context)
         case .monitoring:
             return result("Indéterminée", quote, invited
-                ? "Conserver · On t’invite à en parler. Garde les détails que tu souhaites partager."
-                : "Veux-tu détailler ce que tu as vérifié ? Tu peux aller directement à ce que tu souhaites savoir.")
+                ? "On t’invite à en parler. Garde les détails que tu souhaites partager."
+                : "Veux-tu détailler ce que tu as vérifié ? Tu peux aller directement à ce que tu souhaites savoir.", action: invited ? .keep : .review)
         case .availability:
             return result("Indéterminée", quote, "Tu peux proposer un horaire sans t’engager à changer tes plans. Garde cette offre si tu le souhaites.")
         case .uncertainty:
@@ -424,40 +424,40 @@ extension LocalReview {
             return result("Indéterminée", "Ressenti et incertitude",
                           invited ? "On te demande comment tu vas. Tu peux dire les deux, même si tu n’as pas encore d’explication." :
                           "Tu sais ce que tu ressens, même si la situation reste floue. Tu peux le dire en une phrase et garder les raisons pour plus tard.",
-                          pair?.rewrite ?? "")
+                          pair?.rewrite ?? "", topic: .uncertainFeeling)
         case .unfinished:
             let tip = text.contains("peur")
                 ? "Tu commences à dire ce qui te fait peur. Tu peux nommer cette peur sans devoir l’expliquer tout de suite."
                 : "Ta dernière phrase reste ouverte. Veux-tu la compléter maintenant ou y revenir plus tard ?"
-            return result("Indéterminée", quote, tip, alternative(draft) ?? "")
+            return result("Indéterminée", quote, tip, alternative(draft)?.text ?? "")
         case .hesitation:
             if !invited, let candidate = RewriteRule.hesitation(draft) {
                 return result("Indéterminée", quote, "Tu peux parler de ton attente sans préciser combien de fois tu as vérifié ton téléphone.", candidate)
             }
             return result("Indéterminée", quote, invited
-                ? "Conserver · On t’invite à parler et tu hésites sur un détail. Tu peux dire cette hésitation telle quelle."
-                : "Attendre · Tu hésites à te confier. Veux-tu partager ton ressenti, les détails de ce que tu as vécu ou les deux ?")
+                ? "On t’invite à parler et tu hésites sur un détail. Tu peux dire cette hésitation telle quelle."
+                : "Tu hésites à te confier. Veux-tu partager ton ressenti, les détails de ce que tu as vécu ou les deux ?", action: invited ? .keep : .pause)
         case .checking:
             if let question = RewriteRule.confirmation(draft) {
                 let tip = question.sameConcern
                     ? "Tu demandes deux confirmations. Si la première question suffit, laisse à l’autre la place de répondre."
-                    : "Reformuler · Ta première question dit déjà ce que tu veux savoir. Garde la seconde si tu as vraiment besoin d’une confirmation."
-                return result("Indéterminée", quote, tip, question.rewrite)
+                    : "Ta première question dit déjà ce que tu veux savoir. Garde la seconde si tu as vraiment besoin d’une confirmation."
+                return result("Indéterminée", quote, tip, question.rewrite, action: question.sameConcern ? .review : .rephrase)
             }
             return result("Indéterminée", quote, "Ces questions portent-elles sur le même doute ? Si oui, garde celle qui exprime le mieux ce que tu veux savoir.")
         case .waiting:
-            if invited { return result("Indéterminée", quote, "Conserver · On t’invite à raconter ce que tu as vécu. Tu peux dire que tu as attendu.") }
+            if invited { return result("Indéterminée", quote, "On t’invite à raconter ce que tu as vécu. Tu peux dire que tu as attendu.", action: .keep) }
             if let candidate = RewriteRule.waiting(draft) {
                 return result("Indéterminée", "Intimité · " + quote,
                               "Ta première phrase dit déjà ton envie. Si tu veux rester discrète sur l’attente, tu peux t’arrêter là.", candidate)
             }
             return result("Indéterminée", "Attente · " + quote, "Tu peux dire ce que tu souhaites aujourd’hui et garder pour toi le temps passé à attendre. Si cette attente t’a blessée, dis-le clairement.")
         case .boundary:
-            return result("Faible", "Limite · " + quote, "Conserver · Tu peux poser cette limite sans ajouter d’excuse.")
+            return result("Faible", "Limite · " + quote, "Tu peux poser cette limite sans ajouter d’excuse.", action: .keep)
         case .reciprocity:
             if invited {
                 return result("Indéterminée", "Réciprocité · " + quote,
-                              "Conserver · On te demande ton ressenti. Tu peux le dire franchement et poser ta question si elle compte pour toi.")
+                              "On te demande ton ressenti. Tu peux le dire franchement et poser ta question si elle compte pour toi.", action: .keep)
             }
             if !text.contains("soirée") {
                 return result("Indéterminée", "Réciprocité · " + quote,
@@ -469,30 +469,30 @@ extension LocalReview {
         case .privacy:
             if chosenConfidence(text) {
                 return result("Indéterminée", "Confidence · " + quote,
-                              "Conserver · Tu dis avoir envie de te confier. Garde les détails que tu souhaites partager maintenant.")
+                              "Tu dis avoir envie de te confier. Garde les détails que tu souhaites partager maintenant.", action: .keep)
             }
-            return result("Élevée", "Détail intime · " + quote, invited ? "L’autre personne t’invite à parler. Partage seulement ce que tu souhaites confier." : "Attendre · Es-tu à l’aise à l’idée de confier ce détail par écrit ?")
+            return result("Élevée", "Détail intime · " + quote, invited ? "L’autre personne t’invite à parler. Partage seulement ce que tu souhaites confier." : "Es-tu à l’aise à l’idée de confier ce détail par écrit ?", action: invited ? .review : .pause)
         case .escalation:
             if let candidate = RewriteRule.fixed(text) {
                 let tip = text.contains("jamais")
                     ? "« Jamais » généralise le reproche. Tu peux décrire ce que tu constates."
-                    : "Attendre · L’urgence est claire. Tu peux la garder en disant ce dont tu as besoin."
-                return result("Indéterminée", quote, tip, candidate)
+                    : "L’urgence est claire. Tu peux la garder en disant ce dont tu as besoin."
+                return result("Indéterminée", quote, tip, candidate, action: text.contains("jamais") ? .review : .pause)
             }
             let general = phrase.contains("toujours") || phrase.contains("jamais")
             return result("Indéterminée", "Ton à relire · " + quote, general
-                ? "Attendre · Le reproche porte sur toute la relation. Quel fait précis t’a blessée cette fois ?"
-                : "Attendre · Relis la phrase à voix haute. Si le ton dépasse ton intention, nomme ce qui t’a blessée et ce que tu demandes.")
+                ? "Le reproche porte sur toute la relation. Quel fait précis t’a blessée cette fois ?"
+                : "Relis la phrase à voix haute. Si le ton dépasse ton intention, nomme ce qui t’a blessée et ce que tu demandes.", action: .pause)
         case .approval:
             if !invited, text.hasPrefix("tu m’en veux"), let candidate = RewriteRule.fixed(text) {
                 return result("Indéterminée", quote, "Tu poses déjà une question claire. Si tu veux aussi comprendre la raison, tu peux le préciser.", candidate)
             }
             if !text.contains("peur") && !text.contains("redoute") && !text.contains("mauvaise image") {
-                return result("Indéterminée", quote, invited ? "Conserver · On t’invite à préciser ta pensée. Garde la question qui compte pour toi." : "Qu’aimerais-tu savoir exactement ? Pose cette question sans proposer à l’autre une réponse à l’avance.")
+                return result("Indéterminée", quote, invited ? "On t’invite à préciser ta pensée. Garde la question qui compte pour toi." : "Qu’aimerais-tu savoir exactement ? Pose cette question sans proposer à l’autre une réponse à l’avance.", action: invited ? .keep : .review)
             }
-            return result("Modérée", "Besoin d’être comprise · " + quote, invited ? "Tu as reçu une invitation à parler. Tu peux dire ta crainte puis expliquer ce qui compte." : "Reformuler · Tu peux nommer ta crainte une fois, sans multiplier les explications.", invited ? "" : RewriteRule.fixed(text) ?? "")
+            return result("Modérée", "Besoin d’être comprise · " + quote, invited ? "Tu as reçu une invitation à parler. Tu peux dire ta crainte puis expliquer ce qui compte." : "Tu peux nommer ta crainte une fois, sans multiplier les explications.", invited ? "" : RewriteRule.fixed(text) ?? "", action: invited ? .review : .rephrase)
         case .explanation, .repeated:
-            if invited { return result("Indéterminée", quote, "Conserver · On t’invite à expliquer. Garde les précisions utiles à ta réponse.") }
+            if invited { return result("Indéterminée", quote, "On t’invite à expliquer. Garde les précisions utiles à ta réponse.", action: .keep) }
             if kind == .repeated {
                 return result("Indéterminée", quote, "Cette phrase apparaît plusieurs fois. Garde la répétition si tu veux insister, sinon une fois suffit.", RewriteRule.duplicate(draft) ?? "")
             }
@@ -500,7 +500,7 @@ extension LocalReview {
                 return result("Indéterminée", "Explication à relire", "Avant de répéter l’explication, tu peux demander ce qui reste à éclaircir.", candidate)
             }
             let shorter = concise(draft) ?? ""
-            return result("Indéterminée", "Explication à relire · " + quote, "Reformuler · Essaie de commencer par le fait lui-même. Tu pourras ajouter une précision si elle change le sens.", shorter)
+            return result("Indéterminée", "Explication à relire · " + quote, "Essaie de commencer par le fait lui-même. Tu pourras ajouter une précision si elle change le sens.", shorter, action: .rephrase)
         }
     }
 }

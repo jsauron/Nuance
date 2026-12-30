@@ -210,9 +210,9 @@ struct ThoughtDisclosure {
         let proposal = context.isEmpty ? match(draft)?.proposal : nil
         let tip = proposal == nil
             ? "Veux-tu dire à quel point cette personne occupe tes pensées ?"
-            : "Reformuler · Tu peux garder pour toi le temps passé à y penser. Ton envie de voir cette personne est déjà claire."
-        return Advice(exposure: "Indéterminée", signal: signal, counsel: tip,
-                      rewrite: proposal ?? "", source: "Règles locales · sans IA")
+            : "Tu peux garder pour toi le temps passé à y penser. Ton envie de voir cette personne est déjà claire."
+        return Advice(exposure: "Indéterminée", signal: signal, explanation: tip,
+                      rewrite: proposal ?? "", action: proposal == nil ? .review : .rephrase)
     }
 }
 
@@ -258,10 +258,10 @@ struct DirectAttack {
     static func advice(_ draft: String, signal: String, context: [Turn]) -> Advice {
         let pain = match(draft)?.proposal
         let tip = pain == nil
-            ? "Attendre · Veux-tu dire ce qui te met en colère avant de juger la personne ?"
-            : "Attendre · L’attaque risque de masquer ta peine. Tu peux dire ce que tu ressens sans viser la personne."
-        return Advice(exposure: "Indéterminée", signal: signal, counsel: tip,
-                      rewrite: context.isEmpty ? pain ?? "" : "", source: "Règles locales · sans IA")
+            ? "Veux-tu dire ce qui te met en colère avant de juger la personne ?"
+            : "L’attaque risque de masquer ta peine. Tu peux dire ce que tu ressens sans viser la personne."
+        return Advice(exposure: "Indéterminée", signal: signal, explanation: tip,
+                      rewrite: context.isEmpty ? pain ?? "" : "", action: .pause)
     }
 }
 

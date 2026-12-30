@@ -17,27 +17,33 @@ enum Performance {
         let longDrafts = endings.map { prefix + $0 }
         precondition(endings.allSatisfy { $0.count <= 80 })
         precondition(longDrafts.allSatisfy { (1900 ... 2000).contains($0.count) })
-        measure(endings)
-        measure(longDrafts)
+        for drafts in [endings, longDrafts] {
+            measure(drafts) { ReadingCue.local($0).0 != .neutral }
+            measure(drafts) { draft in
+                let local = NuanceEngine.fallback(draft)
+                let card = ReviewPresentation(advice: local, draft: draft, options: .init(), passage: nil)
+                return !card.rewrite.isEmpty
+            }
+        }
     }
 
-    private static func measure(_ drafts: [String]) {
+    private static func measure(_ drafts: [String], operation: (String) -> Bool) {
         for draft in drafts {
-            _ = ReadingCue.local(draft)
+            _ = operation(draft)
         }
         var times = [UInt64]()
-        var alerts = 0
+        var count = 0
         for _ in 0 ..< 5 {
             for draft in drafts {
                 let start = DispatchTime.now().uptimeNanoseconds
-                let result = ReadingCue.local(draft)
+                let result = operation(draft)
                 let elapsed = DispatchTime.now().uptimeNanoseconds - start
                 times.append(elapsed)
-                if result.0 != .neutral {
-                    alerts += 1
+                if result {
+                    count += 1
                 }
             }
         }
-        print(alerts, times.map(String.init).joined(separator: " "))
+        print(count, times.map(String.init).joined(separator: " "))
     }
 }

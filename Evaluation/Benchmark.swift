@@ -148,7 +148,7 @@ import NaturalLanguage
             guard withModel else { continue }
             let cue = await NuanceEngine.semanticCue(draft)
             let advice = await NuanceEngine.analyze(draft, context: turns)
-            if advice.source.contains("sans IA") { fallback += 1 } else { modelAdvice += 1 }
+            if advice.origin.isLocal { fallback += 1 } else { modelAdvice += 1 }
             if !SemanticCue.eligible(draft) { short += 1 }
             else if let cue {
                 apple.record(cue.indicator, expected: fields[0], draft: draft, advice: advice, id: id, engine: "IA")

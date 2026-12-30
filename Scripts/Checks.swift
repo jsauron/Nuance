@@ -2,7 +2,7 @@ import Foundation
 
 @main struct Checks {
     static func main() async {
-        var count = await proposalChecks()
+        var count = await proposalChecks() + routingChecks()
         func check(_ condition: Bool, _ label: String) {
             precondition(condition, label)
             count += 1

@@ -6,7 +6,7 @@ import shutil
 import sys
 
 GALLERIES = {
-    "HomeGallery": ("home", "amitie", "crush", "guide", "trial"),
+    "HomeGallery": ("home", "amitie", "crush", "guide", "trial", "trial-preview", "trial-confirmed"),
     "KeyboardGallery": ("typing", "suggestion", "review", "pause", "card", "context", "compact",
                         "unselected", "ambiguous", "undo", "import", "relations", "intentions",
                         "keep", "smallcard", "longcard", "axcard"),

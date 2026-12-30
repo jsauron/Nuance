@@ -83,15 +83,15 @@ extension ReserveFamily {
         .d11: (.explanation, .shorten, "Quelle explication suffit ici ?",
                "Tu proposes des preuves personnelles. Quelle précision suffit pour expliquer la situation ?"),
         .d12: (.escalation, .pause, "Une pause avant d’agir ?",
-               "Attendre · Veux-tu prendre un moment avant de partager ces éléments ?"),
+               "Veux-tu prendre un moment avant de partager ces éléments ?"),
         .d13: (.directAttack, .pause, "Quel fait ou quelle limite veux-tu exprimer ?",
-               "Attendre · Quelle limite veux-tu poser ou quel fait veux-tu nommer sans attaquer la personne ?"),
+               "Quelle limite veux-tu poser ou quel fait veux-tu nommer sans attaquer la personne ?"),
         .d14: (.repeated, .pause, "Y a-t-il du neuf à ajouter ?",
-               "Attendre · Tu reviens sur une demande. Qu’est-ce qui justifie de la répéter ?"),
+               "Tu reviens sur une demande. Qu’est-ce qui justifie de la répéter ?"),
         .d15: (.explanation, .shorten, "Tu peux reconnaître l’erreur sans te juger.",
                "Tu peux reconnaître le problème et garder pour toi le jugement que tu portes sur ta valeur."),
         .d16: (.hesitation, .pause, "Est-ce toujours ton choix ?",
-               "Attendre · Qu’as-tu envie de choisir aujourd’hui, sans pression ?"),
+               "Qu’as-tu envie de choisir aujourd’hui, sans pression ?"),
     ]
 
     var indicator: (kind: LocalReview.Kind, cue: ReadingCue, hint: String) {
@@ -103,14 +103,14 @@ extension ReserveFamily {
         if invited, indicator.cue != .pause, self != .d02 { return nil }
         guard let tip = Self.guidanceByFamily[self]?.tip else { return nil }
         return Advice(exposure: "Indéterminée", signal: "« \(passage.prefix(90)) »",
-                      counsel: tip, rewrite: "", source: "Règles locales · sans IA")
+                      explanation: tip, rewrite: "", action: indicator.cue == .pause ? .pause : .review)
     }
 
     func contextualAdvice(_ advice: Advice, options: ReviewContext) -> Advice {
         let tip: String
         switch (options.intention, self) {
         case (.feeling, .d01), (.feeling, .d03), (.feeling, .d04), (.feeling, .d05), (.feeling, .d08):
-            tip = "Conserver · Garde ce que tu as choisi de dire de ton ressenti."
+            return advice.adapting("Garde ce que tu as choisi de dire de ton ressenti.", .keep)
         case (.boundary, .d06), (.boundary, .d10), (.boundary, .d11):
             tip = "Quelle limite veux-tu poser, même si l’autre personne préférerait autre chose ?"
         case (.unspecified, .d06) where options.relationship == .work:
@@ -119,7 +119,7 @@ extension ReserveFamily {
             tip = "Tu as indiqué un début de relation. Jusqu’où veux-tu te projeter dans ce message ?"
         default: return advice
         }
-        return Advice(exposure: advice.exposure, signal: advice.signal, counsel: tip, rewrite: "", source: advice.source)
+        return advice.adapting(tip, .review)
     }
 
     var revisionTip: String {
@@ -133,7 +133,7 @@ extension ReserveFamily {
         case .d08: "Tu peux exprimer ton envie de vous revoir et garder la suite ouverte."
         case .d10: "Tu peux dire ta préférence sans anticiper le jugement de l’autre."
         case .d11: "Tu peux commencer par l’information utile."
-        case .d13: "Attendre · Tu peux garder ce qui compte pour toi et enlever l’attaque."
+        case .d13: "Tu peux garder ce qui compte pour toi et enlever l’attaque."
         case .d15: "Tu peux parler de ton travail sans te dévaloriser."
         default: indicator.hint
         }

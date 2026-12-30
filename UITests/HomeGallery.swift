@@ -45,7 +45,46 @@
                 review.tap()
                 XCTAssertTrue(app.buttons["NuanceHostProposal"].waitForExistence(timeout: 8))
                 capture("trial-\(appearance)", in: app)
+                contextTrial(appearance, in: app)
             }
+        }
+
+        @MainActor
+        private func contextTrial(_ appearance: String, in app: XCUIApplication) {
+            app.terminate()
+            app.launchArguments = ["-NuanceAppearance", appearance, "-nuanceGuideCompleted", "YES", "-NuanceTrialContextFixture"]
+            app.launch()
+            let trial = app.buttons["Essayer Nuance"]
+            XCTAssertTrue(trial.waitForExistence(timeout: 10))
+            if !trial.isHittable { app.swipeUp() }
+            trial.tap()
+            let review = app.buttons["Relire"].firstMatch
+            XCTAssertTrue(review.waitForExistence(timeout: 5))
+            XCTAssertFalse(review.isEnabled)
+            let apply = app.buttons["Appliquer le contexte"]
+            if !apply.isHittable { app.swipeUp() }
+            XCTAssertTrue(apply.waitForExistence(timeout: 5))
+            capture("trial-preview-\(appearance)", in: app)
+            apply.tap()
+            let context = app.buttons["NuanceTrialContext"]
+            XCTAssertTrue(context.waitForExistence(timeout: 5))
+            XCTAssertTrue(review.isEnabled)
+            let copy = app.buttons["Copier le contexte pour le clavier"]
+            XCTAssertTrue(copy.exists)
+            capture("trial-confirmed-\(appearance)", in: app)
+
+            context.tap()
+            let clear = app.buttons["Effacer l’extrait"]
+            if !clear.isHittable { app.swipeUp() }
+            XCTAssertTrue(clear.waitForExistence(timeout: 5))
+            clear.tap()
+            XCTAssertFalse(review.isEnabled)
+            XCTAssertFalse(copy.exists)
+            let cancel = app.buttons["Annuler"]
+            if !cancel.isHittable { app.swipeUp() }
+            cancel.tap()
+            XCTAssertTrue(copy.waitForExistence(timeout: 5))
+            XCTAssertTrue(review.isEnabled)
         }
 
         @MainActor

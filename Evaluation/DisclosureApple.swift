@@ -42,7 +42,7 @@
         }
 
         static func main() async throws {
-            guard #available(macOS 26.0, *), NuanceEngine.availability == "Disponible" else {
+            guard #available(macOS 26.0, *), NuanceEngine.modelState == .available else {
                 print(NuanceEngine.availability)
                 exit(3)
             }
