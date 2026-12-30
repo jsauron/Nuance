@@ -92,9 +92,11 @@ struct SandboxView: View {
             !Task.isCancelled && generation == token && loading && context.revision == revision && validSession() &&
                 draft.utf8.elementsEqual(snapshot.utf8)
         }
-        func finish(_ advice: Advice) {
+        func finish(_ advice: Advice, alternative: Advice? = nil) {
             reviewed = snapshot
-            card = ReviewPresentation(advice: advice, draft: snapshot, options: options, passage: nil)
+            card = ReviewPresentation(advice: advice, draft: snapshot, options: options,
+                                      passage: Advice.passage(advice.signal, in: snapshot),
+                                      turns: turns, alternative: alternative)
             loading = false
             timeout?.cancel()
             timeout = nil
@@ -117,7 +119,7 @@ struct SandboxView: View {
             }
             let result = await NuanceEngine.analyze(snapshot, context: turns, details: options)
             guard current() else { return }
-            finish(window.resolve(result, local: local))
+            finish(window.resolve(result, local: local), alternative: local)
         }
     }
     var body: some View {
@@ -149,12 +151,12 @@ struct SandboxView: View {
                 Section {
                     if let card, let reviewed {
                         let token = generation
-                        TrialReview(card: card) {
+                        TrialReview(card: card) { local in
                             guard generation == token, validSession(interaction: true),
                                   reviewed.utf8.elementsEqual(draft.utf8), self.reviewed?.utf8.elementsEqual(reviewed.utf8) == true,
-                                  !card.rewrite.isEmpty else { invalidate(); return }
-                            undo = (draft, card.rewrite)
-                            draft = card.rewrite
+                                  let text = local ? card.alternative : Optional(card.rewrite), !text.isEmpty else { invalidate(); return }
+                            undo = (draft, text)
+                            draft = text
                             invalidate()
                             editRevision += 1
                         } keep: {
@@ -191,31 +193,31 @@ struct SandboxView: View {
                 .toolbarBackground(.visible, for: .navigationBar)
             #endif
             #if targetEnvironment(simulator)
-                .toolbar {
-                    if ProcessInfo.processInfo.arguments.contains("-NuanceReplacementFixture") {
-                        ToolbarItemGroup(placement: .topBarLeading) {
-                            Button("Indice") {
-                                invalidate()
-                                draft = "Tu m’en veu"
-                                editRevision += 1
-                                testSelection = TextSelection(insertionPoint: draft.endIndex)
-                                focused = true
-                            }
-                            Button("Sélection test") {
-                                invalidate()
-                                draft = "Avant Tu m’en veux ? Promis ? Après"
-                                editRevision += 1
-                                focused = true
-                                Task { @MainActor in
-                                    try? await Task.sleep(for: .milliseconds(300))
-                                    if let range = draft.range(of: "Tu m’en veux ? Promis ?") {
-                                        testSelection = TextSelection(range: range)
-                                    }
+            .toolbar {
+                if ProcessInfo.processInfo.arguments.contains("-NuanceReplacementFixture") {
+                    ToolbarItemGroup(placement: .topBarLeading) {
+                        Button("Indice") {
+                            invalidate()
+                            draft = "Tu m’en veu"
+                            editRevision += 1
+                            testSelection = TextSelection(insertionPoint: draft.endIndex)
+                            focused = true
+                        }
+                        Button("Sélection test") {
+                            invalidate()
+                            draft = "Avant Tu m’en veux ? Promis ? Après"
+                            editRevision += 1
+                            focused = true
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(300))
+                                if let range = draft.range(of: "Tu m’en veux ? Promis ?") {
+                                    testSelection = TextSelection(range: range)
                                 }
                             }
                         }
                     }
                 }
+            }
             #endif
             #if targetEnvironment(simulator)
             .onAppear {
@@ -273,7 +275,10 @@ struct SandboxView: View {
 
 private struct TrialReview: View {
     let card: ReviewPresentation
-    let apply: () -> Void
+    let apply: (Bool) -> Void
+    @State private var local = false
+    @State private var expanded = false
+    private var proposed: String { local ? card.alternative ?? card.rewrite : card.rewrite }
     let keep: () -> Void
     @Environment(\.dynamicTypeSize) private var size
 
@@ -288,38 +293,52 @@ private struct TrialReview: View {
 
     var body: some View {
         let row = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        let stacked = size.isAccessibilitySize || proposed.count > 34
+        let buttonLayout = stacked ? AnyLayout(VStackLayout(alignment: .trailing)) : AnyLayout(HStackLayout())
         VStack(alignment: .leading, spacing: 10) {
-            row {
-                Text(card.kind.rawValue).font(.caption.bold()).foregroundStyle(.white)
-                    .padding(.horizontal, 9).padding(.vertical, 5).background(badgeColor, in: Capsule())
-                Text(card.origin).font(.caption).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: size.isAccessibilitySize ? .leading : .trailing)
-            }
+            if !size.isAccessibilitySize { heading(row) }
             Text(card.reason).font(.callout).foregroundStyle(nuanceBlue)
-            if !card.rewrite.isEmpty {
-                Button(action: apply) {
-                    row {
-                        Text(card.rewrite).multilineTextAlignment(.leading)
+            if !proposed.isEmpty {
+                Button { apply(local) } label: {
+                    buttonLayout {
+                        Text(proposed).multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        HStack(spacing: 5) {
-                            Text("Remplacer")
-                            Image(systemName: "arrow.up.right")
-                        }.font(.footnote.bold()).fixedSize(horizontal: true, vertical: false)
+                        Label("Remplacer", systemImage: "arrow.up.right")
+                            .font(.footnote.bold())
                     }
                 }
                 .buttonStyle(ActionStyle())
-                .accessibilityLabel(card.rewrite)
+                .accessibilityLabel(proposed)
                 .accessibilityIdentifier("NuanceHostProposal")
                 .accessibilityHint("Remplacer le brouillon par cette phrase")
+                .contextMenu {
+                    if card.alternative != nil { variantButton }
+                    if !card.more.isEmpty { Button("Pourquoi ?") { expanded = true } }
+                }
             }
-            Button(card.rewrite.isEmpty ? "Retour au clavier" : "Garder mes mots", action: keep)
+            Button(proposed.isEmpty ? "Retour au clavier" : "Garder mes mots", action: keep)
                 .buttonStyle(SecondaryAction()).frame(maxWidth: .infinity)
+            if card.alternative != nil { variantButton.buttonStyle(SecondaryAction()) }
             if !card.more.isEmpty {
-                DisclosureGroup("Pourquoi ?") {
+                DisclosureGroup("Pourquoi ?", isExpanded: $expanded) {
                     Text(card.more).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
                 }.font(.subheadline)
             }
+            if size.isAccessibilitySize { heading(row) }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var variantButton: some View {
+        Button(local ? "Version Apple" : "Version locale") { local.toggle() }
+    }
+
+    private func heading(_ row: AnyLayout) -> some View {
+        row {
+            Text(card.kind.rawValue).font(.caption.bold()).foregroundStyle(.white)
+                .padding(.horizontal, 9).padding(.vertical, 5).background(badgeColor, in: Capsule())
+            Text(local ? card.localOrigin : card.origin).font(.caption).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: size.isAccessibilitySize ? .leading : .trailing)
+        }
     }
 }

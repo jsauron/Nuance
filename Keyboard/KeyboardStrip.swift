@@ -198,6 +198,7 @@ final class KeyboardStrip: UIStackView {
     let keyboard = UIButton(type: .system)
     let settings = UIButton(type: .system)
     let undo = UIButton(type: .system)
+    private var selectionReady = false
     private let middle = UIView()
     private let cueLabel = UILabel()
     private var ink = UIColor.label
@@ -374,5 +375,26 @@ final class KeyboardStrip: UIStackView {
         suggestions.isHidden = suggestions.arrangedSubviews.isEmpty
         refreshCaption()
         status.isHidden = !suggestions.isHidden || status.text?.isEmpty != false
+    }
+}
+
+extension KeyboardStrip {
+    func showUndo() {
+        selectionReady = false
+        undo.setTitle("✓ Remplacé · Annuler", for: .normal)
+        undo.accessibilityHint = "Sélectionne à nouveau la phrase puis touche Annuler"
+        undo.isHidden = false
+        status.isHidden = true
+    }
+
+    func refreshUndo(_ state: SelectionUndo, current: DraftSnapshot, now: TimeInterval) -> Bool {
+        guard state.mayKeep(current, now: now) else { return false }
+        let ready = state.restoration(current, now: now) != nil
+        if ready != selectionReady {
+            selectionReady = ready
+            undo.setTitle(ready ? "Annuler le remplacement" : "Resélectionne la phrase", for: .normal)
+            undo.accessibilityHint = ready ? "Restaurer le passage d’origine" : "Sélectionne à nouveau la phrase puis touche Annuler"
+        }
+        return true
     }
 }

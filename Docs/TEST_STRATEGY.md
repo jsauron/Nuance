@@ -71,7 +71,7 @@ Pour chaque PR qui modifie un rendu ou une interaction, identifier avant dévelo
 2. Comparaison des états concernés en clair et sombre, y compris les transitions, l’accessibilité et les refus d’action. Contrôler selon le cas repos, alerte, conseil, sélection, contexte, accueil et guide.
 3. Écarts corrigés, tests associés et vérifications physiques restantes avec leur lot. Corriger tout écart de cible ou obtenir un arbitrage explicite et mettre à jour la référence avant de clore le lot.
 
-La galerie fictive du workflow App iOS attend 48 rendus, dont l’aperçu et la confirmation du contexte dans l’essai privé en clair et sombre. Le parcours vérifie aussi le refus de relire pendant l’édition, puis l’annulation d’un effacement.
+La galerie fictive du workflow App iOS attend 68 rendus, dont l’aperçu et la confirmation du contexte dans l’essai privé en clair et sombre. La carte couvre également la confidence, l’invitation, la pause, l’explication ouverte, la sélection partielle, le changement de sélection et l’absence de confirmation. Dans l’essai, vérifier la phrase avant et après application, puis annuler. Le parcours vérifie aussi le refus de relire pendant l’édition, puis l’annulation d’un effacement.
 
 Cette revue est manuelle. Une maquette, le GIF du README et des tests de géométrie seuls ne prouvent pas la conformité native. Les PR documentaires seules suivent la matrice ci-dessus.
 

@@ -351,6 +351,8 @@ struct ReviewPresentation {
     let reason: String
     let more: String
     let rewrite: String
+    private(set) var alternative: String?
+    private let hasTurns: Bool
     private let provider: Advice.Origin
     var origin: String { provider.label }
 
@@ -358,12 +360,13 @@ struct ReviewPresentation {
         provider == .apple ? Advice.Origin.localVariant.label : Advice.Origin.rules.label
     }
 
-    init(advice: Advice, draft: String, options: ReviewContext, passage: String?) {
+    init(advice: Advice, draft: String, options: ReviewContext, passage: String?, turns: [Turn] = [], alternative: Advice? = nil) {
+        hasTurns = !turns.isEmpty
         provider = advice.origin
         let keep = advice.action == .keep
         let privateNote = !options.situation.isEmpty && provider.isLocal && !SituationFocus.handles(advice)
         let candidate = advice.rewrite
-        let admissible = !keep && ReviewGuard.permitsProposal(candidate, draft: draft, details: options)
+        let admissible = !keep && ReviewGuard.permitsProposal(candidate, draft: draft, details: options, turns: turns)
         rewrite = admissible ? candidate : ""
         if keep { kind = .keep }
         else if advice.action == .pause { kind = .pause }
@@ -376,13 +379,16 @@ struct ReviewPresentation {
         let caveat = privateNote ? "Contexte libre non interprété." : ""
         reason = [preview, caveat].filter { !$0.isEmpty }.joined(separator: " ")
         more = [passage.map { "« " + $0 + " »" } ?? "", rest].filter { !$0.isEmpty }.joined(separator: "\n")
+        if let alternative, permits(alternative, for: draft, options: options) {
+            self.alternative = alternative.rewrite
+        }
     }
 
     // An optional second version must be the local candidate computed for
     // this exact draft before Apple returned a distinct first suggestion.
     func permits(_ other: Advice, for draft: String, options: ReviewContext) -> Bool {
         let value = other.rewrite
-        guard !rewrite.isEmpty, options.isEmpty, other.origin.isLocal,
+        guard !hasTurns, !rewrite.isEmpty, options.isEmpty, other.origin.isLocal,
               provider == .apple || provider == .appleVariant,
               other.action != .keep,
               ReviewGuard.permitsProposal(value, draft: draft, details: options) else { return false }

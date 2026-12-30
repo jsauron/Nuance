@@ -181,6 +181,15 @@ extension ReviewContext {
         if advice.action == .pause { return pause(advice, kind: kind) }
         if let family = finding?.family { return family.contextualAdvice(advice, options: self) }
         if kind == .thought { return thoughtAdvice(advice, turns: turns) }
+        return focusedAdvice(advice, kind: kind, turns: turns)
+    }
+
+    private func focusedAdvice(_ advice: Advice, kind: LocalReview.Kind?, turns: [Turn]) -> Advice {
+        // Keep the precise advice when it remains true even without a proposal.
+        if intention == .reserve || intention == .interestAndReserve {
+            if advice.topic == .introduction { return advice }
+            if let kind, [.checking, .monitoring, .explanation, .repeated].contains(kind) { return advice }
+        }
         guard let tip = focus(kind, turns: turns) else { return advice }
         let rewrite = intention == .boundary || intention == .feeling ? "" : advice.rewrite
         return advice.adapting(tip, rewrite.isEmpty ? .review : advice.action, rewrite: rewrite)

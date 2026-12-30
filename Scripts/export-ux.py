@@ -6,10 +6,10 @@ import shutil
 import sys
 
 GALLERIES = {
-    "HomeGallery": ("home", "amitie", "crush", "guide", "trial", "trial-preview", "trial-confirmed"),
+    "HomeGallery": ("home", "amitie", "crush", "guide", "trial", "trial-applied", "trial-preview", "trial-confirmed"),
     "KeyboardGallery": ("typing", "suggestion", "review", "pause", "card", "context", "compact",
                         "unselected", "ambiguous", "undo", "import", "relations", "intentions",
-                        "keep", "smallcard", "longcard", "axcard"),
+                        "keep", "smallcard", "longcard", "axcard", "why", "partial", "invitation", "confidence", "pausecard", "modified", "unconfirmed", "observation", "limit"),
 }
 EXPECTED = {f"NuanceUX-{screen}-{theme}": suite for suite, screens in GALLERIES.items()
             for screen in screens for theme in ("light", "dark")}

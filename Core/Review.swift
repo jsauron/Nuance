@@ -362,7 +362,7 @@ extension LocalReview {
            let guidance = extra.family.guidance(passage: extra.passage, invited: invited) { return guidance }
         if invited { return result("Indéterminée", "Réponse à une invitation", "On te donne la parole. Tu peux répondre avec le niveau de détail qui te convient.", action: .keep) }
         if let short = concise(draft) {
-            return result("Indéterminée", "Version courte", "Tu peux commencer directement par ce que tu veux dire. Garde l’introduction si tu préfères une entrée plus douce.", short)
+            return result("Indéterminée", "Version courte", "Tu peux commencer directement par ce que tu veux dire. Garde l’introduction si tu préfères une entrée plus douce.", short, topic: .introduction)
         }
         if let variant = alternative(draft) {
             return result("Indéterminée", "Une autre formulation", "Ton intention est claire. Voici une autre façon de la dire si elle te ressemble davantage.", variant.text, topic: variant.topic)

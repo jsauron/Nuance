@@ -11,7 +11,7 @@ struct Advice: Equatable {
     }
 
     enum Topic {
-        case general, noSignal, uncertainFeeling, repeatedTurn, alternative, conversation, clarification, situation
+        case general, introduction, noSignal, uncertainFeeling, repeatedTurn, alternative, conversation, clarification, situation
     }
 
     enum Origin: Equatable {
@@ -62,5 +62,20 @@ struct Advice: Equatable {
     func adapting(_ tip: String, _ action: Action, rewrite: String = "") -> Advice {
         Advice(exposure: exposure, signal: signal, explanation: tip, rewrite: rewrite,
                action: action, topic: topic, origin: origin)
+    }
+}
+
+extension Advice {
+    // An explanation label is not a quotation. Show only a span the host supplied.
+    static func passage(_ signal: String, in draft: String) -> String? {
+        let candidate: String
+        if let start = signal.firstIndex(of: "«"), let end = signal.lastIndex(of: "»"), start < end {
+            candidate = String(signal[signal.index(after: start) ..< end]).trimmingCharacters(in: .whitespacesAndNewlines)
+        } else { candidate = signal }
+        guard (2 ... 100).contains(candidate.count),
+              let span = draft.range(of: candidate, options: [.caseInsensitive]) ??
+              draft.range(of: candidate.replacingOccurrences(of: "’", with: "'"), options: [.caseInsensitive]),
+              draft[span].count < draft.count else { return nil }
+        return String(draft[span])
     }
 }
