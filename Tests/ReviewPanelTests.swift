@@ -240,12 +240,20 @@ extension ReviewPanelTests {
         scroll.layoutIfNeeded()
         XCTAssertGreaterThan(panel.detail.font.pointSize, normal)
         let source = try XCTUnwrap(find("NuanceReviewSource", in: scroll))
+        let heading = try XCTUnwrap(source.superview)
+        let stack = try XCTUnwrap(heading.superview as? UIStackView)
+        XCTAssertTrue(stack.arrangedSubviews.last === heading)
         XCTAssertGreaterThan(source.convert(source.bounds, to: scroll).minY, panel.keep.convert(panel.keep.bounds, to: scroll).minY)
         XCTAssertGreaterThan(scroll.contentSize.height, scroll.bounds.height)
         let exit = panel.keep.convert(panel.keep.bounds, to: scroll)
         scroll.scrollRectToVisible(exit, animated: false)
         XCTAssertGreaterThanOrEqual(scroll.bounds.intersection(exit).height, 44)
         XCTAssertTrue(panel.proposal.isEnabled)
+        panel.applyPalette(.init(preferredContentSizeCategory: .large))
+        scroll.layoutIfNeeded()
+        XCTAssertTrue(stack.arrangedSubviews.first === heading)
+        XCTAssertLessThan(source.convert(source.bounds, to: scroll).minY, panel.detail.convert(panel.detail.bounds, to: scroll).minY)
+        XCTAssertEqual(scroll.contentOffset.y, 0, accuracy: 1)
     }
 
     @MainActor

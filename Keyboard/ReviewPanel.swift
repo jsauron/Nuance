@@ -115,16 +115,12 @@ extension ReviewPanel {
     }
 
     private func configureLabels() {
-        // The controller observes Dynamic Type. Use the same traits for fonts and
-        // geometry, even before the card has inherited the host window's traits.
         for label in [detail, hint, phrase, explanation, source, badge] { label.numberOfLines = 0 }
         detail.accessibilityIdentifier = "NuanceReviewText"
         detail.heightAnchor.constraint(greaterThanOrEqualToConstant: 26).isActive = true
-        hint.textAlignment = .natural
         hint.accessibilityIdentifier = "NuanceSelectionHint"
         explanation.accessibilityIdentifier = "NuanceExplanation"
         source.accessibilityIdentifier = "NuanceReviewSource"
-        source.textAlignment = .right
         badge.textColor = .white
         badge.textAlignment = .center
         badge.layer.cornerRadius = 11
@@ -191,7 +187,6 @@ extension ReviewPanel {
         command.addArrangedSubview(arrow)
         content.addArrangedSubview(phrase)
         content.addArrangedSubview(command)
-        content.alignment = .center
         content.spacing = 10
         content.isUserInteractionEnabled = false
         content.translatesAutoresizingMaskIntoConstraints = false
@@ -247,11 +242,12 @@ extension ReviewPanel {
 
     private func updateLayout(_ traits: UITraitCollection) {
         let large = traits.preferredContentSizeCategory.isAccessibilityCategory
-        // At accessibility sizes put the advice first. The source remains
-        // available below the actions, without limiting the user's font size.
-        if (card.arrangedSubviews.first === heading) == large {
-            card.removeArrangedSubview(heading)
-            card.insertArrangedSubview(heading, at: large ? card.arrangedSubviews.count : 0)
+        // Move the view itself so the hierarchy and stack order agree.
+        let moved = (card.arrangedSubviews.first === heading) == large
+        if moved {
+            heading.removeFromSuperview()
+            if large { card.addArrangedSubview(heading) }
+            else { card.insertArrangedSubview(heading, at: 0) }
         }
         heading.axis = large ? .vertical : .horizontal
         heading.alignment = large ? .leading : .center
@@ -272,6 +268,10 @@ extension ReviewPanel {
             for: .systemFont(ofSize: 13, weight: .semibold), compatibleWith: traits)
         for control in [keep, explain, another, context] {
             control.titleLabel?.font = .preferredFont(forTextStyle: .subheadline, compatibleWith: traits)
+        }
+        if moved {
+            scroll.setNeedsLayout()
+            scroll.contentOffset = .zero
         }
     }
 
