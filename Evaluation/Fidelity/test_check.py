@@ -89,6 +89,19 @@ class FidelityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Empreinte"):
                 check.load(folder, check.SEAL)
 
+    def test_other_worktree_or_repository_is_not_a_reserve(self):
+        for worktree in (True, False):
+            with self.subTest(worktree=worktree), TemporaryDirectory() as temp:
+                folder = Path(temp) / "private"
+                folder.mkdir(mode=0o700)
+                marker = folder.parent / ".git"
+                if worktree:
+                    marker.touch()
+                else:
+                    marker.mkdir()
+                with self.assertRaisesRegex(ValueError, "hors du dépôt"):
+                    check.load(folder, check.SEAL)
+
     def test_reject_repository_as_reserve(self):
         with self.assertRaisesRegex(ValueError, "hors du dépôt"):
             check.load(check.DEVELOPMENT, check.SEAL)

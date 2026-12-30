@@ -39,7 +39,9 @@ def load(folder, seal=None):
     paths = [folder / name for name in ("inputs.json", "labels.json")]
     if seal:
         for path in [folder, *paths]:
-            require(ROOT not in path.resolve().parents and path.resolve() != ROOT,
+            resolved = path.resolve()
+            require(ROOT not in resolved.parents and resolved != ROOT
+                    and not any((d / ".git").exists() for d in (resolved, *resolved.parents)),
                     "La réserve doit rester hors du dépôt")
             require(not path.is_symlink() and not (path.stat().st_mode & 0o077)
                     and (path.is_dir() if path == folder else path.is_file()),
