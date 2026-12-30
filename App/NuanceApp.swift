@@ -24,6 +24,7 @@ import SwiftUI
     #endif
 }
 struct SandboxView: View {
+    @Environment(\.colorScheme) private var appearance
     @State private var draft = ""
     @State private var editRevision = 0
     // Observe each editor write immediately, including canonically equivalent
@@ -184,6 +185,8 @@ struct SandboxView: View {
             .background(NuanceCanvas())
             .navigationTitle("Essai privé")
             #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarColorScheme(appearance, for: .navigationBar)
                 .toolbarBackground(Color(uiColor: .systemGroupedBackground), for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
             #endif
