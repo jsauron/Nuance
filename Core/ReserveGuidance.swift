@@ -115,7 +115,7 @@ extension ReserveFamily {
             tip = "Quelle limite veux-tu poser, même si l’autre personne préférerait autre chose ?"
         case (.unspecified, .d06) where options.relationship == .work:
             tip = "Quel créneau peux-tu proposer sans renoncer à un engagement déjà prévu ?"
-        case (.unspecified, .d08) where options.relationship == .new:
+        case (.unspecified, .d08) where [.new, .recent, .crush].contains(options.relationship):
             tip = "Tu as indiqué un début de relation. Jusqu’où veux-tu te projeter dans ce message ?"
         default: return advice
         }

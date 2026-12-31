@@ -1,7 +1,7 @@
 import Foundation
 
 // Only confirmed turns participate. Evidence lives for one manual review.
-// The output is a fixed observation or question, never text from a turn.
+// Tips are fixed and any rewrite comes exclusively from the current draft.
 enum ConversationEvidence: String {
     case refusal = "Refus explicite"
     case choice = "Accord à clarifier"
@@ -12,9 +12,19 @@ enum ConversationEvidence: String {
     case promised = "Retour annoncé"
     case reminder = "Question déjà posée"
     case deadline = "Échéance à préserver"
+    case changed = "Changement d’avis"
+    case requested = "Précision demandée"
+    case repeatRequest = "Répétition demandée"
 
     static func handles(_ advice: Advice) -> Bool {
-        advice.rewrite.isEmpty && (advice.topic == .conversation || advice.topic == .clarification)
+        advice.topic == .conversation || advice.topic == .clarification
+    }
+
+    // A generated tip alone could lobby for one answer, even with no rewrite.
+    static func hasExplicitChoice(_ draft: String) -> Bool {
+        guard draft.lowercased().contains("oui") else { return false }
+        let words = " " + LocalReview.words(draft).joined(separator: " ") + " "
+        return [" oui ou non ", " non ou oui ", " oui non ", " non oui "].contains(where: words.contains)
     }
 
     private func result(_ base: Advice, _ tip: String, action: Advice.Action = .review) -> Advice {
@@ -25,21 +35,89 @@ enum ConversationEvidence: String {
 
     static func review(_ base: Advice, draft: String, turns: [Turn], intention: Intention) -> Advice? {
         guard (1 ... 6).contains(turns.count), draft.count <= 2000,
+              turns.allSatisfy({ (1 ... 1000).contains($0.text.count) && ReviewGuard.eligibleInput($0.text) }),
               ReviewGuard.eligibleInput(draft), DraftAttribution.authoredParts(draft) == nil,
               !ReceivedPrompt.ambiguous(draft) else { return nil }
         let text = LocalReview.words(draft).joined(separator: " ")
-        let last = turns.last
+        let exchange = relevantTurns(turns)
         let question = ReceivedPrompt.isQuestion(draft)
         if refusalIsExplicit(text), !question {
             if base.action == .keep, base.topic != .noSignal { return base }
             return refusal.result(base, "Tu peux maintenir ton refus sans te justifier.", action: .keep)
         }
-        if !question, let decision = consent(base, text: text, turns: turns) { return decision }
+        if let declaration = Turn(speaker: .me, text: draft).statement(by: .me),
+           let decision = consent(base, text: declaration, turns: turns) { return decision }
         guard !LocalReview.chosenConfidence(LocalReview.normalized(draft)),
-              !ReceivedPrompt.invites(draft, from: last) else { return nil }
-        if let decision = followUp(base, question: question, text: text, turns: turns) { return decision }
+              !ReceivedPrompt.invites(draft, from: turns.last) else { return nil }
+        if exchange.count < turns.count, ReceivedPrompt.invites(draft, from: exchange.last) {
+            if base.action == .pause && base.topic != .repeatedTurn { return base }
+            return requested.result(base, "On t’invite à en parler. Garde les détails que tu souhaites partager.", action: .keep)
+        }
+        if let request = response(base, draft: draft, turns: exchange, intention: intention) { return request }
+        if let decision = followUp(base, question: question, text: text, turns: turns, exchange: exchange) { return decision }
         guard !question, intention != .feeling, intention != .boundary else { return nil }
         return disclosure(base, text: text, turns: turns)
+    }
+
+    // A separate thank-you need not erase a request. Never skip a new
+    // topic, a question, a correction or a line from the writer.
+    private static func relevantTurns(_ turns: [Turn]) -> ArraySlice<Turn> {
+        var remaining = turns[...]
+        while let last = remaining.last?.statement(by: .other), ["merci", "merci beaucoup"].contains(last) {
+            remaining = remaining.dropLast()
+        }
+        return remaining
+    }
+
+    static func protectsResponse(_ draft: String, from candidate: String, turns: [Turn]) -> Bool {
+        guard !turns.isEmpty else { return false }
+        let exchange = relevantTurns(turns)
+        if ReceivedPrompt.invites(draft, from: exchange.last) { return true }
+        let request = repeatRequest(draft, in: exchange)
+        if request == .requested, exchange.last?.words(by: .other) == "tu peux faire plus court" {
+            return !isShorter(candidate, than: draft)
+        }
+        return request == .repeatRequest
+    }
+
+    private static func repeatRequest(_ draft: String, in turns: ArraySlice<Turn>) -> Self? {
+        guard let last = turns.last, ReceivedPrompt.isQuestion(last.text), let question = last.words(by: .other),
+              let prior = turns.dropLast().last, prior.speaker == .me,
+              LocalReview.normalized(prior.text) == LocalReview.normalized(draft),
+              !question.hasSuffix(" ta question") || ReceivedPrompt.isQuestion(draft) else { return nil }
+        let resend = ["tu peux repeter", "peux tu repeter", "tu peux me renvoyer ton message",
+                      "tu peux repeter ta question", "tu peux repeter mot pour mot"]
+        if resend.contains(question) { return .repeatRequest }
+        let reword = ["tu peux reformuler", "peux tu reformuler", "tu peux reformuler ta question",
+                      "tu peux le dire autrement", "tu peux faire plus court"]
+        return reword.contains(question) ? .requested : nil
+    }
+
+    private static func response(_ base: Advice, draft: String, turns: ArraySlice<Turn>, intention: Intention) -> Advice? {
+        guard base.topic == .repeatedTurn, let request = repeatRequest(draft, in: turns) else { return nil }
+        if request == .repeatRequest {
+            return request.result(base, "On te demande de répéter. Tu peux reprendre tes mots.", action: .keep)
+        }
+        let shorten = turns.last?.words(by: .other) == "tu peux faire plus court"
+        if ![.boundary, .feeling].contains(intention),
+           let proposal = reword(draft, shorter: shorten),
+           RewriteRule.verifies(proposal, draft: draft) {
+            return Advice(exposure: base.exposure, signal: "Reformulation demandée",
+                          explanation: "Tu peux aller directement à l’essentiel en gardant tes précisions.",
+                          rewrite: proposal, action: .rephrase, topic: .conversation, origin: base.origin)
+        }
+        return request.result(base, "Quel point souhaites-tu préciser avec d’autres mots ?")
+    }
+
+    private static func reword(_ draft: String, shorter: Bool) -> String? {
+        if let concise = LocalReview.concise(draft) { return concise }
+        let form = RewriteRule.questionForms(draft)?.inverted ?? RewriteRule.conditionLast(draft)
+        guard let form, !shorter || isShorter(form, than: draft) else { return nil }
+        return form
+    }
+
+    private static func isShorter(_ candidate: String, than draft: String) -> Bool {
+        LocalReview.words(candidate).count < LocalReview.words(draft).count
     }
 
     private static func refusalIsExplicit(_ text: String) -> Bool {
@@ -53,27 +131,54 @@ enum ConversationEvidence: String {
     }
 
     private static func consent(_ base: Advice, text: String, turns: [Turn]) -> Advice? {
+        guard let index = turns.lastIndex(where: { $0.speaker == .me }),
+              let prior = turns[index].statement(by: .me), refusalIsExplicit(prior) else { return nil }
+        let replies = turns.suffix(from: index + 1)
+        let unspecified = ["non", "non merci", "stop", "je refuse", "je ne veux pas", "je veux pas",
+                           "je ne consens pas", "je ne suis pas d accord"]
+        let couldBeMeeting = prior.contains(" venir") || unspecified.contains(prior)
+        // A different topic, another refusal or an uncertain line breaks the chain.
+        guard repliesArePressure(replies, meeting: couldBeMeeting) else { return nil }
+        if revisedChoice(text, after: prior) {
+            return changed.result(base, "Tu exprimes ton choix actuel. Tu peux le dire avec tes mots.", action: .keep)
+        }
         let concessions = ["bon d accord", "bon ok", "d accord si tu veux", "si tu veux", "bon si tu veux",
                            "d accord si tu insistes", "bon comme tu veux", "ok si tu insistes", "bon je viens"]
-        guard concessions.contains(text),
-              let prior = turns.dropLast().last?.statement(by: .me), refusalIsExplicit(prior),
-              let reply = turns.last?.statement(by: .other) else { return nil }
-        let pressure = ["j insiste", "allez", "allez fais un effort", "fais un effort", "allez viens",
-                        "tu dois venir", "tu n as pas le choix", "tu vas bien faire ca pour moi"]
-        guard pressure.contains(reply) else { return nil }
+        guard concessions.contains(text), !replies.isEmpty, couldBeMeeting || text != "bon je viens" else { return nil }
         return choice.result(base, "Souhaites-tu maintenir ta limite ou as-tu changé d’avis ?")
     }
 
-    private static func followUp(_ base: Advice, question: Bool, text: String, turns: [Turn]) -> Advice? {
+    private static func revisedChoice(_ text: String, after prior: String) -> Bool {
+        // Inability to do something does not tell us whether it was wanted.
+        guard !prior.contains(" peux pas ") else { return false }
+        let meeting = ["j ai change d avis je veux venir", "finalement je veux venir", "je veux venir finalement"]
+        let talk = ["j ai change d avis je souhaite en parler", "j ai change d avis je veux en parler"]
+        return (meeting.contains(text) && prior.hasSuffix(" venir")) || (talk.contains(text) && prior.hasSuffix(" en parler"))
+    }
+
+    private static func repliesArePressure(_ replies: ArraySlice<Turn>, meeting: Bool) -> Bool {
+        let meetingPressure = ["allez viens", "tu dois venir"]
+        let pressure = ["j insiste", "allez", "allez fais un effort", "fais un effort",
+                        "tu n as pas le choix", "tu vas bien faire ca pour moi"]
+        return replies.allSatisfy { turn in
+            guard let reply = turn.statement(by: .other) else { return false }
+            if reply == "viens" { return meeting && replies.count > 1 }
+            return pressure.contains(reply) || (meeting && meetingPressure.contains(reply))
+        }
+    }
+
+    private static func followUp(_ base: Advice, question: Bool, text: String, turns: [Turn], exchange: ArraySlice<Turn>) -> Advice? {
         if base.topic == .repeatedTurn, hasDeadline(text) {
             return deadline.result(base, "Tu peux rappeler l’échéance si elle compte toujours.", action: .keep)
         }
         guard question, !text.isEmpty else { return nil }
-        if let reply = turns.last?.statement(by: .other) {
-            if answered(text, by: reply) {
+        if let reply = exchange.last?.statement(by: .other) {
+            let answer = ["je te le promets", "je te le confirme"].contains(reply)
+                ? exchange.dropLast().last?.statement(by: .other) : reply
+            if let answer, answered(text, by: answer) {
                 return assurance.result(base, "Tu as déjà reçu une réponse à cette question. Qu’est-ce qui reste à éclaircir ?", action: .pause)
             }
-            if let decision = pending(base, text: text, reply: reply, turns: turns) { return decision }
+            if let decision = pending(base, text: text, reply: reply, turns: exchange) { return decision }
         }
         guard let last = turns.last, ReceivedPrompt.isQuestion(last.text),
               last.words(by: .me) == text, !hasDeadline(text),
@@ -103,7 +208,7 @@ enum ConversationEvidence: String {
         return text.range(of: explicit, options: .regularExpression) != nil
     }
 
-    private static func pending(_ base: Advice, text: String, reply: String, turns: [Turn]) -> Advice? {
+    private static func pending(_ base: Advice, text: String, reply: String, turns: ArraySlice<Turn>) -> Advice? {
         guard let prior = turns.dropLast().last, ReceivedPrompt.isQuestion(prior.text),
               let request = prior.words(by: .me), isReminder(request),
               text == request || text.hasPrefix(request + " avant ") else { return nil }

@@ -86,7 +86,7 @@ enum ReviewGuard {
         let sources = turns.map(\.text) + [details.situation]
         guard eligibleInput(draft), sources.allSatisfy(eligibleInput), !requestsHelp(draft),
               DraftAttribution.authoredParts(draft) == nil,
-              !ReceivedPrompt.invites(draft, from: turns.last),
+              !ConversationEvidence.protectsResponse(draft, from: candidate, turns: turns),
               changesMeaningfulWords(candidate, draft: draft),
               privateOutput(candidate, draft: draft, sources: sources) else { return false }
         guard details.intention != .boundary, !ExplicitProtection.ambiguousChoice(draft),
@@ -153,13 +153,11 @@ enum ReviewGuard {
         let banned = ["gardez", "évitez", "vous ", "détails superflus", "limites de temps", "longueur du sms", "ponctuation", "fais-le attendre", "fais-la attendre", "fais-toi désirer", "rends-le jaloux",
                       "rends-la jalouse", "tu es trop sensible", "tu es dépendante", "joue la distance",
                       "il te manipule", "elle te manipule", "tu as un attachement", "reste mystérieuse"]
-        return (12...320).contains(tip.count) && !banned.contains(where: tip.contains)
+        return (12 ... 320).contains(tip.count) && !banned.contains(where: tip.contains)
     }
 }
 
-// Proof by a complete transformation, independent of which generator proposed it.
-// Never infer equivalence from a high overlap of words, or from the source label.
-// An unrecognised paraphrase leaves only the advice available.
+// Verify the complete transformation, independently of generator or vocabulary overlap.
 enum RewriteRule {
     static func verifies(_ candidate: String, draft: String) -> Bool {
         let clean = draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -168,9 +166,8 @@ enum RewriteRule {
         if fixed(text) == candidate { return true }
         guard !clean.contains("…"), !clean.contains("..."), !text.contains("je veux plus ") else { return false }
         if duplicate(clean) == candidate || waiting(clean) == candidate { return true }
-        if text.contains("si tu pouvais "), refersToPast(clean) { return false }
-        if isConfirmation(candidate, draft: clean) || rephrasesQuestion(candidate, draft: clean) { return true }
-        if movesCondition(candidate, draft: clean) { return true }
+        if !permitsModalChange(text) { return false }
+        if isConfirmation(candidate, draft: clean) || rephrasesQuestion(candidate, draft: clean) || conditionLast(clean) == candidate { return true }
         if LocalReview.concise(clean) == candidate || LocalReview.alternative(clean)?.text == candidate { return true }
         if hesitation(clean) == candidate || explanation(clean) == candidate { return true }
         // These two recognised pairs fold accents and discard punctuation. Never
@@ -219,19 +216,23 @@ enum RewriteRule {
             ["M’en veux-tu ?", "Est-ce que tu m’en veux ?"].contains(candidate)
     }
 
-    private static func refersToPast(_ draft: String) -> Bool {
-        let markers = ["hier", "autrefois", "avant", "auparavant", "dernier", "derniere", "passe", "passee"]
-        return LocalReview.words(draft).contains(where: markers.contains)
+    // Imparfait can express past ability. Require an unambiguous future request.
+    private static func permitsModalChange(_ text: String) -> Bool {
+        guard text.contains("si tu pouvais ") else { return true }
+        let past = ["hier", "autrefois", "avant", "auparavant", "dernier", "derniere", "passe", "passee"]
+        guard !LocalReview.words(text).contains(where: past.contains) else { return false }
+        let request = #"^je voulais (?:te demander|savoir) si tu pouvais (?:me )?\p{L}+(?:er|ir|re) "#
+        let future = #"(?:[\p{L}’‑-]+ )?(?:demain|après-demain|la semaine prochaine)\s*\?$"#
+        return text.range(of: request + future, options: .regularExpression) != nil
     }
-
-    // Strip only a neutral lead-in, then map the subject and modal together.
-    // The entire complement (including conditions, negation and names) is copied
-    // literally. Do not treat a second question as part of the complement.
     private static func rephrasesQuestion(_ candidate: String, draft: String) -> Bool {
-        guard draft.hasSuffix("?"), !draft.dropLast().contains(where: { "?.!;:".contains($0) }),
-              ReviewGuard.safeRewrite(candidate, draft: draft) else { return false }
-        let openers = ["juste une question, ", "petite question, "]
-        let lead = openers.first(where: LocalReview.normalized(draft).hasPrefix) ?? ""
+        guard let forms = questionForms(draft), ReviewGuard.safeRewrite(candidate, draft: draft) else { return false }
+        return candidate == forms.inverted || candidate == forms.direct
+    }
+    static func questionForms(_ draft: String) -> (inverted: String, direct: String)? {
+        guard draft.hasSuffix("?"), permitsModalChange(LocalReview.normalized(draft)), !ReceivedPrompt.isQuestion(String(draft.dropLast())),
+              !draft.dropLast().contains(where: { ".!;:".contains($0) }) else { return nil }
+        let lead = ["juste une question, ", "petite question, "].first(where: LocalReview.normalized(draft).hasPrefix) ?? ""
         let question = String(draft.dropFirst(lead.count))
         let normalized = LocalReview.normalized(question)
         let forms = [
@@ -244,26 +245,27 @@ enum RewriteRule {
             ("je voulais savoir si tu pouvais ", "Pourrais-tu ", "Est-ce que tu pourrais "),
             ("je voulais te demander si tu pouvais ", "Pourrais-tu ", "Est-ce que tu pourrais "),
         ]
-        guard let (opening, inverted, direct) = forms.first(where: { normalized.hasPrefix($0.0) }) else { return false }
+        guard let (opening, inverted, direct) = forms.first(where: { normalized.hasPrefix($0.0) }) else { return nil }
         let rest = question.dropFirst(opening.count)
-        guard rest.first?.isLetter == true else { return false }
-        return candidate == inverted + rest || candidate == direct + rest
+        guard rest.first?.isLetter == true, let first = LocalReview.words(String(rest)).first,
+              !["pas", "plus", "jamais"].contains(first) else { return nil }
+        return (inverted + rest, direct + rest)
     }
 
-    // Move one complete initial condition only across a single modal, infinitive
-    // and day. A second clause or an embedded complement could change its scope.
-    private static func movesCondition(_ candidate: String, draft: String) -> Bool {
-        guard draft.hasPrefix("Si "), draft.hasSuffix("."), ReviewGuard.safeRewrite(candidate, draft: draft) else { return false }
+    // Only move one initial condition across a single modal, infinitive and day.
+    static func conditionLast(_ draft: String) -> String? {
+        guard draft.hasPrefix("Si "), draft.hasSuffix(".") else { return nil }
         let parts = String(draft.dropFirst(3).dropLast()).components(separatedBy: ", ")
         guard parts.count == 2, parts[0].split(separator: " ").count >= 2,
-              parts[0].allSatisfy({ $0.isLetter || $0.isNumber || " ’'-".contains($0) }) else { return false }
+              parts[0].allSatisfy({ $0.isLetter || $0.isNumber || " ’'-".contains($0) }) else { return nil }
         let modals = ["je pourrai ", "je pourrais ", "nous pourrons ", "nous pourrions "]
-        guard let modal = modals.first(where: parts[1].hasPrefix) else { return false }
+        guard let modal = modals.first(where: parts[1].hasPrefix) else { return nil }
         let action = parts[1].dropFirst(modal.count).split(separator: " ")
         let days = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche", "demain"]
         guard action.count == 2, action[0].allSatisfy(\.isLetter), ["er", "ir", "re"].contains(where: action[0].hasSuffix),
-              days.contains(String(action[1])) else { return false }
-        return candidate == parts[1].prefix(1).uppercased() + parts[1].dropFirst() + " si " + parts[0] + "."
+              days.contains(String(action[1])) else { return nil }
+        let candidate = parts[1].prefix(1).uppercased() + parts[1].dropFirst() + " si " + parts[0] + "."
+        return ReviewGuard.safeRewrite(candidate, draft: draft) ? candidate : nil
     }
 
     static func duplicate(_ draft: String) -> String? {

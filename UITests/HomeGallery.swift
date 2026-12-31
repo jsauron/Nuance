@@ -81,6 +81,7 @@
             capture("trial-confirmed-\(appearance)", in: app)
 
             context.tap()
+            maskFirstTurn(appearance, in: app)
             let clear = app.buttons["Effacer l’extrait"]
             if !clear.isHittable { app.swipeUp() }
             XCTAssertTrue(clear.waitForExistence(timeout: 5))
@@ -92,6 +93,23 @@
             cancel.tap()
             XCTAssertTrue(copy.waitForExistence(timeout: 5))
             XCTAssertTrue(review.isEnabled)
+        }
+
+        @MainActor
+        private func maskFirstTurn(_ appearance: String, in app: XCUIApplication) {
+            let turn = app.buttons["NuanceTrialTurn-0"]
+            if !turn.isHittable { app.swipeUp() }
+            XCTAssertTrue(turn.waitForExistence(timeout: 5))
+            turn.tap()
+            let mask = app.buttons["NuanceTrialMask-0"]
+            if !mask.isHittable { app.swipeUp() }
+            XCTAssertTrue(mask.waitForExistence(timeout: 5))
+            mask.tap()
+            let excluded = app.buttons["NuanceTrialMasked-0"]
+            XCTAssertTrue(excluded.waitForExistence(timeout: 5))
+            XCTAssertFalse(excluded.label.contains("Jeudi"))
+            XCTAssertTrue(app.buttons["NuanceTrialTurn-1"].exists)
+            capture("trial-masked-\(appearance)", in: app)
         }
 
         @MainActor

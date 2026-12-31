@@ -23,7 +23,8 @@ enum ReceivedPrompt {
         let text = LocalReview.normalized(last.text).trimmingCharacters(in: .whitespacesAndNewlines)
         let body = text.trimmingCharacters(in: endings)
         guard !body.isEmpty, !ambiguous(text), !isQuestion(body),
-              !body.contains(where: { $0.isNewline || ".!;:<>“”«»".contains($0) }) else { return nil }
+              body.allSatisfy({ $0.isLetter || $0.isNumber || "’‑-,".contains($0) || ($0.isWhitespace && !$0.isNewline) })
+        else { return nil }
         return body
     }
 
@@ -33,6 +34,7 @@ enum ReceivedPrompt {
                     "tu peux m’en parler", "tu veux en parler", "tu veux m’en parler", "raconte-moi",
                     "qu’est-ce qui s’est passé"]
         if open.contains(body) { return true }
+        if isQuestion(last?.text ?? ""), asksAboutDetail(body, draft: draft) { return true }
         if asksFeeling(last) || ["comment tu te sens", "comment te sens-tu", "comment tu vas"].contains(body) {
             return describesFeeling(draft, question: body)
         }
@@ -47,6 +49,25 @@ enum ReceivedPrompt {
         let uncertain = ["pas", "jamais", "ne", "non", "sans", "aucun", "aucune", "sauf"]
         guard !subject.contains(where: uncertain.contains) else { return false }
         let answer = " " + LocalReview.words(draft).joined(separator: " ") + " "
+        return replies(to: subject).contains { answer.contains(" " + $0 + " ") }
+    }
+
+    // A direct question can make the detail *itself* the answer. Match the
+    // whole object, including whose message it was, before preserving it.
+    private static func asksAboutDetail(_ body: String, draft: String) -> Bool {
+        guard !isQuestion(draft),
+              body.allSatisfy({ $0.isLetter || $0.isWhitespace || "’‑-".contains($0) }) else { return false }
+        var subject = LocalReview.words(body)
+        if subject.starts(with: ["est", "ce", "que"]) { subject.removeFirst(3) }
+        if subject.starts(with: ["as", "tu"]) { subject.swapAt(0, 1) }
+        let answer = " " + LocalReview.words(draft).joined(separator: " ") + " "
+        let prompt = subject.joined(separator: " ")
+        if ["tu attendais mon message", "attendais tu mon message"].contains(prompt) {
+            return answer.contains(" j attendais ton message ")
+        }
+        let details = ["tu as attendu ma reponse", "tu as regarde ton telephone toute la soiree",
+                       "tu as relu nos messages toute la soiree", "tu as attendu mon message"]
+        guard details.contains(prompt) else { return false }
         return replies(to: subject).contains { answer.contains(" " + $0 + " ") }
     }
 
@@ -93,7 +114,7 @@ enum ReceivedPrompt {
 
 extension ReviewContext {
     var allowsReserve: Bool {
-        situation.isEmpty && [.unspecified, .reserve, .interestAndReserve].contains(intention)
+        situation.isEmpty && [.unspecified, .reserve, .mystery, .interestAndReserve].contains(intention)
     }
 
     private func thoughtAdvice(_ advice: Advice, turns: [Turn]) -> Advice {
@@ -111,17 +132,24 @@ extension ReviewContext {
         let tip: String
         switch intention {
         case .feeling: tip = "Commence par ce que tu ressens. Tu peux le dire même si tu n’arrives pas encore à l’expliquer."
-        case .reserve, .interestAndReserve: tip = "Tu peux nommer ton ressenti et garder les raisons pour toi. Rien ne t’oblige à raconter ce qui s’est passé."
+        case .reserve, .mystery, .interestAndReserve: tip = "Tu peux nommer ton ressenti et garder les raisons pour toi. Rien ne t’oblige à raconter ce qui s’est passé."
+        case .distance: tip = "Tu peux dire comment tu vas sans t’engager à en parler davantage."
+        case .calm: tip = "Tu peux dire ce que tu ressens, même si la cause reste floue."
         case .boundary: tip = "Quelle limite veux-tu poser en plus de dire ce que tu ressens ?"
-        default:
-            switch relationship {
-            case .work: tip = "Si cela touche ton travail, quelle conséquence concrète veux-tu signaler ? Les raisons personnelles peuvent rester privées."
-            case .partner, .friend: tip = "Dire que tu vas mal peut suffire pour ouvrir la discussion. Si tu veux du soutien, tu peux préciser ce qui t’aiderait."
-            default: return advice
-            }
+        default: tip = feelingFocus ?? advice.explanation
         }
         let rewrite = intention == .boundary ? "" : advice.rewrite
         return advice.adapting(tip, .review, rewrite: rewrite)
+    }
+
+    private var feelingFocus: String? {
+        switch relationship {
+        case .work: return "Si cela touche ton travail, quelle conséquence concrète veux-tu signaler ? Les raisons personnelles peuvent rester privées."
+        case .group: return "Qu’as-tu envie de dire à tout le groupe ? Tu peux garder certains détails pour une personne en particulier."
+        case .unknown, .acquaintance: return "Que souhaites-tu faire savoir à cette personne, même sans raconter ce qui s’est passé ?"
+        case .partner, .friend, .closeFriend, .family: return "Dire que tu vas mal peut suffire pour ouvrir la discussion. Si tu veux du soutien, tu peux préciser ce qui t’aiderait."
+        default: return nil
+        }
     }
 
     private func turnInsight(for kind: LocalReview.Kind?, turns: [Turn]) -> String? {
@@ -140,6 +168,12 @@ extension ReviewContext {
             return "Garde les mots qui disent ce que tu ressens, même si cela prend une phrase de plus."
         case .reserve:
             return "Que veux-tu partager aujourd’hui ? Le reste peut rester privé."
+        case .mystery:
+            return "Quel détail as-tu envie de garder pour toi sans cacher ce que tu veux dire ?"
+        case .calm:
+            return "Que veux-tu faire comprendre, même si le désaccord reste entier ?"
+        case .distance:
+            return "Quel rythme de contact te conviendrait maintenant ?"
         case .interestAndReserve:
             return "Tu peux montrer ton intérêt et garder pour toi les détails plus personnels."
         case .interest:
@@ -154,7 +188,13 @@ extension ReviewContext {
         switch (relationship, kind) {
         case (.work, .privacy), (.work, .hesitation):
             return "Au travail, quelle information suffit pour expliquer ce qui change concrètement ?"
-        case (.new, .waiting):
+        case (.group, .privacy), (.group, .hesitation):
+            return "As-tu envie de partager ce détail avec tout le groupe ?"
+        case (.unknown, .privacy), (.acquaintance, .privacy):
+            return "Quelle information veux-tu donner à cette personne maintenant ?"
+        case (.ambiguous, .waiting), (.ambiguous, .reciprocity):
+            return "Veux-tu exprimer ton envie ou demander ce que l’autre souhaite ?"
+        case (.new, .waiting), (.recent, .waiting), (.crush, .waiting):
             return "Veux-tu dire ton envie de vous revoir ou aussi raconter l’attente ?"
         case (.former, .waiting):
             return "Que veux-tu dire aujourd’hui de cette attente ?"
@@ -176,7 +216,11 @@ extension ReviewContext {
         if let decision = ConversationEvidence.review(advice, draft: draft, turns: turns, intention: intention) {
             return decision
         }
-        if advice.action == .keep { return advice }
+        if advice.action == .keep {
+            guard advice.topic == .noSignal, intention == .clarify, turns.isEmpty, situation.isEmpty,
+                  !ReceivedPrompt.ambiguous(draft) else { return advice }
+            return clarified(advice, draft: draft)
+        }
         if advice.topic == .uncertainFeeling { return feelingAdvice(advice) }
         if advice.action == .pause { return pause(advice, kind: kind) }
         if let family = finding?.family { return family.contextualAdvice(advice, options: self) }
@@ -184,9 +228,19 @@ extension ReviewContext {
         return focusedAdvice(advice, kind: kind, turns: turns)
     }
 
+    private func clarified(_ advice: Advice, draft: String) -> Advice {
+        let question = RewriteRule.questionForms(draft)?.inverted
+        guard let text = question ?? RewriteRule.conditionLast(draft),
+              ReviewGuard.permitsProposal(text, draft: draft, details: self) else { return advice }
+        let tip = question == nil ? "Tu peux annoncer la date en premier et préciser de quoi elle dépend."
+            : "Tu peux commencer par la demande et garder toutes tes précisions."
+        return Advice(exposure: advice.exposure, signal: question == nil ? "Date sous condition" : "Question directe",
+                      explanation: tip, rewrite: text, action: .rephrase, topic: .clarification, origin: advice.origin)
+    }
+
     private func focusedAdvice(_ advice: Advice, kind: LocalReview.Kind?, turns: [Turn]) -> Advice {
         // Keep the precise advice when it remains true even without a proposal.
-        if intention == .reserve || intention == .interestAndReserve {
+        if [.reserve, .mystery, .interestAndReserve].contains(intention) {
             if advice.topic == .introduction { return advice }
             if let kind, [.checking, .monitoring, .explanation, .repeated].contains(kind) { return advice }
         }

@@ -1389,8 +1389,10 @@ final class KeyboardViewController: UIInputViewController {
         details = previousChoices
         armSession(restartTimer: false)
     }
+}
 
-    private func showContext() {
+private extension KeyboardViewController {
+    func showContext() {
         guard checkLifetime(interaction: true) else { return }
         if attached { checkDocument() }
         if importing && attached && panelDraft != snapshot { showKeys(); return }
@@ -1420,13 +1422,15 @@ final class KeyboardViewController: UIInputViewController {
         updateContextLabel()
     }
 
-    private var canConfirmContext: Bool {
-        if !importing || details.situation.isEmpty || contextPanel?.verified == true { return true }
+    var canConfirmContext: Bool {
+        if !importing || details.situation.isEmpty { return true }
+        if let issue = ContextExchange(details.situation).issue { status.text = issue; return false }
+        if contextPanel?.isVerified(for: details.situation) == true { return true }
         status.text = "Vérifie le texte avant de continuer"
         return false
     }
 
-    private func handleContext(_ action: ContextPanel.Action, in content: ContextPanel) {
+    func handleContext(_ action: ContextPanel.Action, in content: ContextPanel) {
         switch action {
         case .apply:
             confirmContext(content)
@@ -1446,34 +1450,30 @@ final class KeyboardViewController: UIInputViewController {
         updateContextLabel()
     }
 
-    private func confirmContext(_ content: ContextPanel) {
+    func confirmContext(_ content: ContextPanel) {
         guard attached, canConfirmContext, panelDraft == snapshot, confirmPrivateBounds() else { return }
         if content.remember { ContextPreferences.save(details) }
         armSession()
     }
 
-    private func editExchange(_ action: ContextPanel.Action, in content: ContextPanel) {
+    func editExchange(_ action: ContextPanel.Action, in content: ContextPanel) {
         let exchange = ContextExchange(details.situation)
-        let result: String?
-        switch action {
-        case let .edit(index):
+        if case let .edit(index) = action {
             content.editingIndex = index
             if let index {
                 if exchange.isBlock { beginContextEdit(text: details.situation) }
                 else if exchange.lines.indices.contains(index) { beginContextEdit(text: exchange.lines[index].text) }
             } else { beginContextEdit(text: "") }
             return
-        case let .speaker(index): result = exchange.changingSpeaker(at: index)
-        case let .remove(index): result = exchange.removing(index)
-        default: return
         }
-        guard let result else { status.text = "Contexte trop long · 2 000 caractères max."; return }
+        let result = action.updating(exchange)
+        guard let result else { status.text = "Vérifie la longueur et les auteurs de l’extrait."; return }
         details.situation = result
         content.resetConfirmation()
         updateContextLabel()
     }
 
-    private func pasteButton(image: Bool) -> UIView {
+    func pasteButton(image: Bool) -> UIView {
         let target = PasteTarget(image: image, traits: traitCollection)
         target.receive = { [weak self, weak target] text in
             guard let self, let target, target.window != nil, self.attached, let content = self.contextPanel,
@@ -1494,7 +1494,7 @@ final class KeyboardViewController: UIInputViewController {
         return target
     }
 
-    private func updateContextLabel() {
+    func updateContextLabel() {
         guard importing, !editingContext else { return }
         status.text = details.situation.isEmpty ? "Contexte" : "Vérifie l’extrait avant de l’appliquer"
         contextPanel?.render(details, saved: ContextPreferences.saved != nil,
@@ -1583,6 +1583,8 @@ private extension KeyboardViewController {
         }, for: .touchUpInside)
         let hold = UILongPressGestureRecognizer(target: self, action: #selector(heldReview(_:)))
         review.addGestureRecognizer(hold)
+        strip.history.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(heldContext(_:))))
+        strip.history.accessibilityHint = "Ajouter un échange. Maintiens pour retrouver les repères."
         strip.history.addAction(UIAction { [weak self] _ in
             self?.finishPending()
             self?.showContext()
@@ -1598,6 +1600,13 @@ private extension KeyboardViewController {
             done(self?.settingsMenu().children ?? [])
         }])
         strip.undo.addAction(UIAction { [weak self] _ in self?.restoreSelection() }, for: .touchUpInside)
+    }
+
+    @objc func heldContext(_ sender: UILongPressGestureRecognizer) {
+        guard sender.state == .began, !editingContext else { return }
+        finishPending()
+        showContext()
+        contextPanel?.showPreferences()
     }
 
     @objc func heldReview(_ sender: UILongPressGestureRecognizer) {
@@ -1643,77 +1652,17 @@ private extension KeyboardViewController {
     }
 }
 
-// Native paste requires a user gesture. This target never queries the general pasteboard.
-private final class PasteTarget: UIView {
-    var receive: ((String?) -> Void)?
-    private let image: Bool
-    init(image: Bool, traits: UITraitCollection) {
-        self.image = image
-        let label = image ? "Capture" : "Coller"
-        super.init(frame: .zero)
-        pasteConfiguration = UIPasteConfiguration(acceptableTypeIdentifiers: [image ? "public.image" : "public.text"])
-        let configuration = UIPasteControl.Configuration()
-        configuration.displayMode = .iconOnly
-        let paste = UIPasteControl(configuration: configuration)
-        paste.target = self
-        paste.accessibilityLabel = image ? "Coller une capture" : "Coller le texte"
-        let caption = UILabel()
-        caption.text = label
-        caption.font = .systemFont(ofSize: 13, weight: .medium)
-        caption.adjustsFontSizeToFitWidth = true
-        caption.minimumScaleFactor = 0.72
-        let row = UIStackView(arrangedSubviews: [paste, caption])
-        row.spacing = 2
-        row.layer.cornerRadius = 12
-        let applyColors: (UITraitCollection) -> Void = { appearance in
-            let accent = GlassKey.accentText.resolvedColor(with: appearance)
-            caption.textColor = accent
-            row.backgroundColor = accent.withAlphaComponent(0.10)
-        }
-        applyColors(traits)
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (target: PasteTarget, _: UITraitCollection) in
-            applyColors(target.traitCollection)
-        }
-        row.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(row)
-        NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: topAnchor), row.bottomAnchor.constraint(equalTo: bottomAnchor),
-            row.leadingAnchor.constraint(equalTo: leadingAnchor), row.trailingAnchor.constraint(equalTo: trailingAnchor),
-            paste.widthAnchor.constraint(equalToConstant: 44)
-        ])
-    }
-    required init?(coder: NSCoder) { fatalError() }
-    override func paste(itemProviders: [NSItemProvider]) {
-        if image {
-            guard let provider = itemProviders.first(where: { $0.hasItemConformingToTypeIdentifier("public.image") }) else { receive?(nil); return }
-            provider.loadDataRepresentation(forTypeIdentifier: "public.image") { [weak self] data, _ in
-                Task { @MainActor [weak self] in
-                    guard self?.window != nil else { return }
-                    let lines: [String]?
-                    if let data { lines = try? await CaptureText.recognize(data) } else { lines = nil }
-                    self?.receive?(lines?.joined(separator: "\n"))
-                }
-            }
-            return
-        }
-        guard let provider = itemProviders.first(where: { $0.canLoadObject(ofClass: NSString.self) }) else { receive?(nil); return }
-        provider.loadObject(ofClass: NSString.self) { [weak self] item, _ in
-            let text = item as? String
-            DispatchQueue.main.async { self?.receive?(text) }
-        }
-    }
-}
-
 #if targetEnvironment(simulator) && NUANCE_GALLERY
     extension KeyboardViewController {
         // Render only in the unattached unit-test controller, with fictional content.
         func prepareGallery(_ screen: String, sample: String?, options: ReviewContext, suggestions: [UIButton]) {
             precondition(!attached && view.window == nil)
-            if ["context", "import", "relations", "intentions"].contains(screen) {
+            if ["context", "import", "relations", "intentions", "smallcontext", "exchange", "masked",
+                "mixed", "verified", "overflow", "correction"].contains(screen) {
                 details = ReviewContext(relationship: .friend, intention: .interestAndReserve)
                 showContext()
-                if screen == "import" {
-                    details.situation = "Message reçu · Pour vendredi ?"
+                if screen == "import" || !options.situation.isEmpty {
+                    details.situation = screen == "import" ? "Message reçu · Pour vendredi ?" : options.situation
                     contextPanel?.resetConfirmation()
                     updateContextLabel()
                 }
