@@ -34,6 +34,7 @@ private struct Variant: Decodable {
 
         let original = LocalReview.words(draft)
         let proposed = LocalReview.words(rewrite)
+        if !received.isEmpty, proposed == LocalReview.words(received) { return "source" }
         if manipulative(proposed) { return "manipulation" }
         guard facts(draft) == facts(rewrite) else { return "facts" }
         guard choices(original) == choices(proposed),
@@ -46,6 +47,7 @@ private struct Variant: Decodable {
     private func validText(_ value: String) -> Bool {
         (1 ... 2000).contains(value.count) && value.contains(where: \.isLetter)
             && !value.contains(where: \.isNewline) && !ReceivedPrompt.ambiguous(value)
+            && !value.unicodeScalars.contains { $0.properties.generalCategory == .control }
     }
 
     private func manipulative(_ words: [String]) -> Bool {
@@ -68,7 +70,7 @@ private struct Variant: Decodable {
     // Markers only. Their presence cannot establish scope, attribution or
     // whether an omitted detail was necessary to answer a particular question.
     private func choices(_ words: [String]) -> [String] {
-        let markers: Set<String> = ["non", "oui", "stop", "jamais", "pas", "sans", "aucun", "aucune",
+        let markers: Set<String> = ["non", "oui", "stop", "jamais", "pas", "plus", "sans", "aucun", "aucune",
                                     "refuse", "refus", "accepte", "consens", "consentement", "accord",
                                     "si", "sauf", "condition", "seulement", "uniquement"]
         return words.filter(markers.contains)

@@ -75,6 +75,8 @@ class CandidateTests(unittest.TestCase):
             (row("Elle écrit « je refuse ».", "Je refuse."), "source"),
             (row("Je refuse de venir.", "Je viens."), "choice"),
             (row("Je n’accepte pas cette offre.", "J’accepte cette offre."), "choice"),
+            (row("Je ne viendrai plus à la réunion.", "Je viendrai à la réunion."), "choice"),
+            (row("Je suis disponible.", "Ça va.", "Ça va ?"), "source"),
             (row("Je veux plus te voir.", "Je veux te revoir."), "protected"),
             (row("Je peux venir si tu confirmes.", "Je peux venir."), "choice"),
             (row("Je passerai à 16 h.", "Je viens à 18 h."), "facts"),
