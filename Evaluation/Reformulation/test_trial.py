@@ -12,6 +12,7 @@ from unittest.mock import MagicMock, patch
 
 import trial
 import score
+import fresh_report
 
 
 def response(value, model=trial.MODEL):
@@ -220,6 +221,17 @@ class ComparisonTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             trial.parse(reply, "token", 180, focus=True)
         self.assertAlmostEqual(trial.estimate(True, 1000, 100), 0.004)
+
+    def test_offline_replay_never_promotes_unverified_results(self):
+        report = fresh_report.report()
+        for arm in ("focus", "standard"):
+            item = report[arm]
+            replay = item["offline"]
+            self.assertFalse(set(replay["retained"]) & set(replay["pending"]))
+            self.assertFalse(set(replay["retained"]) & set(item["fidelity_flags"]))
+            self.assertEqual(len(replay["retained"]) + len(replay["removed"]), item["counts"]["admitted"])
+        self.assertEqual(report["standard"]["helpful_questions"], [4, 21])
+        self.assertEqual(report["focus"]["offline"]["pending"], [8, 11])
 
     def test_focus_command_is_explicit(self):
         with patch.object(trial.subprocess, "run") as run:
