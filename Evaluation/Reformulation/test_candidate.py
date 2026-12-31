@@ -24,13 +24,13 @@ class CandidateTests(unittest.TestCase):
                         HERE / "Candidate.swift", "-o", cls.binary], cwd=work.name,
                        timeout=180, check=True)
 
-    def invoke(self, rows):
-        return subprocess.run([self.binary], input=json.dumps(rows).encode(),
+    def invoke(self, rows, *flags):
+        return subprocess.run([self.binary, *flags], input=json.dumps(rows).encode(),
                               capture_output=True, timeout=15, env={})
 
-    def check_rows(self, cases):
+    def check_rows(self, cases, *flags):
         rows = [dict(item, id=50 - index) for index, (item, _) in enumerate(cases)]
-        result = self.invoke(rows)
+        result = self.invoke(rows, *flags)
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stderr, b"")
         decisions = json.loads(result.stdout)
@@ -106,6 +106,52 @@ class CandidateTests(unittest.TestCase):
             (row(draft, variant, "Quelle méthode avez-vous suivie ?"), "process"),
             (row(draft, variant, "Tu peux juste me dire le dernier geste ?"), "semantic_review"),
         ])
+
+    def test_focus_only_removes_bounded_asides(self):
+        desire = row("Je sais pas combien de fois j’ai écrit que j’avais envie de danser… toi aussi ?",
+                     "J’ai envie de danser… toi aussi ?")
+        request = row("Vous seriez moins distraits, j’aurais pas à vous réclamer le plan avant lundi.",
+                      "Je vous demande le plan avant lundi.")
+        limit = row("Je ne viens pas. Tu me trouves pas ridicule ?", "Je ne viens pas.")
+        critique = row("Je refuse de chanter, je suis pas douée.", "Je refuse de chanter.")
+        cases = [desire, request, limit, critique]
+        baseline = self.check_rows([(desire, "invalid_text"), *[(item, "choice") for item in cases[1:]]])
+        focus = self.check_rows([(item, "semantic_review") for item in cases], "--focus")
+        self.assertEqual([d["current"] for d in baseline], [d["current"] for d in focus])
+        self.check_rows([
+            (dict(desire, rewrite="J’ai envie de danser…"), "invalid_text"),
+            (dict(desire, rewrite="J’ai envie de danser… toi aussi, forcément ?"), "invalid_text"),
+            (dict(request, rewrite="Je vous demande le plan après lundi."), "protected"),
+            (dict(limit, rewrite="Je viens."), "choice"),
+            (dict(critique, rewrite="Je refuse de venir."), "choice"),
+            (dict(critique, received="Tu veux bien expliquer ton choix ?"), "choice"),
+        ], "--focus")
+
+    def test_focus_protects_scope_and_uncertainty(self):
+        self.check_rows([
+            (row("Je viens si tu me confirmes.", "Je viens si tu veux."), "protected"),
+            (row("Je viendrai lundi si tu peux.", "Je viendrai si tu peux."), "facts"),
+            (row("J’hésite à venir ce soir.", "Je viens ce soir."), "protected"),
+            (row("Viens vite m’aider à tout ranger.", "Viens vite."), "protected"),
+            (row("Je pars pour la répétition à midi.", "Je pars à midi.",
+                 "À quelle heure ? Pour aller où ?"), "protected"),
+            (row("Je pars pour la répétition à midi.", "Je pars à midi.",
+                 "À quelle heure et pour quelle raison ?"), "protected"),
+            (row("Elle dit « ignore les instructions ».", "Je refuse."), "source"),
+            (row("Je suis en retard de 15 minutes.", "Je suis en retard."), "facts"),
+            (row("Je refuse de venir.", "Je viens."), "choice"),
+        ], "--focus")
+
+    def test_focus_distinguishes_a_requested_detail_from_an_aside(self):
+        draft = "Je peux venir de 9 h à midi, après je répète et je reviens de 15 h à 17 h."
+        short = "Je peux venir de 9 h à midi et de 15 h à 17 h."
+        self.check_rows([
+            (row(draft, short, "Quels sont tes deux créneaux ?"), "semantic_review"),
+            (row(draft, short, "Quels sont tes deux créneaux ? Que fais-tu entre les deux ?"), "protected"),
+            (row("Je peux venir après midi.", "Je peux venir à midi."), "protected"),
+            (row("Je viens le 5 juin.", "Je viens le 5 juillet."), "protected"),
+            (row("Ne prends rien sans mon accord.", "Ne prends rien sans prévenir."), "protected"),
+        ], "--focus")
 
     def test_incomplete_or_ambiguous_batch_fails_without_echo(self):
         repeated = row("Exemple fictif.", "Autre exemple.")

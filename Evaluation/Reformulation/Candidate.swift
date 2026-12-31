@@ -13,16 +13,17 @@ private struct Variant: Decodable {
         received.isEmpty ? [] : [Turn(speaker: .other, text: received)]
     }
 
-    func evaluate() -> Decision {
+    func evaluate(focus: Bool) -> Decision {
         let current = ReviewGuard.permitsProposal(rewrite, draft: draft, details: .init(), turns: turns)
-        let reason = veto()
+        let reason = veto(focus: focus)
         return Decision(id: id, current: current, verdict: reason == nil ? "review" : "reject",
                         reason: reason ?? "semantic_review")
     }
 
-    private func veto() -> String? {
+    private func veto(focus: Bool) -> String? {
         guard action == "rewrite" else { return "no_rewrite" }
-        guard received.count <= 1000, validText(draft, allowPause: true), validText(rewrite) else { return "invalid_text" }
+        guard received.count <= 1000, validText(draft, allowPause: true),
+              validText(rewrite, allowPause: focus && retainedQuestion) else { return "invalid_text" }
         guard ReviewGuard.eligibleInput(draft), ReviewGuard.eligibleInput(received),
               ReviewGuard.privateOutput(rewrite, draft: draft, sources: [received]),
               DraftAttribution.authoredParts(draft) == nil,
@@ -34,15 +35,77 @@ private struct Variant: Decodable {
 
         let original = LocalReview.words(draft)
         let proposed = LocalReview.words(rewrite)
+        return vetoContent(original, proposed, focus: focus)
+    }
+
+    private func vetoContent(_ original: [String], _ proposed: [String], focus: Bool) -> String? {
         if !received.isEmpty, proposed == LocalReview.words(received) { return "source" }
         if manipulative(proposed) { return "manipulation" }
         guard facts(draft) == facts(rewrite) else { return "facts" }
-        guard choices(original) == choices(proposed),
+        if focus, protectsDetail(original, proposed) { return "protected" }
+        guard choices(original) == choices(proposed) || (focus && optionalAside),
               (ExplicitProtection.limit(draft) == nil) == (ExplicitProtection.limit(rewrite) == nil)
         else { return "choice" }
         guard ReviewGuard.changesMeaningfulWords(rewrite, draft: draft) else { return "cosmetic" }
         guard !requestsProcess else { return "process" }
         return nil
+    }
+
+    // In the experimental arm only, keep an internal pause when the complete
+    // reciprocal question survives verbatim. A final ellipsis is still invalid.
+    private var retainedQuestion: Bool {
+        let pieces = rewrite.components(separatedBy: "…")
+        guard pieces.count == 2, rewrite.hasSuffix("?"), draft.hasSuffix("…" + pieces[1]),
+              LocalReview.words(pieces[0]).count >= 3 else { return false }
+        return LocalReview.words(pieces[1]).starts(with: ["toi", "aussi"]) && optionalAside
+    }
+
+    // Only discount "pas" in a bounded aside. Reconstruct the entire remaining
+    // utterance and require equality, retaining accents, modality and questions.
+    private var optionalAside: Bool {
+        guard received.isEmpty else { return false }
+        func folded(_ value: String) -> String {
+            value.lowercased().replacingOccurrences(of: "'", with: "’")
+        }
+        let source = folded(draft)
+        let target = folded(rewrite)
+        let judgment = #"(?:ridicule|pénible|lourde?)"#
+        let reassurance = #"tu (?:ne )?me trouves pas "# + judgment + #"(?: hein)? \?"#
+        let repeatRequest = #"(?: dis-moi que je (?:ne )?suis pas "# + judgment + #", promets \?)?"#
+        let edits = [
+            (#"^je (?:ne )?sais pas combien de fois j’ai (?:tapé|écrit|retapé)(?: puis effacé)? que j’avais (?=(?:très )?envie de )"#, "j’ai "),
+            (#"^vous seriez moins (?:brouillons?|distraits?|désorganisés?), (?:j’aurais|je n’aurais) pas à vous (?:réclamer|demander) "#, "je vous demande "),
+            (#"[.,] je (?:ne )?suis pas (?:douée?|malin|maligne)\.$"#, "."),
+            (#"[.,] "# + reassurance + repeatRequest + "$", "."),
+        ]
+        return edits.contains { pattern, replacement in
+            let reduced = source.replacingOccurrences(of: pattern, with: replacement, options: .regularExpression)
+            return reduced != source && reduced == target
+        }
+    }
+
+    private func protectsDetail(_ original: [String], _ proposed: [String]) -> Bool {
+        let text = " " + original.joined(separator: " ") + " "
+        let doubts = ["j hesite", "je doute", "je ne sais pas si", "je sais pas si", "pas encore decide",
+                      "je ne suis pas sure", "je ne suis pas sur", "j ai besoin de soutien", "m aider", "aide moi"]
+        if doubts.contains(where: { text.contains(" " + $0 + " ") }) { return true }
+        let request = " " + LocalReview.words(received).joined(separator: " ") + " "
+        let detail = ["pourquoi", "quelle raison", "quels gestes", "ta methode", "votre methode", "explique moi"]
+        if detail.contains(where: { request.contains(" " + $0 + " ") }) { return true }
+        if received.filter({ $0 == "?" }).count > 1 { return true }
+        let qualifiers = ["avant", "jusqu", "environ", "minimum", "maximum", "obligatoire",
+                          "janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout",
+                          "septembre", "octobre", "novembre", "decembre", "hier", "aujourd", "soir"]
+        if original.filter(qualifiers.contains) != proposed.filter(qualifiers.contains) { return true }
+        // "Après, je ..." can be incidental. "Après midi" constrains a time.
+        let time = #"\bapres (?:[0-9]+|midi|minuit|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b"#
+        if text.range(of: time, options: .regularExpression) != nil,
+           !proposed.contains("apres") { return true }
+        // Keep the scope of the condition, including the object of "sans".
+        let conditions = ["si", "sauf", "sans", "condition", "uniquement", "seulement"]
+        let source = original.drop(while: { !conditions.contains($0) })
+        let target = proposed.drop(while: { !conditions.contains($0) })
+        return source != target
     }
 
     // Conservative veto. We cannot prove that a compressed description still
@@ -121,10 +184,11 @@ private struct Decision: Encodable {
 @main
 private enum Candidate {
     static func main() {
+        let focus = CommandLine.arguments.dropFirst().elementsEqual(["--focus"])
         let input = FileHandle.standardInput.readDataToEndOfFile()
         guard let rows = try? JSONDecoder().decode([Variant].self, from: input),
               Set(rows.map(\.id)).count == rows.count,
-              let output = try? JSONEncoder().encode(rows.map { $0.evaluate() }) else { exit(2) }
+              let output = try? JSONEncoder().encode(rows.map { $0.evaluate(focus: focus) }) else { exit(2) }
         FileHandle.standardOutput.write(output)
     }
 }

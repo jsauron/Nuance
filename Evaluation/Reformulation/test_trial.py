@@ -78,13 +78,14 @@ class TrialTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 trial.parse(raw, "token", 48)
 
-    def simulate(self, status=200, veto=False, limit=trial.LIMIT):
+    def simulate(self, status=200, veto=False, limit=trial.LIMIT, paired=False):
         with ExitStack() as stack:
             directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
             draft = {"draft": "Texte fictif.", "received": "Question fictive."}
             cases = [dict(draft, id=1), dict(draft, id=2)]
             prompts = (cases, "Écrire", "Vérifier")
             gate = {"verdict": "reject" if veto else "review"}
+            stack.enter_context(patch.object(trial, "sealed", side_effect=lambda name: name))
             for obj, field, value in [(trial, "protocol", MagicMock(return_value=prompts)),
                     (trial, "_key", MagicMock(return_value="token")),
                     (trial, "local", MagicMock(return_value=gate)),
@@ -103,12 +104,20 @@ class TrialTests(unittest.TestCase):
             review = [] if veto else [response({"verdict": "accept"})]
             reply.read.side_effect = [response({"action": "rewrite", "rewrite": "Variante."}),
                                       *review, response({"action": "keep", "rewrite": ""})]
+            if paired:
+                reply.read.side_effect = [
+                    response({"action": "keep", "rewrite": ""}),
+                    response({"decision": {"rewrite": "Variante."}}),
+                    response({"verdict": "accept"}),
+                    response({"decision": {"question": "Quel choix souhaites-tu garder ?"}}),
+                    response({"action": "pause", "rewrite": ""}),
+                ]
             log = stack.enter_context(redirect_stdout(io.StringIO()))
             if status != 200 or not limit:
                 with self.assertRaises(SystemExit):
                     trial.acquire()
             else:
-                trial.acquire()
+                trial.acquire(paired=paired)
             results = (directory / "out" / "results.jsonl").read_text()
             self.assertNotIn("token\"", results)
             self.assertNotIn("Variante.", log.getvalue())
@@ -123,6 +132,18 @@ class TrialTests(unittest.TestCase):
                 self.assertNotIn("tools", body)
                 payloads.append(json.loads(body["input"]))
             return payloads, [json.loads(line) for line in results.splitlines()]
+
+    def test_paired_transport_and_separate_question(self):
+        payloads, rows = self.simulate(paired=True)
+        self.assertEqual([(r["id"], r["arm"]) for r in rows],
+                         [(1, "p0"), (1, "focus"), (2, "focus"), (2, "p0")])
+        self.assertEqual(len(payloads), 5)
+        self.assertEqual(payloads[0], payloads[1])
+        self.assertEqual(payloads[2], dict(payloads[1], rewrite="Variante."))
+        self.assertEqual(payloads[3], payloads[4])
+        self.assertEqual(rows[1]["review"]["verdict"], "accept")
+        self.assertEqual(rows[2]["generation"]["action"], "clarify")
+        self.assertNotIn("local", rows[2])
 
     def test_two_passes_no_other_inputs(self):
         requests, results = self.simulate()
@@ -141,3 +162,57 @@ class TrialTests(unittest.TestCase):
         requests, results = self.simulate(status=307)
         self.assertEqual(len(requests), 1)
         self.assertEqual(results[1]["generation"]["status"], "unavailable")
+
+
+class ComparisonTests(unittest.TestCase):
+    def test_two_arms_are_balanced_and_inputs_are_identical(self):
+        cases = [{"id": i, "draft": "Exemple " + str(i), "received": ""} for i in range(1, 25)]
+        with patch.object(trial, "protocol", return_value=(cases, "fresh/generate.txt", "fresh/verify.txt")), \
+                patch.object(trial, "sealed", side_effect=lambda name: name):
+            jobs = trial.schedule(True)
+        self.assertEqual(len(jobs), 48)
+        for index in range(24):
+            a, b = jobs[2 * index:2 * index + 2]
+            self.assertEqual(a[0], b[0])
+            self.assertEqual((a[1], b[1]), (bool(index % 2), not bool(index % 2)))
+            for case, focus, generator, verifier in (a, b):
+                self.assertEqual(("fresh/" if focus else "") + "verify.txt", verifier)
+                body = json.loads(trial.payload(case, generator, focus=focus)[0])
+                self.assertEqual(set(json.loads(body["input"])), {"draft", "received"})
+                self.assertIs(body["store"], False)
+                self.assertNotIn("tools", body)
+                schema = body["text"]["format"]["schema"]
+                self.assertEqual("decision" in schema["properties"], focus)
+                self.assertEqual(body["model"], trial.MODEL)
+
+    def test_separate_questions_and_rewrites(self):
+        def decide(value):
+            return trial.parse(response({"decision": value}), "token", 180, focus=True)
+        question = decide({"question": "Tu préfères accepter ou maintenir ton refus ?"})
+        self.assertEqual((question["action"], question["rewrite"]), ("clarify", ""))
+        self.assertEqual(decide({"rewrite": "On s’appelle\u202f?"})["action"], "rewrite")
+        for action in ("keep", "pause"):
+            self.assertEqual(decide({"action": action})["action"], action)
+        for bad in ({"question": "Un jour"}, {"question": "Oui ? Non ?"}, {"question": "?"}, {"question": "Oui ?", "rewrite": "Oui."},
+                    {"action": "keep", "rewrite": "Oui."}, {"rewrite": "\n"}, {"rewrite": "x" * 681},
+                    {"rewrite": "oui\u202enon"}, {"action": "rewrite"}, {"rewrite": ""}, {}):
+            self.assertEqual(decide(bad)["status"], "invalid")
+        with self.assertRaises(ValueError):
+            decide({"question": "token ?"})
+        check = trial.parse(response({"verdict": "context"}), "token", 48, focus=True)
+        self.assertEqual(check["verdict"], "context")
+
+    def test_fresh_corpus_must_be_sealed(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(trial, "HERE", Path(tmp)):
+            (Path(tmp) / "fresh").mkdir()
+            (Path(tmp) / "fresh" / "inputs.json").write_text("[]")
+            with self.assertRaises(ValueError):
+                trial.schedule(True)
+
+    def test_focus_command_is_explicit(self):
+        with patch.object(trial.subprocess, "run") as run:
+            run.return_value.stdout = b'[{"id":1,"current":false,"verdict":"reject"}]'
+            for focus in (False, True):
+                trial.local("candidate", {"id": 1}, {"action": "rewrite", "rewrite": "Test."}, focus=focus)
+                self.assertEqual(run.call_args.args[0], ["candidate", "--focus"] if focus else ["candidate"])
+                self.assertEqual(run.call_args.kwargs["env"], {})
