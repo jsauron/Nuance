@@ -2,6 +2,10 @@ name: Nuance TestFlight
 on:
   workflow_dispatch:
     inputs:
+      trial:
+        description: Internal opt-in OpenAI via local Mac only
+        type: boolean
+        default: false
       upload:
         description: Sign and upload to App Store Connect for internal TestFlight
         type: boolean
@@ -16,11 +20,14 @@ jobs:
   host:
     if: github.ref == 'refs/heads/main' && inputs.upload
     uses: ./.github/workflows/host.yml
+    with:
+      trial: ${{ inputs.trial }}
   keyboard:
     if: github.ref == 'refs/heads/main' && inputs.upload
     uses: ./.github/workflows/keyboard.yml
     with:
       release: true
+      trial: ${{ inputs.trial }}
   archive:
     needs: [offline, host, keyboard]
     if: >-
@@ -33,6 +40,9 @@ jobs:
         with:
           persist-credentials: false
       - run: Scripts/check.sh
+      - name: Prepare the explicitly selected internal trial
+        if: inputs.trial
+        run: python3 Scripts/internal-trial.py prepare
       - name: Archive and verify the iPhone app and keyboard
         run: |
           set -euo pipefail
@@ -45,6 +55,7 @@ jobs:
           qwerty="$app/PlugIns/NuanceQwerty.appex"
           test -x "$qwerty/NuanceQwerty"
           test -f "$app/Assets.car"
+          python3 Scripts/internal-trial.py verify "$app" "${{ inputs.trial }}"
           for bundle in "$app" "$keyboard" "$qwerty"; do
             test "$(plutil -extract CFBundleVersion raw "$bundle/Info.plist")" = "$GITHUB_RUN_NUMBER"
             test "$(plutil -extract CFBundleShortVersionString raw "$bundle/Info.plist")" = 1.0

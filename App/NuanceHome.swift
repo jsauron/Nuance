@@ -102,7 +102,7 @@ struct SecondaryAction: ButtonStyle {
 
 private struct PrivacyReminder: View {
     var body: some View {
-        Text("Sur ton iPhone · Sans historique des messages")
+        Text(MacGuide.enabled ? "Sur ton iPhone par défaut · OpenAI sur demande" : "Sur ton iPhone · Sans historique des messages")
             .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -231,7 +231,11 @@ private struct SetupGuide: View {
     private var steps: some View {
         VStack(alignment: .leading, spacing: 18) {
             step(1, "Ouvre **Réglages → Général → Clavier → Claviers**.")
-            step(2, "Touche **Ajouter un clavier**, puis **Nuance**. Choisis AZERTY, QWERTY ou les deux. Laisse l’accès complet désactivé.")
+            if MacGuide.enabled {
+                step(2, "Touche **Ajouter un clavier**, puis **Nuance**. Choisis AZERTY, QWERTY ou les deux. Pour OpenAI, consulte **Confidentialité** dans Nuance.")
+            } else {
+                step(2, "Touche **Ajouter un clavier**, puis **Nuance**. Choisis AZERTY, QWERTY ou les deux. Laisse l’accès complet désactivé.")
+            }
             step(3, "Dans Messages ou WhatsApp, maintiens le globe enfoncé et choisis le clavier Nuance voulu.")
         }
         .padding(.vertical, 22).padding(.horizontal, 16)

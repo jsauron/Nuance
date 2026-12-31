@@ -4,6 +4,8 @@
 
 ## État du développement
 
+**Essai interne sur demande** · [OpenAI via le Mac](AI/ESSAI_MAC.md). La version habituelle reste locale. Préparation dédiée via le paramètre trial de TestFlight. Confirmer la disponibilité Apple puis vérifier l’association et la sélection dans les deux claviers sur iPhone. Les résultats de développement sur 16 cas ne constituent pas une recette physique.
+
 Le [build interne 29](https://github.com/jsauron/Nuance/actions/runs/52927714906) est disponible dans TestFlight, confirmé par Apple. La révision `a347f2e` inclut UX06 à UX10, les deux dispositions et le moteur local. Sur simulateur, 120 tests de l’app, deux parcours d’interface et démarrage direct des deux claviers réussis. La [recette physique](TESTS.md) reste ouverte dans Notes, Messages et WhatsApp. Prévoir la migration au SDK iOS 27 avant avril 2027 (avertissement ITMS-90725).
 
 - **Après le P0 · [24 nouveaux cas fictifs](AI/REWRITE_FRESH.md)** · [Essai de lecture sur iPhone](AI/ESSAI_IPHONE.md). Sur douze reformulations attendues, trois utiles en 2,5 s avec le P0, quatre avec le nouveau mini et quatre avec GPT‑5.4. Les deux hésitations sont clarifiées par GPT‑5.4. Le critère initial de sécurité échoue. Le rejeu corrige les pertes observées sur ces exemples connus. Aucune intégration distante dans TestFlight.
@@ -34,7 +36,7 @@ Les phases ordonnent les travaux. Les lots L01 à L08 désignent les modules et 
 | 2 · Fidélité | L06. Deux expériences écartées. Le blocage des propositions utiles reste ouvert | Mesurer séparément le découpage, la résolution des référents et la fidélité sur de nouvelles familles relues. Préserver refus, aide, négation, date, condition, consentement et choix actuel. |
 | 3 · Contexte | L05. Repères, aperçu et chronologie intégrés sur les formes couvertes | Vérifier l’import de captures, les interruptions et l’isolation en messagerie sur iPhone. Évaluer les changements de sujet et demandes implicites sur des échanges inédits. |
 | 4 · Détection | L04. Couverture insuffisante sur variantes inédites | Comparer D01–16 et témoins sur familles séparées. Vérifier les omissions et fausses alertes à vitesse de frappe constante. |
-| 5 · Option à décider | Laboratoire uniquement | Vérifier les gains et les erreurs du prototype de relecture sur de nouveaux cas fictifs. Aucune intégration distante en V1. |
+| 5 · Bêta interne volontaire | Relais Mac sur Wi-Fi | Valider la relecture sur appareil et la fidélité sur un échantillon indépendant. Garder la V1 standard locale. Hébergement ultérieur à décider. |
 | 6 · Finalisation complète du front | L02, L03, L05 à L07. [Matrice UX](FRONT.md) ouverte | Vérifier app, AZERTY et QWERTY en clair et sombre avec gestes, erreurs et accessibilité. |
 | 7 · Qualification | L08. Bêta interne 29 disponible, recette incomplète | Valider les suites sur la même révision avant envoi interne. Vérifier le traitement Apple et la recette Notes, Messages et WhatsApp avant diffusion élargie. |
 

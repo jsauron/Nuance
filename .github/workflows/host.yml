@@ -2,6 +2,10 @@ name: App iOS
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      trial:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -17,6 +21,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Exercise the internal keyboard without granting full access
+        if: github.workflow != 'Nuance TestFlight' || inputs.trial
+        run: python3 Scripts/internal-trial.py prepare
       - name: Unit tests, home and private trial without keyboard activation
         run: |
           set -euo pipefail
@@ -24,11 +31,11 @@ jobs:
           for test in testHomeExamplesAndGuide testHostApplyAndUndo; do
             grep -E "Test Case .*KeyboardLaunch.*$test.* passed" "$RUNNER_TEMP/host.log"
           done
-      - name: Select fictional screenshots from the two galleries
+      - name: Select fictional screenshots from the galleries
         if: env.NATIVE_UX == 'true'
         run: |
           set -euo pipefail
-          for suite in HomeGallery KeyboardGallery; do
+          for suite in HomeGallery KeyboardGallery RemotePreviewTests; do
             grep -E "Test Case .*$suite.*testScreens.* passed" "$RUNNER_TEMP/host.log"
           done
           xcrun xcresulttool export attachments --path Sim.xcresult --output-path "$RUNNER_TEMP/ux-source" >/dev/null

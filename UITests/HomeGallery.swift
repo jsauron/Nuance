@@ -56,6 +56,20 @@
             }
         }
 
+        // SwiftUI Form creates offscreen rows lazily. Scroll the sheet by a bounded
+        // distance and stop when the actual control is hittable, never tap by position.
+        @MainActor
+        private func reveal(_ button: XCUIElement, in app: XCUIApplication) {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28))
+            for _ in 0 ..< 3 {
+                if button.exists, button.isHittable { break }
+                start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            }
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            XCTAssertTrue(button.isHittable)
+        }
+
         @MainActor
         private func contextTrial(_ appearance: String, in app: XCUIApplication) {
             app.terminate()
@@ -69,8 +83,7 @@
             XCTAssertTrue(review.waitForExistence(timeout: 5))
             XCTAssertFalse(review.isEnabled)
             let apply = app.buttons["Appliquer le contexte"]
-            if !apply.isHittable { app.swipeUp() }
-            XCTAssertTrue(apply.waitForExistence(timeout: 5))
+            reveal(apply, in: app)
             capture("trial-preview-\(appearance)", in: app)
             apply.tap()
             let context = app.buttons["NuanceTrialContext"]
@@ -82,14 +95,16 @@
 
             context.tap()
             maskFirstTurn(appearance, in: app)
-            let clear = app.buttons["Effacer l’extrait"]
-            if !clear.isHittable { app.swipeUp() }
-            XCTAssertTrue(clear.waitForExistence(timeout: 5))
+            let clear = app.buttons["NuanceTrialClear"]
+            reveal(clear, in: app)
+            XCTAssertEqual(clear.label, "Effacer l’extrait")
+            XCTAssertTrue(clear.isEnabled)
             clear.tap()
+            XCTAssertFalse(clear.exists)
             XCTAssertFalse(review.isEnabled)
             XCTAssertFalse(copy.exists)
             let cancel = app.buttons["Annuler"]
-            if !cancel.isHittable { app.swipeUp() }
+            reveal(cancel, in: app)
             cancel.tap()
             XCTAssertTrue(copy.waitForExistence(timeout: 5))
             XCTAssertTrue(review.isEnabled)
@@ -98,12 +113,10 @@
         @MainActor
         private func maskFirstTurn(_ appearance: String, in app: XCUIApplication) {
             let turn = app.buttons["NuanceTrialTurn-0"]
-            if !turn.isHittable { app.swipeUp() }
-            XCTAssertTrue(turn.waitForExistence(timeout: 5))
+            reveal(turn, in: app)
             turn.tap()
             let mask = app.buttons["NuanceTrialMask-0"]
-            if !mask.isHittable { app.swipeUp() }
-            XCTAssertTrue(mask.waitForExistence(timeout: 5))
+            reveal(mask, in: app)
             mask.tap()
             let excluded = app.buttons["NuanceTrialMasked-0"]
             XCTAssertTrue(excluded.waitForExistence(timeout: 5))

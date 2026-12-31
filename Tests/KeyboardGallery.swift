@@ -90,6 +90,10 @@
 
         @MainActor
         private func prepare(_ screen: String, controller: KeyboardViewController) {
+            if screen.hasPrefix("mac-") {
+                controller.prepareMacGallery(question: screen == "mac-question")
+                return
+            }
             let draft: String?
             switch screen {
             case "observation": draft = "Je regarde ton profil cinq fois par jour."
@@ -118,7 +122,7 @@
             try XCTSkipUnless(ProcessInfo.processInfo.environment["NUANCE_EPHEMERAL_SIM"] == "1")
             XCTAssertNotNil(UIImage(named: "Mark", in: Bundle(for: NuanceButton.self), compatibleWith: nil))
             for theme in ["light", "dark"] {
-                for screen in ["typing", "suggestion", "review", "pause", "card", "context", "compact",
+                for screen in ["mac-result", "mac-question", "typing", "suggestion", "review", "pause", "card", "context", "compact",
                                "unselected", "ambiguous", "undo", "import", "relations", "intentions",
                                "keep", "smallcard", "longcard", "axcard", "why", "partial", "invitation", "confidence",
                                "pausecard", "modified", "unconfirmed", "observation", "limit"] + contexts.keys.sorted() {

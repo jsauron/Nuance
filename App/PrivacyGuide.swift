@@ -24,10 +24,11 @@ struct PrivacyGuide: View {
     @State private var saved = ContextPreferences.saved
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
+            if MacGuide.enabled { MacGuide() }
             VStack(alignment: .leading, spacing: 14) {
                 Label("Confidentialité", systemImage: "lock.shield").font(.title2.bold())
-                LabeledContent("Analyse distante", value: "Aucune")
-                LabeledContent("Messages enregistrés", value: "Aucun")
+                LabeledContent("Analyse distante", value: MacGuide.enabled ? "OpenAI sur demande" : "Aucune")
+                LabeledContent(MacGuide.enabled ? "Historique dans Nuance" : "Messages enregistrés", value: "Aucun")
                 LabeledContent("IA dans l’app", value: model)
                 Button(probe == nil ? "Tester l’IA de l’app" : "Test en cours…") {
                     probe = Task {
@@ -39,7 +40,7 @@ struct PrivacyGuide: View {
                 }.disabled(probe != nil)
                     .onDisappear { probe?.cancel(); probe = nil }
                 Text("Le test utilise un exemple fictif. Dans le clavier, touche Réglages, puis « Tester l’IA du clavier ».").font(.caption)
-                LabeledContent("Accès complet", value: "Non demandé")
+                LabeledContent("Accès complet", value: MacGuide.enabled ? "Facultatif" : "Non demandé")
                 Text("Les réglages de chaque clavier indiquent son état et ses préférences.").font(.footnote).foregroundStyle(.secondary)
                 Divider()
                 Toggle("Expiration des choix après 24 h", isOn: $expiration)

@@ -19,6 +19,8 @@ Grâce à une architecture d’IA hybride embarquée, Nuance analyse les formula
 
 Avec justesse, spontanéité et authenticité.
 
+> **Bêta interne facultative** · [Tester OpenAI via le Mac](Docs/AI/ESSAI_MAC.md). La frappe et la première analyse restent locales. Dans cette bêta uniquement, chaque relecture distante nécessite un aperçu et une confirmation.
+
 ## Une intelligence qui s’adapte à l’intention
 
 | Dimension | Ce que Nuance aide à faire |

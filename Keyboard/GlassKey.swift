@@ -215,3 +215,24 @@ final class KeyGrid: UIStackView {
         return closest
     }
 }
+
+extension KeyGrid {
+    func layoutRows(numeric: Bool, alphabet: [String], width: CGFloat, rowGap: CGFloat) {
+        for case let row as UIStackView in arrangedSubviews where row.spacing != rowGap {
+            row.spacing = rowGap
+        }
+        if !numeric, arrangedSubviews.count == 4, alphabet[1].count == 9 {
+            let row = arrangedSubviews[1]
+            let inset = (max(0, width - 10) + rowGap) / 20
+            if row.layoutMargins.left != inset { row.layoutMargins = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset) }
+        }
+        if !numeric, arrangedSubviews.count == 4,
+           let third = arrangedSubviews[2] as? UIStackView, third.arrangedSubviews.count >= 3 {
+            let gap = rowGap * (10 - CGFloat(alphabet[2].count)) / 2 + (alphabet[2].count == 7 ? 8 : 10)
+            for key in [third.arrangedSubviews[0], third.arrangedSubviews[third.arrangedSubviews.count - 2]]
+                where third.customSpacing(after: key) != gap {
+                third.setCustomSpacing(gap, after: key)
+            }
+        }
+    }
+}

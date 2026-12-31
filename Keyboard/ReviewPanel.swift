@@ -8,6 +8,7 @@ final class ReviewPanel: NSObject {
     let detail = UILabel()
     let proposal: UIButton = ReviewButton(frame: .zero)
     let keep = UIButton(type: .system)
+    let remote = UIButton(type: .system)
     let context = UIButton(type: .system)
     var onPreview: ((String) -> Bool)?
 
@@ -62,22 +63,6 @@ final class ReviewPanel: NSObject {
 }
 
 extension ReviewPanel {
-    // The reading surface can cover the toolbar without resizing the key grid.
-    // It must be a sibling of the keyboard's root for the whole card to receive taps.
-    func mount(_ surface: UIStackView, in host: UIView, above grid: UIView) {
-        host.addSubview(surface)
-        surface.axis = .vertical
-        surface.spacing = 4
-        surface.translatesAutoresizingMaskIntoConstraints = false
-        let normal = surface.topAnchor.constraint(equalTo: grid.topAnchor)
-        normal.priority = .init(999)
-        NSLayoutConstraint.activate([
-            normal, surface.leadingAnchor.constraint(equalTo: grid.leadingAnchor),
-            surface.trailingAnchor.constraint(equalTo: grid.trailingAnchor),
-            surface.bottomAnchor.constraint(equalTo: grid.bottomAnchor)
-        ])
-    }
-
     func embed(in panel: UIVisualEffectView) {
         panel.accessibilityIdentifier = "NuanceReviewPanel"
         panel.clipsToBounds = true
@@ -107,7 +92,7 @@ extension ReviewPanel {
         phrase.textColor = proposal.isEnabled ? .white : foreground
         divider.backgroundColor = UIColor.separator.resolvedColor(with: traits)
         proposal.layer.borderColor = accent.withAlphaComponent(0.5).cgColor
-        for control in [keep, explain, another, context] {
+        for control in [keep, explain, another, remote, context] {
             control.tintColor = accent
             control.setTitleColor(accent, for: .normal)
         }
@@ -116,7 +101,9 @@ extension ReviewPanel {
     private func configureLabels() {
         for label in [detail, hint, phrase, explanation, source, badge] { label.numberOfLines = 0 }
         detail.accessibilityIdentifier = "NuanceReviewText"
-        detail.heightAnchor.constraint(greaterThanOrEqualToConstant: 26).isActive = true
+        let minimumDetail = detail.heightAnchor.constraint(greaterThanOrEqualToConstant: 26)
+        minimumDetail.priority = .defaultHigh
+        minimumDetail.isActive = true
         hint.accessibilityIdentifier = "NuanceSelectionHint"
         explanation.accessibilityIdentifier = "NuanceExplanation"
         source.accessibilityIdentifier = "NuanceReviewSource"
@@ -139,6 +126,10 @@ extension ReviewPanel {
     private func configureActions() {
         keep.accessibilityIdentifier = "NuanceKeep"
         keep.accessibilityHint = "Revenir au clavier sans modifier le message"
+        remote.accessibilityIdentifier = "NuanceRemote"
+        remote.setTitle("OpenAI", for: .normal)
+        remote.accessibilityHint = "Voir le contenu avant tout envoi via ton Mac"
+        remote.isHidden = !MacAccess.enabled
         context.accessibilityIdentifier = "NuanceReviewContext"
         context.setTitle(" Contexte", for: .normal)
         context.accessibilityLabel = "Contexte"
@@ -147,7 +138,7 @@ extension ReviewPanel {
         line.priority = .defaultHigh
         line.isActive = true
         actions.distribution = .fillEqually
-        for control in [keep, explain, another, context] {
+        for control in [keep, explain, another, remote, context] {
             control.titleLabel?.numberOfLines = 0
             control.titleLabel?.textAlignment = .center
             let minimum = control.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
@@ -265,7 +256,7 @@ extension ReviewPanel {
             for: .systemFont(ofSize: 12, weight: .semibold), compatibleWith: traits)
         replace.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
             for: .systemFont(ofSize: 13, weight: .semibold), compatibleWith: traits)
-        for control in [keep, explain, another, context] {
+        for control in [keep, explain, another, remote, context] {
             control.titleLabel?.font = .preferredFont(forTextStyle: .subheadline, compatibleWith: traits)
         }
         if moved {
@@ -292,6 +283,7 @@ extension ReviewPanel {
         otherVersion = text.alternative.map { ($0, text.localOrigin) }
         another.isHidden = otherVersion == nil
         another.setTitle("Version locale", for: .normal)
+        remote.isHidden = !MacAccess.enabled
         actions.isHidden = false
         divider.isHidden = false
         keep.isHidden = false
@@ -367,34 +359,38 @@ extension ReviewPanel {
     }
 }
 
-private final class ReviewButton: UIButton {
-    private let shades = CAGradientLayer()
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        if shades.superlayer == nil { layer.insertSublayer(shades, at: 0) }
-        shades.frame = bounds
-        shades.startPoint = CGPoint(x: 0, y: 0)
-        shades.endPoint = CGPoint(x: 1, y: 1)
-        shades.colors = [UIColor(red: 0.01, green: 0.39, blue: 0.79, alpha: 1).cgColor,
-                         UIColor(red: 0.01, green: 0.25, blue: 0.65, alpha: 1).cgColor]
-        shades.opacity = isEnabled ? 1 : 0.09
-        CATransaction.commit()
-    }
-
-    override var isEnabled: Bool { didSet { setNeedsLayout() } }
-    override var isHighlighted: Bool { didSet { alpha = isHighlighted ? 0.8 : 1 } }
-}
-
-private extension ReviewPresentation.Kind {
-    var ink: UIColor {
-        switch self {
-        case .keep: return UIColor(red: 0, green: 0.40, blue: 0.29, alpha: 1)
-        case .pause: return UIColor(red: 0.72, green: 0.04, blue: 0.16, alpha: 1)
-        case .proposal: return UIColor(red: 0.01, green: 0.29, blue: 0.63, alpha: 1)
-        case .review: return UIColor(red: 0.66, green: 0.25, blue: 0, alpha: 1)
+extension ReviewPanel {
+    func remoteResult(_ choice: RemoteDecision) {
+        clear()
+        let kind: ReviewPresentation.Kind
+        switch choice {
+        case .suggestion:
+            kind = .proposal
+            detail.isHidden = true
+            proposal.isHidden = false
+            phrase.text = choice.text
+            proposal.accessibilityLabel = choice.text
+        case let .question(text):
+            kind = .review
+            detail.text = text
+        case .keep:
+            kind = .keep
+            detail.text = "Tu peux garder cette formulation."
+        case .pause:
+            kind = .pause
+            detail.text = "Tu préfères prendre un moment avant de répondre ?"
+        case .withheld:
+            kind = .review
+            detail.text = "La proposition risque de changer ton message. Tes mots sont intacts."
         }
+        badge.text = "  " + kind.rawValue + "  "
+        badge.backgroundColor = kind.ink
+        heading.isHidden = false
+        source.text = "OpenAI · via ton Mac"
+        keep.isHidden = false
+        keep.setTitle(choice.text.isEmpty ? "Retour au clavier" : "Garder mes mots", for: .normal)
+        updateLayout(presentationTraits)
+        scroll.contentOffset = .zero
+        UIAccessibility.post(notification: .layoutChanged, argument: choice.text.isEmpty ? detail : proposal)
     }
 }

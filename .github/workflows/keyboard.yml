@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
   workflow_call:
     inputs:
+      trial:
+        type: boolean
+        default: false
       release:
         type: boolean
         default: false
@@ -16,6 +19,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Exercise the internal keyboard without granting full access
+        if: github.workflow != 'Nuance TestFlight' || inputs.trial
+        run: python3 Scripts/internal-trial.py prepare
       - name: Enable and type on a clean iPhone simulator
         run: |
           set -euo pipefail

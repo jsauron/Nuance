@@ -1,5 +1,7 @@
 # C12 · Cycle de vie et confidentialité
 
+**Bêta interne distincte** · [Flux OpenAI via le Mac](../AI/ESSAI_MAC.md). Cette expérience a été demandée après l’atelier. Elle requiert l’activation explicite de la capacité à la compilation, le réseau local, l’accès complet, l’association et la confirmation de chaque aperçu. Les garanties locales ci-dessous restent applicables à la V1 standard.
+
 [Cible produit](../Product/CONTEXT.md) · [Évaluation](../AI/CONTEXT_EVALUATION.md)
 
 ## C12.1 à C12.3 · Données minimales

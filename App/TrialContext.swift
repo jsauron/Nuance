@@ -101,6 +101,7 @@ struct TrialContext: View {
                 self.writingID = nil
                 choices.situation.wrappedValue = ""
             }
+            .accessibilityIdentifier("NuanceTrialClear")
         }
         actions(preview, revision: revision, valid: exchange.issue == nil)
     }
