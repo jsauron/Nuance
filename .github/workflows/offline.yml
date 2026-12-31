@@ -13,3 +13,8 @@ jobs:
           persist-credentials: false
       - run: Scripts/validate.sh quick
       - run: Scripts/validate.sh full
+      - name: Exercise the Mac relay with offline fakes
+        run: |
+          node --test Relay/*.test.mjs
+          swiftc -typecheck Relay/Pairing.swift
+          python3 Scripts/internal-trial.py test

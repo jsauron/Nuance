@@ -1,12 +1,13 @@
 import UIKit
 
 final class KeyboardViewController: UIInputViewController {
+    private let mac = MacFlow()
     private var documentID: UUID?
     private var analysisTask: Task<Void, Never>?
     private var generation = 0
     private var selectedSnapshot: DraftSnapshot?
     private var importing = false
-    private var attached = false
+    private(set) var attached = false
     private var snapshot: DraftSnapshot {
         let proxy = textDocumentProxy
         return DraftSnapshot(document: proxy.documentIdentifier, selected: proxy.selectedText,
@@ -23,7 +24,7 @@ final class KeyboardViewController: UIInputViewController {
         private let alphabet = Typing.azerty
     #endif
     private var numeric = false
-    private var showLetterPreview = true
+    var showLetterPreview = true
     private var cueCalculation: Task<Void, Never>?
     private var emojiPage: Bool { numeric && symbolPage == 2 }
     private let root = UIStackView()
@@ -140,31 +141,12 @@ final class KeyboardViewController: UIInputViewController {
         if root.spacing != gap { root.spacing = gap }
         let keyGap: CGFloat = compact ? 3 : 7
         if keys.spacing != keyGap { keys.spacing = keyGap }
-        layoutRows(width: area.width, rowGap: tight ? 3 : 5)
+        keys.layoutRows(numeric: numeric, alphabet: alphabet, width: area.width, rowGap: tight ? 3 : 5)
         if attached, let globe = switchKey {
             let needed = needsInputModeSwitchKey
             if globe.isHidden == needed {
                 switchWidth?.isActive = needed
                 globe.isHidden = !needed
-            }
-        }
-    }
-
-    private func layoutRows(width: CGFloat, rowGap: CGFloat) {
-        for case let row as UIStackView in keys.arrangedSubviews where row.spacing != rowGap {
-            row.spacing = rowGap
-        }
-        if !numeric, keys.arrangedSubviews.count == 4, alphabet[1].count == 9 {
-            let row = keys.arrangedSubviews[1]
-            let inset = (max(0, width - 10) + rowGap) / 20
-            if row.layoutMargins.left != inset { row.layoutMargins = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset) }
-        }
-        if !numeric, keys.arrangedSubviews.count == 4,
-           let third = keys.arrangedSubviews[2] as? UIStackView, third.arrangedSubviews.count >= 3 {
-            let gap = rowGap * (10 - CGFloat(alphabet[2].count)) / 2 + (alphabet[2].count == 7 ? 8 : 10)
-            for key in [third.arrangedSubviews[0], third.arrangedSubviews[third.arrangedSubviews.count - 2]]
-                where third.customSpacing(after: key) != gap {
-                third.setCustomSpacing(gap, after: key)
             }
         }
     }
@@ -223,13 +205,12 @@ final class KeyboardViewController: UIInputViewController {
         if !reading.isHidden, let original = reviewSnapshot {
             let current = snapshot
             if original == current { return }
-            if showingResult, original.acceptsSelection(current, replacement: rewrite) {
-                selectedSnapshot = current
-                reviewSnapshot = current
+            if showingResult, !mac.busy, original.acceptsSelection(current, replacement: rewrite) {
+                selectedSnapshot = current; reviewSnapshot = current
                 enableProposal()
                 return
             }
-            if showingResult, !rewrite.isEmpty, original.sameVisibleDraft(as: current) {
+            if showingResult, !mac.busy, !rewrite.isEmpty, original.sameVisibleDraft(as: current) {
                 reviewPanel.requireSelection(ambiguous: false, partial: current.hasSelection)
                 return
             }
@@ -307,6 +288,7 @@ final class KeyboardViewController: UIInputViewController {
         // Every edit invalidates work immediately, but a hidden clean card
         // needs no further UIKit writes while both thumbs are typing.
         let resetCard = isViewLoaded && (!reading.isHidden || showingResult || !rewrite.isEmpty)
+        if resetCard { mac.reset() }
         discardUndo()
         insertionCheck?.cancel()
         insertionCheck = nil
@@ -352,7 +334,7 @@ final class KeyboardViewController: UIInputViewController {
         guard current.document == documentID, !current.hasSelection else { return nil }
         return current
     }
-    private func refreshCue() {
+    func refreshCue() {
         guard attached, reading.isHidden, !editingContext else { return }
         wordTask?.cancel()
         let current = snapshot
@@ -671,8 +653,8 @@ final class KeyboardViewController: UIInputViewController {
         return label
     }()
     private var language = "fr_FR"
-    private var languageChoice: String { UserDefaults.standard.string(forKey: "spelling") ?? "auto" }
-    private var vibrations: Bool { !UserDefaults.standard.bool(forKey: "muteImpact") }
+    var languageChoice: String { UserDefaults.standard.string(forKey: "spelling") ?? "auto" }
+    var vibrations: Bool { !UserDefaults.standard.bool(forKey: "muteImpact") }
     private var regularField: Bool {
         switch textDocumentProxy.keyboardType ?? .default {
         case .default, .twitter: return true
@@ -1061,6 +1043,7 @@ final class KeyboardViewController: UIInputViewController {
             showKeys(notice: "Le texte a changé · relance Nuance")
             return
         }
+        if MacAccess.enabled { startContextTimer(); mac.offer(turns) }
         renderReview(advice, original: original, options: options,
                      alternative: turns.isEmpty ? alternative : nil, turns: turns)
         if !rewrite.isEmpty && !proposal.isEnabled && hasFullAccess { showCopyButton() }
@@ -1092,7 +1075,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private func previewVariant(_ value: String) -> Bool {
         guard checkLifetime(interaction: true) else { return false }
-        guard attached, showingResult, !reading.isHidden, !proposal.isHidden,
+        guard attached, showingResult, !mac.busy, !reading.isHidden, !proposal.isHidden,
               let original = reviewSnapshot, original == snapshot else { return false }
         if proposal.isEnabled {
             guard selectedSnapshot == original, original.canReplace(snapshot, with: value) else { return false }
@@ -1106,15 +1089,12 @@ final class KeyboardViewController: UIInputViewController {
         reviewPanel.enableReplacement()
     }
 
-    private func showCopyButton() {
-        apply.isHidden = false
-        apply.isEnabled = true
-    }
+    private func showCopyButton() { apply.isHidden = false; apply.isEnabled = true }
 
     private func copyProposal() {
         guard checkLifetime(interaction: true) else { return }
         checkDocument()
-        guard attached, showingResult, hasFullAccess, !rewrite.isEmpty, !apply.isHidden,
+        guard attached, showingResult, !mac.busy, hasFullAccess, !rewrite.isEmpty, !apply.isHidden,
               let original = reviewSnapshot, original == snapshot else { return }
         UIPasteboard.general.setItems([["public.utf8-plain-text": rewrite]],
                                       options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(60)])
@@ -1129,6 +1109,7 @@ final class KeyboardViewController: UIInputViewController {
         let current = snapshot
         let value = rewrite
         guard original == selectedSnapshot, original.canReplace(current, with: value),
+              mac.permits(value, original: original),
               original.canReplace(snapshot, with: value) else {
             closeChangedReview(); return
         }
@@ -1186,9 +1167,6 @@ final class KeyboardViewController: UIInputViewController {
     private var lifetime: ContextLifetime?
     private var sessionExpiry: Task<Void, Never>?
     private var inserting = false
-    private var typingButton: UIButton? { strip.keyboard }
-    private var contextButton: UIButton? { strip.history }
-    private var settingsButton: UIButton? { strip.settings }
     private var hasContext: Bool { !details.isEmpty }
     private func returnToTyping() {
         guard checkLifetime() else { return }
@@ -1254,10 +1232,10 @@ final class KeyboardViewController: UIInputViewController {
         strip.mode(panel: false, editing: true)
         review.setTitle("Valider", for: .normal)
         review.accessibilityLabel = "Valider"
-        typingButton?.setImage(UIImage(systemName: "xmark"), for: .normal)
-        typingButton?.accessibilityLabel = "Annuler"
-        contextButton?.isEnabled = false
-        settingsButton?.isEnabled = false
+        strip.keyboard.setImage(UIImage(systemName: "xmark"), for: .normal)
+        strip.keyboard.accessibilityLabel = "Annuler"
+        strip.history.isEnabled = false
+        strip.settings.isEnabled = false
         status.text = text.isEmpty ? "Note privée · valide avec ↵" : String(text.suffix(46))
         status.textColor = fieldInk
     }
@@ -1288,16 +1266,16 @@ final class KeyboardViewController: UIInputViewController {
     }
     private func resetContextEditor() {
         if editingContext {
-            typingButton?.setImage(UIImage(systemName: "keyboard"), for: .normal)
-            typingButton?.accessibilityLabel = "Clavier"
+            strip.keyboard.setImage(UIImage(systemName: "keyboard"), for: .normal)
+            strip.keyboard.accessibilityLabel = "Clavier"
         }
         editingContext = false
         editBuffer = ""
-        contextButton?.isEnabled = true
-        settingsButton?.isEnabled = true
+        strip.history.isEnabled = true
+        strip.settings.isEnabled = true
         if isViewLoaded { review.accessibilityLabel = "Nuance"; review.setTitle(nil, for: .normal) }
     }
-    private func testModel() {
+    func testModel() {
         guard attached, !editingContext else { return }
         invalidate()
         clearContext()
@@ -1328,37 +1306,6 @@ final class KeyboardViewController: UIInputViewController {
             }
         }
     }
-    private func settingsMenu() -> UIMenu {
-        let languageActions = [("auto", "Automatique"), ("fr_FR", "Français"), ("en_US", "English")].map { code, title in
-            UIAction(title: title, state: languageChoice == code ? .on : .off) { [weak self] _ in
-                UserDefaults.standard.set(code, forKey: "spelling")
-                self?.refreshCue()
-            }
-        }
-        return UIMenu(children: [
-            UIAction(title: "Tester l’IA du clavier", image: UIImage(systemName: "brain")) { [weak self] _ in self?.testModel() },
-            UIMenu(title: "Langue des corrections", children: languageActions),
-            UIAction(title: "Vibration sur Pause", state: vibrations ? .on : .off) { [weak self] _ in
-                guard let self else { return }
-                UserDefaults.standard.set(self.vibrations, forKey: "muteImpact")
-            },
-            UIAction(title: "Aperçu des lettres", state: UserDefaults.standard.bool(forKey: "hideLetters") ? .off : .on) { [weak self] _ in
-                let defaults = UserDefaults.standard
-                defaults.set(!defaults.bool(forKey: "hideLetters"), forKey: "hideLetters")
-                self?.showLetterPreview = !defaults.bool(forKey: "hideLetters")
-            },
-            UIAction(title: "Expiration des choix après 24 h", state: ContextPreferences.expires ? .on : .off) { _ in
-                ContextPreferences.expires.toggle()
-            },
-            UIAction(title: "Oublier les choix de ce clavier", attributes: .destructive) { [weak self] _ in
-                ContextPreferences.forget()
-                if self?.importing == true { self?.updateContextLabel() }
-            },
-            UIAction(title: "Accès complet · " + (attached ? (hasFullAccess ? "actif" : "inactif") : "à vérifier"), attributes: .disabled) { _ in },
-            UIAction(title: "IA locale · " + NuanceEngine.availability, attributes: .disabled) { _ in }
-        ])
-    }
-
     private var details = ReviewContext()
     private weak var contextPanel: ContextPanel?
     private func clearContext(keepingDeadline: Bool = false) {
@@ -1523,6 +1470,7 @@ private extension KeyboardViewController {
     func mountCardIfNeeded() {
         guard reading.arrangedSubviews.isEmpty else { return }
         reviewPanel.mount(reading, in: view, above: keys)
+        reviewPanel.remote.addAction(UIAction { [weak self] _ in self?.openMac(setup: false) }, for: .touchUpInside)
         reviewPanel.keep.addAction(UIAction { [weak self] _ in self?.returnToTyping() }, for: .touchUpInside)
         reviewPanel.context.addAction(UIAction { [weak self] _ in self?.showContext() }, for: .touchUpInside)
         reading.addArrangedSubview(panel)
@@ -1597,7 +1545,7 @@ private extension KeyboardViewController {
             else { self.returnToTyping() }
         }, for: .touchUpInside)
         strip.settings.menu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] done in
-            done(self?.settingsMenu().children ?? [])
+            done(self.map { KeyboardMenu.make(in: $0).children } ?? [])
         }])
         strip.undo.addAction(UIAction { [weak self] _ in self?.restoreSelection() }, for: .touchUpInside)
     }
@@ -1653,8 +1601,59 @@ private extension KeyboardViewController {
     }
 }
 
+extension KeyboardViewController {
+    func refreshMenuContext() { if importing { updateContextLabel() } }
+
+    func forgetRelay() {
+        if attached, !editingContext { showKeys(notice: "Association supprimée") }
+    }
+
+    func openMac(setup: Bool) {
+        guard attached, MacAccess.enabled, !editingContext, !importing, !mac.busy, checkLifetime() else { return }
+        if setup {
+            invalidate()
+            clearContext()
+            showCard("")
+            reviewSnapshot = snapshot
+            fullCard.isActive = true
+            strip.alpha = 0
+            startContextTimer()
+        }
+        guard let original = reviewSnapshot, original == snapshot, setup || showingResult else { closeChangedReview(); return }
+        let token = generation
+        apply.isHidden = true
+        mac.open(in: reviewPanel, setup: setup, access: hasFullAccess, original: original, options: details,
+                 isCurrent: { [weak self] in
+                     guard let self, self.attached, self.generation == token, self.viewIfLoaded?.window != nil,
+                           self.checkLifetime(), self.hasFullAccess else { return false }
+                     return self.snapshot == original
+                 }, back: { [weak self] in self?.returnToTyping() }, done: { [weak self] decision in
+                     guard let self, self.attached, self.generation == token, self.snapshot == original else { return }
+                     self.reviewPanel.remoteResult(decision)
+                     self.rewrite = decision.text
+                     self.selectedSnapshot = nil
+                     guard !decision.text.isEmpty else { return }
+                     if original.canReplace(original, with: decision.text) {
+                         self.selectedSnapshot = original
+                         self.enableProposal()
+                     } else {
+                         self.reviewPanel.requireSelection(ambiguous: original.hasSelection)
+                         if self.hasFullAccess { self.showCopyButton() }
+                     }
+                 })
+    }
+}
+
 #if targetEnvironment(simulator) && NUANCE_GALLERY
     extension KeyboardViewController {
+        func prepareMacGallery(question: Bool) {
+            precondition(!attached && view.window == nil)
+            showCard("")
+            fullCard.isActive = true
+            strip.alpha = 0
+            reviewPanel.remoteResult(question ? .question("Tu préfères confirmer ou attendre ?") : .suggestion("Oui, ça me dit bien dimanche 😊"))
+            if !question { enableProposal() }
+        }
         // Render only in the unattached unit-test controller, with fictional content.
         func prepareGallery(_ screen: String, sample: String?, options: ReviewContext, suggestions: [UIButton]) {
             precondition(!attached && view.window == nil)
@@ -1681,6 +1680,7 @@ private extension KeyboardViewController {
                 }
                 showCard("")
                 renderReview(NuanceEngine.fallback(draft, details: options), original: original, options: options)
+                reviewPanel.remote.isHidden = false
                 if screen == "why" {
                     view.layoutIfNeeded()
                     reviewPanel.toggleDetails(animated: false)

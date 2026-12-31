@@ -1,5 +1,9 @@
 # Recette sur iPhone
 
+## Bêta interne
+
+Exécuter aussi la [recette OpenAI sur Wi-Fi](AI/ESSAI_MAC.md) avec les deux dispositions, sans accès complet puis avec association. Fermer le clavier en cours de réponse, couper le Wi-Fi et révoquer le Mac. Aucun envoi automatique ni réemploi dans le fil suivant.
+
 ## Recette courte
 
 À lancer dès la première bêta contenant le changement. Avec le même texte fictif, hors ligne sans accès complet, rejouer AZERTY et QWERTY dans Notes puis Messages et WhatsApp. Ne rien envoyer.
