@@ -103,6 +103,7 @@ enum ReviewGuard {
             return RewriteRule.verifies(candidate, draft: draft)
         }
         if RewriteRule.verifies(candidate, draft: draft) { return true }
+        if ConversationEvidence.requestedForm(draft, turns: turns)?.utf8.elementsEqual(candidate.utf8) == true { return true }
         // A request for an explanation, an explicit intention or a private note
         // may make an otherwise optional detail essential.
         guard turns.isEmpty, details.allowsReserve else { return false }
@@ -256,7 +257,7 @@ enum RewriteRule {
     static func conditionLast(_ draft: String) -> String? {
         guard draft.hasPrefix("Si "), draft.hasSuffix(".") else { return nil }
         let parts = String(draft.dropFirst(3).dropLast()).components(separatedBy: ", ")
-        guard parts.count == 2, parts[0].split(separator: " ").count >= 2,
+        guard parts.count == 2, ConversationEvidence.movableCondition(parts[0]),
               parts[0].allSatisfy({ $0.isLetter || $0.isNumber || " ’'-".contains($0) }) else { return nil }
         let modals = ["je pourrai ", "je pourrais ", "nous pourrons ", "nous pourrions "]
         guard let modal = modals.first(where: parts[1].hasPrefix) else { return nil }

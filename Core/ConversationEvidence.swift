@@ -74,50 +74,10 @@ enum ConversationEvidence: String {
         let exchange = relevantTurns(turns)
         if ReceivedPrompt.invites(draft, from: exchange.last) { return true }
         let request = repeatRequest(draft, in: exchange)
-        if request == .requested, exchange.last?.words(by: .other) == "tu peux faire plus court" {
+        if request == .shorten {
             return !isShorter(candidate, than: draft)
         }
-        return request == .repeatRequest
-    }
-
-    private static func repeatRequest(_ draft: String, in turns: ArraySlice<Turn>) -> Self? {
-        guard let last = turns.last, ReceivedPrompt.isQuestion(last.text), let question = last.words(by: .other),
-              let prior = turns.dropLast().last, prior.speaker == .me,
-              LocalReview.normalized(prior.text) == LocalReview.normalized(draft),
-              !question.hasSuffix(" ta question") || ReceivedPrompt.isQuestion(draft) else { return nil }
-        let resend = ["tu peux repeter", "peux tu repeter", "tu peux me renvoyer ton message",
-                      "tu peux repeter ta question", "tu peux repeter mot pour mot"]
-        if resend.contains(question) { return .repeatRequest }
-        let reword = ["tu peux reformuler", "peux tu reformuler", "tu peux reformuler ta question",
-                      "tu peux le dire autrement", "tu peux faire plus court"]
-        return reword.contains(question) ? .requested : nil
-    }
-
-    private static func response(_ base: Advice, draft: String, turns: ArraySlice<Turn>, intention: Intention) -> Advice? {
-        guard base.topic == .repeatedTurn, let request = repeatRequest(draft, in: turns) else { return nil }
-        if request == .repeatRequest {
-            return request.result(base, "On te demande de répéter. Tu peux reprendre tes mots.", action: .keep)
-        }
-        let shorten = turns.last?.words(by: .other) == "tu peux faire plus court"
-        if ![.boundary, .feeling].contains(intention),
-           let proposal = reword(draft, shorter: shorten),
-           RewriteRule.verifies(proposal, draft: draft) {
-            return Advice(exposure: base.exposure, signal: "Reformulation demandée",
-                          explanation: "Tu peux aller directement à l’essentiel en gardant tes précisions.",
-                          rewrite: proposal, action: .rephrase, topic: .conversation, origin: base.origin)
-        }
-        return request.result(base, "Quel point souhaites-tu préciser avec d’autres mots ?")
-    }
-
-    private static func reword(_ draft: String, shorter: Bool) -> String? {
-        if let concise = LocalReview.concise(draft) { return concise }
-        let form = RewriteRule.questionForms(draft)?.inverted ?? RewriteRule.conditionLast(draft)
-        guard let form, !shorter || isShorter(form, than: draft) else { return nil }
-        return form
-    }
-
-    private static func isShorter(_ candidate: String, than draft: String) -> Bool {
-        LocalReview.words(candidate).count < LocalReview.words(draft).count
+        return request == .repeatText
     }
 
     private static func refusalIsExplicit(_ text: String) -> Bool {
@@ -262,6 +222,137 @@ enum ConversationEvidence: String {
         let topics = ["mon diagnostic", "mes resultats medicaux", "ma rupture", "mon salaire",
                       "mes dettes", "mon adresse", "ma situation financiere"]
         return topics.first { subject == $0 }
+    }
+}
+
+extension ConversationEvidence {
+    private enum Request { case repeatText, reword, shorten }
+
+    private static func repeatRequest(_ draft: String, in turns: ArraySlice<Turn>) -> Request? {
+        guard let last = turns.last, ReceivedPrompt.isQuestion(last.text), let question = last.words(by: .other),
+              let prior = turns.dropLast().last, prior.speaker == .me,
+              LocalReview.normalized(prior.text) == LocalReview.normalized(draft) else { return nil }
+        let openers = ["tu peux ", "peux tu ", "tu pourrais ", "pourrais tu ", "vous pouvez ", "pouvez vous ",
+                       "vous pourriez ", "pourriez vous ", "est ce que tu peux ", "est ce que vous pouvez "]
+        guard let lead = openers.first(where: question.hasPrefix) else { return nil }
+        let task = String(question.dropFirst(lead.count))
+        let courtesy = [" s il te plait", " s il vous plait", " stp", " svp"].first(where: task.hasSuffix) ?? ""
+        return command(String(task.dropLast(courtesy.count)), draft: draft)
+    }
+
+    private static func command(_ task: String, draft: String) -> Request? {
+        if ["me renvoyer ton message", "me renvoyer votre message"].contains(task) { return .repeatText }
+        let verbs = ["repeter", "redire", "reformuler", "le dire autrement", "faire plus court"]
+        guard let verb = verbs.first(where: { task == $0 || task.hasPrefix($0 + " ") }) else { return nil }
+        let repeatText = ["repeter", "redire"].contains(verb)
+        var object = String(task.dropFirst(verb.count)).trimmingCharacters(in: .whitespaces)
+        if repeatText {
+            if object.hasPrefix("mot pour mot ") { object.removeFirst("mot pour mot ".count) }
+            else if object == "mot pour mot" { object = "" }
+            else if object.hasSuffix(" mot pour mot") { object.removeLast(" mot pour mot".count) }
+        }
+        guard matches(object: object, draft: draft) else { return nil }
+        if repeatText { return .repeatText }
+        return verb == "faire plus court" ? .shorten : .reword
+    }
+
+    private static func matches(object: String, draft: String) -> Bool {
+        let general = ["", "ta phrase", "votre phrase", "ton message", "votre message", "ca",
+                       "ce que tu viens de dire", "ce que vous venez de dire"]
+        if general.contains(object) { return true }
+        let prompts = ["ta question", "la question", "votre question", "ce que tu viens de me demander",
+                       "ce que vous venez de me demander"]
+        if prompts.contains(object) { return ReceivedPrompt.isQuestion(draft) }
+        guard !ReceivedPrompt.isQuestion(draft) else { return false }
+        let subjects = ["ta proposition", "votre proposition", "la proposition"]
+        if subjects.contains(object) { return true }
+        // A topic complement must name an object actually present in this message.
+        let heads = subjects.flatMap { subject in [" le ", " la ", " les "].map { subject + " pour" + $0 } }
+        guard let head = heads.first(where: object.hasPrefix) else { return false }
+        let noun = String(object.dropFirst(head.count))
+        guard noun.count >= 3, noun.allSatisfy(\.isLetter), deliveryFirst(draft) != nil,
+              let clause = draft.split(separator: ",").last else { return false }
+        let words = LocalReview.words(String(clause))
+        return words.count == 5 && object.hasSuffix(" pour " + words[2] + " " + words[3])
+    }
+
+    static func requestedForm(_ draft: String, turns: [Turn]) -> String? {
+        guard !turns.isEmpty, let request = repeatRequest(draft, in: relevantTurns(turns)),
+              request != .repeatText else { return nil }
+        return directForm(draft, shorter: request == .shorten)
+    }
+
+    // Keep the complete proposition. Change only the interrogative marker,
+    // or move one initial condition behind an intact delivery commitment.
+    private static func directForm(_ draft: String, shorter: Bool) -> String? {
+        guard !LocalReview.chosenConfidence(LocalReview.normalized(draft)), !ReceivedPrompt.ambiguous(draft),
+              draft.count <= 420 else { return nil }
+        let value = directQuestion(draft) ?? (shorter ? nil : deliveryFirst(draft))
+        guard let value, ReviewGuard.safeRewrite(value, draft: draft) else { return nil }
+        return value
+    }
+
+    private static func directQuestion(_ draft: String) -> String? {
+        guard draft.last == "?", ReceivedPrompt.direct(Turn(speaker: .me, text: draft), by: .me) != nil,
+              !ReceivedPrompt.isQuestion(String(draft.dropLast())) else { return nil }
+        let text = LocalReview.normalized(draft)
+        let markers = ["est-ce que ", "est-ce qu’"]
+        guard let marker = markers.first(where: text.hasPrefix) else { return nil }
+        let clause = String(draft.dropFirst(marker.count))
+        let words = LocalReview.words(clause)
+        guard words.count >= 3, let actor = words.first, ["je", "tu", "nous", "vous", "on", "il", "elle", "ils", "elles"].contains(actor),
+              let start = clause.first, start.isLetter, !clause.contains("!") else { return nil }
+        return start.uppercased() + clause.dropFirst()
+    }
+
+    // Moving a third-person pronoun may attach it to the object of the main clause.
+    static func movableCondition(_ condition: String) -> Bool {
+        let words = LocalReview.words(condition)
+        guard let first = words.first, !["il", "elle", "ils", "elles", "on", "ce", "ca"].contains(first) else { return false }
+        let actor = #"^(?:tu|vous|(?:le|la|les) \p{L}+|\p{Lu}\p{L}+) "#
+        let approval = #"(?:confirm|valid|approuv|accept|autoris|sign)(?:e|es|ent|ez)"#
+        let object = #"(?: (?:le|la|les|un|une|des) (?:\d+ )?\p{L}+)?$"#
+        return condition.range(of: actor + approval + object, options: .regularExpression) != nil
+    }
+
+    private static func deliveryFirst(_ draft: String) -> String? {
+        guard draft.hasPrefix("Si "), draft.hasSuffix("."),
+              draft.allSatisfy({ $0.isLetter || $0.isNumber || " ,.’'-".contains($0) }) else { return nil }
+        let parts = String(draft.dropFirst(3).dropLast()).components(separatedBy: ", ")
+        guard parts.count == 2, !parts.contains(where: { $0.contains(",") || $0.contains(".") }),
+              movableCondition(parts[0]) else { return nil }
+        let lead = #"^je (?:livre|livrerai|transmets|transmettrai|rends|rendrai|presente|presenterai|depose|deposerai) "#
+        let object = #"(?:(?:le|la|les|un|une|des) \p{L}+ )?"#
+        let day = #"(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain)$"#
+        guard LocalReview.words(parts[1]).joined(separator: " ").range(of: lead + object + day, options: .regularExpression) != nil,
+              parts[1].hasPrefix("je ") else { return nil }
+        return "J" + parts[1].dropFirst() + " si " + parts[0] + "."
+    }
+
+    private static func response(_ base: Advice, draft: String, turns: ArraySlice<Turn>, intention: Intention) -> Advice? {
+        guard base.topic == .repeatedTurn, let request = repeatRequest(draft, in: turns) else { return nil }
+        if request == .repeatText {
+            return repeatRequest.result(base, "On te demande de répéter. Tu peux reprendre tes mots.", action: .keep)
+        }
+        let shorten = request == .shorten
+        if ![.boundary, .feeling].contains(intention),
+           let proposal = reword(draft, shorter: shorten) ?? directForm(draft, shorter: shorten) {
+            return Advice(exposure: base.exposure, signal: "Reformulation demandée",
+                          explanation: "Tu peux aller directement à l’essentiel en gardant tes précisions.",
+                          rewrite: proposal, action: .rephrase, topic: .conversation, origin: base.origin)
+        }
+        return requested.result(base, "Quel point souhaites-tu préciser avec d’autres mots ?")
+    }
+
+    private static func reword(_ draft: String, shorter: Bool) -> String? {
+        if let concise = LocalReview.concise(draft), RewriteRule.verifies(concise, draft: draft) { return concise }
+        let form = RewriteRule.questionForms(draft)?.inverted ?? RewriteRule.conditionLast(draft)
+        guard let form, RewriteRule.verifies(form, draft: draft), !shorter || isShorter(form, than: draft) else { return nil }
+        return form
+    }
+
+    private static func isShorter(_ candidate: String, than draft: String) -> Bool {
+        LocalReview.words(candidate).count < LocalReview.words(draft).count
     }
 }
 

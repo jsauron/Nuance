@@ -132,6 +132,37 @@ extension Checks {
         let long = "Je voulais juste te dire que si Inès confirme, nous pourrions commencer lundi."
         let asked = [Turn(speaker: .me, text: long), Turn(speaker: .other, text: "Tu peux faire plus court ?")]
         precondition(NuanceEngine.fallback(long, context: asked).rewrite == "Si Inès confirme, nous pourrions commencer lundi.")
-        return 7
+        return 7 + directRequestChecks()
+    }
+
+    private static func directRequestChecks() -> Int {
+        func card(_ text: String, _ task: String) -> String {
+            let turns = [Turn(speaker: .me, text: text), Turn(speaker: .other, text: task)]
+            let advice = NuanceEngine.fallback(text, context: turns)
+            return ReviewPresentation(advice: advice, draft: text, options: .init(), passage: nil, turns: turns).rewrite
+        }
+        let question = "Est-ce que vous savez si la salle est libre mardi ou jeudi ?"
+        let direct = "Vous savez si la salle est libre mardi ou jeudi ?"
+        let ask = "Pourriez-vous reformuler votre question, s’il vous plaît ?"
+        precondition(card(question, ask) == direct)
+        precondition(card(question, "Pourriez-vous répéter votre question mot pour mot ?").isEmpty)
+        precondition(card(question, "Pourriez-vous reformuler votre question puis confirmer mardi ?").isEmpty)
+        precondition(card(question, "« " + ask + " »").isEmpty)
+        precondition(!ReviewGuard.permitsProposal(direct, draft: question, details: .init()))
+        let delivery = "Si le bureau valide, je transmets les documents mercredi."
+        let goal = "Tu peux reformuler ta proposition pour les documents ?"
+        precondition(card(delivery, goal) == "Je transmets les documents mercredi si le bureau valide.")
+        precondition(card(delivery, "Tu peux reformuler ta proposition pour les contrats ?").isEmpty)
+        precondition(card(delivery, "Tu peux faire plus court ?").isEmpty)
+        precondition(card("Si le bureau valide, je ne transmets pas les documents mercredi.", goal).isEmpty)
+        precondition(card("Si le bureau valide, je transmets les documents mercredi. Et jeudi.", goal).isEmpty)
+        let statement = "Si Léa confirme, je livre le dossier lundi."
+        precondition(card(statement, "Tu peux reformuler ta proposition pour le livre ?").isEmpty)
+        precondition(card(statement, "Tu peux reformuler ta proposition pour le dossier ?") == "Je livre le dossier lundi si Léa confirme.")
+        for text in ["Si elle confirme, je présenterai la candidate lundi.", "Si vous la demandez, je transmettrai la copie demain.",
+                     "Si elle confirme, je pourrai venir lundi."] {
+            precondition(card(text, "Tu peux reformuler ton message ?").isEmpty)
+        }
+        return 15
     }
 }
