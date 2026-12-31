@@ -286,7 +286,7 @@ extension ConversationEvidence {
     private static func invertedQuestion(_ draft: String) -> String? {
         let parts = draft.split(separator: " ", maxSplits: 2, omittingEmptySubsequences: false)
         guard parts.count == 3, parts[0].lowercased() == "tu", parts[2].first?.isLetter == true,
-              !["pas", "jamais", "plus", "rien", "personne"].contains(LocalReview.words(String(parts[2])).first ?? "") else { return nil }
+              ReceivedPrompt.permitsInversion(parts[2]) else { return nil }
         // Only forms that can move before their subject without changing spelling.
         let verbs = ["prends", "choisis", "préfères", "viens", "passes", "restes", "sais", "vois", "pars",
                      "gardes", "comptes", "penses", "confirmes", "acceptes", "souhaites", "proposes", "réserves"]

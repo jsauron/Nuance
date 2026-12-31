@@ -263,6 +263,16 @@ extension ContextBuffer {
 extension ReceivedPrompt {
     enum Edit { case repeatText, reword, shorten }
 
+    static func permitsInversion(_ tail: Substring) -> Bool {
+        // "ou" links two choices. "où" asks for a place. Do not fold accents here.
+        let words = tail.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+        let open: Set<Substring> = ["qui", "quoi", "où", "quand", "comment", "pourquoi", "combien", "quel", "quels",
+                                    "quelle", "quelles", "lequel", "laquelle", "lesquels", "lesquelles"]
+        let ambiguous: Set<Substring> = ["pas", "jamais", "plus", "rien", "personne", "guère", "aucune", "aucun"]
+        return !words.isEmpty && words.first != "ou" && words.last != "ou" &&
+            open.isDisjoint(with: words) && ambiguous.isDisjoint(with: words)
+    }
+
     static func edit(_ question: String) -> (operation: Edit, object: String)? {
         let leads = ["tu peux", "peux tu", "tu pourrais", "pourrais tu", "vous pouvez", "pouvez vous",
                      "vous pourriez", "pourriez vous", "est ce que tu peux", "est ce que vous pouvez",
@@ -295,7 +305,7 @@ extension ReceivedPrompt {
         let repeats = ["repeter", "redire", "renvoyer", "recopier"].contains(verb)
         let phrase = String(text.dropFirst(verb.count)).trimmingCharacters(in: .whitespaces)
         if verb == "faire plus court" { return (.shorten, phrase) }
-        if ["renvoyer", "recopier"].contains(verb), phrase.isEmpty { return nil }
+        if ["renvoyer", "recopier", "redire"].contains(verb), phrase.isEmpty { return nil }
         let same = ["mot pour mot", "a l identique", "tel quel", "telle quelle", "sans changer un mot",
                     "sans rien changer", "exactement", "en gardant les memes mots", "en gardant exactement les memes mots"]
         let rephrase = ["autrement", "differemment", "avec d autres mots", "en d autres termes",

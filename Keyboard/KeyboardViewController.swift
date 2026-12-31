@@ -1606,6 +1606,7 @@ private extension KeyboardViewController {
         guard sender.state == .began, !editingContext else { return }
         finishPending()
         showContext()
+        view.layoutIfNeeded()
         contextPanel?.showPreferences()
     }
 

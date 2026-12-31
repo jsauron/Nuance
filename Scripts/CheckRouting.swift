@@ -171,6 +171,12 @@ extension Checks {
             precondition(card(invitation, request).isEmpty)
         }
         precondition(card("Tu viens pas samedi ?", ask).isEmpty)
-        return 22
+        for text in ["Tu pars où ?", "Tu choisis quoi ?", "Tu viens quand ?", "Tu prends un billet à quelle heure ?",
+                     "Tu viens vraiment pas demain ?", "Tu viens ou ?"] {
+            precondition(card(text, ask).isEmpty)
+        }
+        precondition(ReceivedPrompt.edit("tu me redis") == nil)
+        precondition(ReceivedPrompt.edit("vous me redites la question")?.operation == .repeatText)
+        return 30
     }
 }

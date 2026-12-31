@@ -99,8 +99,10 @@ final class ContextPanel: UIView {
     }
 
     func showPreferences() {
-        returnToPreview = false
-        if let preferences { reveal(preferences) }
+        guard let preferences else { return }
+        previewAnchor = preferences
+        returnToPreview = true
+        setNeedsLayout()
     }
 
     func resetConfirmation() {
