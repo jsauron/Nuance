@@ -57,6 +57,12 @@ class TrialTests(unittest.TestCase):
         self.assertEqual((counts["admitted"], counts["replayed"], counts["replayed_useful"]), (6, 5, 5))
         with self.assertRaises(ValueError):
             score.summarize(rows[1:], labels)
+        for column in ("generation_ms", "local_ms", "review_ms"):
+            for bad in ("", "-0.1", "NaN", "inf"):
+                row = next(r for r in rows if r["semantic"] == "accept")
+                with self.subTest(column=column, bad=bad), patch.dict(row, {column: bad}):
+                    with self.assertRaises(ValueError):
+                        score.summarize(rows, labels)
         next(r for r in rows if r["local"] == "choice")["replay"] = "review"
         with self.assertRaises(ValueError):
             score.summarize(rows, labels)

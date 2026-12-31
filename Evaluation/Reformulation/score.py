@@ -19,6 +19,17 @@ def timing(values):
     return [round(statistics.median(values)), round(sorted(values)[math.ceil(.95 * len(values)) - 1])]
 
 
+def duration(cell, performed):
+    if not performed and cell == "":
+        return 0
+    if not performed or not cell:
+        raise ValueError("Durée incompatible avec les étapes exécutées.")
+    value = float(cell)
+    if not math.isfinite(value) or value < 0:
+        raise ValueError("Durée invalide.")
+    return value
+
+
 def summarize(rows, labels):
     expected = {label["id"]: label for label in labels}
     if len(expected) != 24 or sorted(int(r["id"]) for r in rows) != sorted(expected):
@@ -43,7 +54,9 @@ def summarize(rows, labels):
             # The offline patch can veto, never restore a missing model decision.
             if row["replay"] != row["local"] and (row["local"], row["replay"]) != ("review", "process"):
                 raise ValueError("Rejeu incohérent.")
-        elapsed = sum(float(row[k] or 0) for k in ("generation_ms", "local_ms", "review_ms"))
+        elapsed = (duration(row["generation_ms"], True)
+                   + duration(row["local_ms"], proposal)
+                   + duration(row["review_ms"], row["local"] == "review"))
         timely = elapsed <= BUDGET_MS
         correct = action == target
         useful = target == "rewrite" and row["reader1"] == row["reader2"] == "111"
