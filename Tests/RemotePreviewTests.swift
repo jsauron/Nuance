@@ -193,6 +193,11 @@ final class RemotePreviewTests: XCTestCase {
                         controller.view.frame = CGRect(origin: .zero, size: size)
                         controller.view.overrideUserInterfaceStyle = style.userInterfaceStyle
                         controller.view.addSubview(view)
+                        // Hostless XCTest never makes this hierarchy a key window.
+                        // Propagate the appearance synchronously before capturing its layers.
+                        view.traitOverrides.userInterfaceStyle = style.userInterfaceStyle
+                        controller.updateTraitsIfNeeded()
+                        view.updateTraitsIfNeeded()
                         view.backgroundColor = .secondarySystemBackground
                         view.frame = controller.view.bounds
                         controller.view.layoutIfNeeded()
