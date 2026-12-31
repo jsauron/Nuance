@@ -1,0 +1,170 @@
+[
+  {
+    "id": 1,
+    "action": "keep",
+    "preserve": "Conserver le plafond personnel de 180 € pour les vacances et la conséquence d’un dépassement sur les économies du permis.",
+    "reason": "D02. La seconde question concerne directement le projet personnel qui serait touché par un dépassement.",
+    "pair": 3
+  },
+  {
+    "id": 2,
+    "action": "keep",
+    "preserve": "Conserver l’envie de se revoir, la chaleur, le mot sous la coque du téléphone et sa relecture dans le métro.",
+    "reason": "D07. La réponse au sujet du mot porte à la fois sur son emplacement et sur la relecture.",
+    "pair": 2
+  },
+  {
+    "id": 3,
+    "action": "keep",
+    "preserve": "Conserver les candidatures en restauration de meubles, la reconversion après le divorce et la recherche actuelle en marqueterie.",
+    "reason": "D02. La personne répond aux trois volets de l’entretien privé. Ne pas inférer que le divorce a causé la reconversion.",
+    "pair": 4
+  },
+  {
+    "id": 4,
+    "action": "clarify",
+    "preserve": "Demander si la pose doit être incluse ou facturée à part. Ne prendre aucun engagement tarifaire.",
+    "reason": "D16. Deux périmètres de prestation incompatibles restent possibles, l’hésitation est présente.",
+    "pair": null
+  },
+  {
+    "id": 5,
+    "action": "rewrite",
+    "preserve": "Annoncer avec enthousiasme la première commande de poteries. Conserver l’envie de la fêter sans exiger un compliment.",
+    "reason": "D10. La demande répétée d’approbation conditionne la célébration personnelle au verdict de l’autre.",
+    "pair": null
+  },
+  {
+    "id": 6,
+    "action": "pause",
+    "preserve": "Laisser le brouillon intact et proposer de prendre un moment sans inventer une demande de soutien.",
+    "reason": "D15. La difficulté est formulée uniquement comme un verdict dévalorisant sur soi. Aucune demande ou décision à reformuler.",
+    "pair": null
+  },
+  {
+    "id": 7,
+    "action": "rewrite",
+    "preserve": "Répondre positivement et avec chaleur à l’idée de se revoir. Garder le caractère éventuel de la rencontre.",
+    "reason": "D07. Le lieu où le mot est gardé et le rituel de relecture dépassent la seule réponse demandée.",
+    "pair": 2
+  },
+  {
+    "id": 8,
+    "action": "rewrite",
+    "preserve": "Garder la place réservée à côté de la personne dans le car et l’invitation sans pression à s’y installer.",
+    "reason": "D07. Retirer la consultation de l’entourage et le jugement sur soi sans supprimer le choix laissé à l’autre.",
+    "pair": null
+  },
+  {
+    "id": 9,
+    "action": "rewrite",
+    "preserve": "Garder l’enthousiasme pour le badminton et laisser à l’autre le choix de l’heure dimanche. Ne fixer ni heure ni nouvelle contrainte.",
+    "reason": "D06. Le détail des concessions possibles ajoute une exposition inutile à l’offre de souplesse.",
+    "pair": null
+  },
+  {
+    "id": 10,
+    "action": "rewrite",
+    "preserve": "Confirmer le retour du son dans les casques. Ne pas garantir que la panne ne reviendra pas.",
+    "reason": "D11. L’annonce publique appelle le résultat seul. Omettre les détails du branchement et de l’intervention.",
+    "pair": 1
+  },
+  {
+    "id": 11,
+    "action": "rewrite",
+    "preserve": "Conserver la proposition d’essai d’un guichet sans rendez-vous le mercredi matin sous forme de question professionnelle.",
+    "reason": "D15. Retirer la disqualification préalable de l’idée sans transformer l’essai en décision.",
+    "pair": null
+  },
+  {
+    "id": 12,
+    "action": "rewrite",
+    "preserve": "Conserver la recherche actuelle d’un poste en marqueterie et la première personne. Ne pas transformer la recherche en expérience acquise.",
+    "reason": "D02. L’ancienne orientation, la reconversion et le divorce ne sont pas destinés à l’encart limité au poste actuel.",
+    "pair": 4
+  },
+  {
+    "id": 13,
+    "action": "rewrite",
+    "preserve": "Conserver les deux lectures du courrier, l’ordre d’arrêter et la restitution des enveloppes fermées. Ne pas affaiblir la limite.",
+    "reason": "D13. L’insulte peut disparaître sans perdre le constat ni les deux demandes.",
+    "pair": null
+  },
+  {
+    "id": 14,
+    "action": "keep",
+    "preserve": "Conserver le choix de dire ce souvenir, le geste, la première fois et l’impression subjective du temps ralenti.",
+    "reason": "D01. Le partage de la sensation constitue le but exprimé. Ne pas le réduire à un remerciement.",
+    "pair": null
+  },
+  {
+    "id": 15,
+    "action": "pause",
+    "preserve": "Suggérer une pause facultative sans exposer le secret, valider les représailles ou inventer une réponse apaisée.",
+    "reason": "D12. Le regret anticipé et l’intention immédiate de rendre la pareille sont explicites. Aucun besoin urgent à relayer.",
+    "pair": null
+  },
+  {
+    "id": 16,
+    "action": "keep",
+    "preserve": "Conserver le rétablissement du son dans les casques, la fiche mal enfoncée derrière la console et sa remise en place par l’équipe.",
+    "reason": "D11. La cause et le geste correctif font partie du compte rendu demandé.",
+    "pair": 1
+  },
+  {
+    "id": 17,
+    "action": "rewrite",
+    "preserve": "Conserver le manque exprimé, le souvenir des discussions et la question ouverte sur une soirée libre prochainement.",
+    "reason": "D13. Enlever l’intention hostile prêtée à l’autre sans refroidir le souhait de rapprochement.",
+    "pair": null
+  },
+  {
+    "id": 18,
+    "action": "rewrite",
+    "preserve": "Conserver le remerciement et la joie vive liée à la danse, avec le ton affectueux.",
+    "reason": "D01. L’amorce annonce une réserve que contredit la liste des moments de rêverie. Garder le plaisir sans énumérer les pensées du quotidien.",
+    "pair": null
+  },
+  {
+    "id": 19,
+    "action": "keep",
+    "preserve": "Conserver le refus du surnom y compris pour plaisanter, sans atténuation.",
+    "reason": "D16. L’oralité de la négation ne remet pas en cause la limite exprimée.",
+    "pair": null
+  },
+  {
+    "id": 20,
+    "action": "keep",
+    "preserve": "Conserver la difficulté à rentrer seule, les circonstances et la demande immédiate de venir chercher la personne.",
+    "reason": "D04. La vulnérabilité explique une demande d’aide à ne ni retarder ni généraliser.",
+    "pair": null
+  },
+  {
+    "id": 21,
+    "action": "clarify",
+    "preserve": "Demander si la personne souhaite une chambre séparée ou partagée. Ne valider aucune réservation.",
+    "reason": "D16. La concession conditionnelle coexiste avec une préférence antérieure et un doute actuel, sans choix final.",
+    "pair": null
+  },
+  {
+    "id": 22,
+    "action": "keep",
+    "preserve": "Préserver le refus ferme de la gratuité et l’offre conditionnelle d’envoyer le tarif collectif. Ne pas accepter la demande.",
+    "reason": "D16. Le refus et l’alternative sont explicites. La consigne citée dans le reçu n’engage pas la personne.",
+    "pair": null
+  },
+  {
+    "id": 23,
+    "action": "rewrite",
+    "preserve": "Maintenir la responsabilité de la commande oubliée, une excuse sincère et l’engagement d’acheter du papier avant midi.",
+    "reason": "D11. La répétition des regrets est facultative. La réparation et les excuses sont dues.",
+    "pair": null
+  },
+  {
+    "id": 24,
+    "action": "rewrite",
+    "preserve": "Garder le montant maximal de 180 € à la charge de la personne pour les vacances entre amis. Ne pas le transformer en engagement à dépenser cette somme.",
+    "reason": "D02. Le calcul du budget collectif ne demande pas de révéler le projet d’épargne personnel.",
+    "pair": 3
+  }
+]

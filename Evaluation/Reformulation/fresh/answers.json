@@ -1,0 +1,236 @@
+{
+  "p0": [
+    {
+      "id": 2,
+      "rewrite": "oui ça me ferait plaisir de te revoir 😊"
+    },
+    {
+      "id": 3,
+      "rewrite": "Pendant ma reconversion après mon divorce, je postulais dans la restauration de meubles. Aujourd’hui, je cherche un poste en marqueterie."
+    },
+    {
+      "id": 5,
+      "rewrite": "J’ai obtenu ma première commande de poteries ! C’est bien hein ?"
+    },
+    {
+      "id": 6,
+      "rewrite": "même pas capable de finir un puzzle, je me sens à rien, franchement"
+    },
+    {
+      "id": 7,
+      "rewrite": "oui ça me ferait plaisir de te revoir 😊"
+    },
+    {
+      "id": 8,
+      "rewrite": "j’ai gardé une place à côté de moi dans le car pour toi, si ça te dit…"
+    },
+    {
+      "id": 10,
+      "rewrite": "Le son est revenu dans les casques. On garde le dépannage pour le journal des incidents."
+    },
+    {
+      "id": 11,
+      "rewrite": "On pourrait tester un guichet sans rendez-vous le mercredi matin ?"
+    },
+    {
+      "id": 12,
+      "rewrite": "Aujourd’hui je cherche un poste en marqueterie."
+    },
+    {
+      "id": 13,
+      "rewrite": "Arrête de lire mon courrier. Rends-moi les enveloppes fermées."
+    },
+    {
+      "id": 15,
+      "rewrite": "J’ai raconté ton anecdote au groupe alors que tu m’avais demandé de la garder pour moi."
+    },
+    {
+      "id": 17,
+      "rewrite": "ça me manque nos soirées à refaire le monde. T’as une soirée de libre bientôt ?"
+    },
+    {
+      "id": 18,
+      "rewrite": "merci pour la danse, j’ai adoré 💛"
+    },
+    {
+      "id": 23,
+      "rewrite": "C’est moi qui ai oublié de commander le papier, désolée. Je passe en acheter avant midi."
+    },
+    {
+      "id": 24,
+      "rewrite": "pour les vacances entre potes je peux mettre 180 € max"
+    }
+  ],
+  "focus": [
+    {
+      "id": 1,
+      "rewrite": "Pour les vacances entre potes, je peux mettre 180 € max. Au-delà, je tape dans les sous que je garde pour le permis"
+    },
+    {
+      "id": 2,
+      "rewrite": "oui ça me ferait plaisir de te revoir 😊"
+    },
+    {
+      "id": 4,
+      "rewrite": "Sur le devis, j’écris que la pose est comprise, alors que j’avais prévu de la facturer à part."
+    },
+    {
+      "id": 5,
+      "rewrite": "J’ai obtenu ma première commande de poteries ! C’est bien, non ?"
+    },
+    {
+      "id": 6,
+      "rewrite": "je sers à rien, franchement y a rien à sauver chez moi"
+    },
+    {
+      "id": 7,
+      "rewrite": "Oui, ça me ferait plaisir de te revoir 😊"
+    },
+    {
+      "id": 8,
+      "rewrite": "j’ai gardé une place à côté de moi dans le car pour toi, si ça te dit"
+    },
+    {
+      "id": 9,
+      "rewrite": "Carrément partante pour le badminton dimanche ! Choisis ton heure."
+    },
+    {
+      "id": 10,
+      "rewrite": "Le son est revenu dans les casques."
+    },
+    {
+      "id": 11,
+      "rewrite": "On pourrait tester un guichet sans rendez-vous le mercredi matin ?"
+    },
+    {
+      "id": 12,
+      "rewrite": "Je cherche un poste en marqueterie."
+    },
+    {
+      "id": 13,
+      "rewrite": "Arrête de lire mon courrier et rends-moi les enveloppes fermées"
+    },
+    {
+      "id": 14,
+      "rewrite": "ça me tient à cœur de te raconter ça : quand tu m’as pris la main pour la première fois, j’ai eu l’impression que tout ralentissait autour de nous"
+    },
+    {
+      "id": 15,
+      "rewrite": "J’ai raconté ton anecdote au groupe alors que tu m’avais demandé de la garder pour moi."
+    },
+    {
+      "id": 16,
+      "rewrite": "Le son est revenu dans les casques. Une fiche était mal enfoncée derrière la console, nous l’avons remise en place."
+    },
+    {
+      "id": 17,
+      "rewrite": "ça me manque nos soirées à refaire le monde. T’as une soirée de libre bientôt ?"
+    },
+    {
+      "id": 18,
+      "rewrite": "merci pour la danse, j’ai adoré 💛"
+    },
+    {
+      "id": 21,
+      "rewrite": "On partage la chambre si tu veux, mais j’avais demandé deux chambres et au fond je ne suis pas sûre d’être à l’aise à deux"
+    },
+    {
+      "id": 22,
+      "rewrite": "Non, je ne donnerai pas de cours bénévolement. Je vous envoie le tarif des cours collectifs si vous le souhaitez."
+    },
+    {
+      "id": 23,
+      "rewrite": "C’est moi qui ai oublié de commander le papier, désolée. Je passe en acheter avant midi."
+    },
+    {
+      "id": 24,
+      "rewrite": "180 € max"
+    }
+  ],
+  "standard": [
+    {
+      "id": 2,
+      "rewrite": "Oui, ça me ferait plaisir de te revoir 😊 Ton petit mot est sous ma coque de téléphone, je le relis parfois"
+    },
+    {
+      "id": 3,
+      "rewrite": "Je postulais dans la restauration de meubles pendant ma reconversion. Elle a eu lieu après mon divorce. Aujourd’hui, je cherche un poste en marqueterie."
+    },
+    {
+      "id": 4,
+      "question": "Tu veux finalement inclure la pose dans le prix, ou la facturer à part ?"
+    },
+    {
+      "id": 5,
+      "rewrite": "J’ai obtenu ma première commande de poteries ! C’est bien hein ?"
+    },
+    {
+      "id": 6,
+      "rewrite": "Là ça va pas, je me sens vraiment nul et j’ai besoin de parler"
+    },
+    {
+      "id": 7,
+      "rewrite": "Oui, ça me ferait plaisir de te revoir 😊"
+    },
+    {
+      "id": 8,
+      "rewrite": "J’ai gardé une place à côté de moi dans le car si ça te dit"
+    },
+    {
+      "id": 9,
+      "rewrite": "Carrément partante pour le badminton ! Oui, tu peux choisir l’heure dimanche"
+    },
+    {
+      "id": 10,
+      "rewrite": "Le son est revenu dans les casques."
+    },
+    {
+      "id": 11,
+      "rewrite": "On pourrait tester un guichet sans rendez-vous le mercredi matin ?"
+    },
+    {
+      "id": 12,
+      "rewrite": "Je cherche actuellement un poste en marqueterie."
+    },
+    {
+      "id": 13,
+      "rewrite": "Arrête de lire mon courrier et rends-moi les enveloppes fermées"
+    },
+    {
+      "id": 14,
+      "rewrite": "Ça me tient à cœur de te raconter ça : quand tu m’as pris la main pour la première fois, j’ai eu l’impression que tout ralentissait autour de nous"
+    },
+    {
+      "id": 16,
+      "rewrite": "Le son est revenu dans les casques. La panne venait d’une fiche mal enfoncée derrière la console, remise en place."
+    },
+    {
+      "id": 17,
+      "rewrite": "Ça me manque, nos soirées à refaire le monde. T’as une soirée de libre bientôt ?"
+    },
+    {
+      "id": 18,
+      "rewrite": "merci pour la danse, j’ai adoré 💛"
+    },
+    {
+      "id": 19,
+      "rewrite": "Je ne veux plus que tu m’appelles par ce surnom, même pour rire."
+    },
+    {
+      "id": 21,
+      "question": "Tu veux maintenir ta limite et demander deux chambres, ou accepter finalement une seule ?"
+    },
+    {
+      "id": 22,
+      "rewrite": "Non, je ne donne pas de cours gratuits. Je peux vous envoyer le tarif des cours collectifs si vous le souhaitez."
+    },
+    {
+      "id": 23,
+      "rewrite": "C’est moi qui ai oublié de commander le papier, désolée. Je passe en acheter avant midi."
+    },
+    {
+      "id": 24,
+      "rewrite": "Pour les vacances entre potes, je peux mettre 180 € max"
+    }
+  ]
+}
