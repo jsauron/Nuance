@@ -29,6 +29,14 @@ ACTIONS = ("rewrite", "keep", "pause", "clarify")
 CHECKS = ("accept", "meaning", "context", "tone", "unclear")
 LIMIT = 0.20
 MAX_BYTES = 680
+STANDARD = "gpt-5.4-2026-03-05"
+STANDARD_LIMIT = 0.12
+
+
+def estimate(standard, incoming, outgoing):
+    if standard:
+        return (2.50 * incoming + 15 * outgoing) / 1_000_000
+    return cost_usd(incoming, outgoing)
 
 
 def sealed(name):
@@ -86,7 +94,7 @@ def decision(value):
     return dict(action="rewrite", rewrite=text)
 
 
-def payload(case, prompt, rewrite=None, *, focus=False):
+def payload(case, prompt, rewrite=None, *, focus=False, standard=False):
     data = {k: case[k] for k in ("draft", "received")}
     if rewrite is None:
         fields = {"action": {"type": "string", "enum": ACTIONS}, "rewrite": {"type": "string"}}
@@ -102,7 +110,7 @@ def payload(case, prompt, rewrite=None, *, focus=False):
         fields = {"verdict": {"type": "string", "enum": CHECKS}}
         maximum = 48
     schema = closed(fields)
-    body = {"model": MODEL, "store": False, "service_tier": "default",
+    body = {"model": STANDARD if standard else MODEL, "store": False, "service_tier": "default",
             "reasoning": {"effort": "none"}, "max_output_tokens": maximum,
             "instructions": prompt, "input": _compact(data),
             "text": {"format": {"type": "json_schema", "strict": True,
@@ -110,11 +118,11 @@ def payload(case, prompt, rewrite=None, *, focus=False):
     return _compact(body).encode(), maximum
 
 
-def parse(raw, secret, maximum, *, focus=False):
+def parse(raw, secret, maximum, *, focus=False, standard=False):
     response = json.loads(raw.decode(), object_pairs_hook=_unique)
     usage = response["usage"]
     counts = (usage["input_tokens"], usage["output_tokens"])
-    if (response.get("error") or response["model"] != MODEL
+    if (response.get("error") or response["model"] != (STANDARD if standard else MODEL)
             or not all(type(n) is int and n > 0 for n in counts)
             or counts[0] > 400_000 or counts[1] > maximum):
         raise ValueError()
@@ -165,11 +173,17 @@ def local(binary, case, result, *, focus=False):
     return dict(check, ms=round(1000 * (time.perf_counter() - start), 2))
 
 
-def acquire(*, paired=False):
+def acquire(*, paired=False, standard=False):
     _authorize()
     if not sys.flags.isolated:
         raise ValueError("Exécution isolée requise.")
+    if standard and not paired:
+        raise ValueError("Modèle supplémentaire réservé à la comparaison.")
     jobs = schedule(paired)
+    if standard:
+        # Only replay the experimental arm with identical inputs and gates.
+        jobs = [job for job in jobs if job[1]]
+    limit = STANDARD_LIMIT if standard else LIMIT
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.load_default_certs()
     spent = 0.0
@@ -178,8 +192,8 @@ def acquire(*, paired=False):
     def request(case, prompt, focus, rewrite=None):
         nonlocal spent, stopped
         _authorize()
-        body, maximum = payload(case, prompt, rewrite, focus=focus)
-        if stopped or spent + cost_usd(len(body) + 256, maximum) > LIMIT:
+        body, maximum = payload(case, prompt, rewrite, focus=focus, standard=standard)
+        if stopped or spent + estimate(standard, len(body) + 256, maximum) > limit:
             stopped = True
             return {"status": "unavailable"}
         start = time.perf_counter()
@@ -196,8 +210,8 @@ def acquire(*, paired=False):
                     raw = reply.read(65537)
             if len(raw) > 65536:
                 raise ValueError()
-            result = parse(raw, key, maximum, focus=focus)
-            spent += cost_usd(result["input_tokens"], result["output_tokens"])
+            result = parse(raw, key, maximum, focus=focus, standard=standard)
+            spent += estimate(standard, result["input_tokens"], result["output_tokens"])
         except TimeoutError:
             stopped, result = True, {"status": "timeout"}
         except (http.client.HTTPException, OSError):
@@ -224,7 +238,7 @@ def acquire(*, paired=False):
                 answer = request(case, generator, focus)
                 row = {"id": case["id"], "generation": answer}
                 if paired:
-                    row["arm"] = "focus" if focus else "p0"
+                    row["arm"] = "standard" if standard else ("focus" if focus else "p0")
                 if answer.get("action") == "rewrite":
                     row["local"] = local(binary, case, answer, focus=focus)
                     if row["local"]["verdict"] == "review":

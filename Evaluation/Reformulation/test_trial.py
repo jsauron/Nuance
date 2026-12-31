@@ -209,6 +209,18 @@ class ComparisonTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 trial.schedule(True)
 
+    def test_model_and_cost_are_pinned(self):
+        args = ({"draft": "Texte fictif.", "received": ""}, "Test")
+        first, _ = trial.payload(*args, focus=True)
+        second, _ = trial.payload(*args, focus=True, standard=True)
+        self.assertEqual(dict(json.loads(first), model=trial.STANDARD), json.loads(second))
+        reply = response({"decision": {"action": "pause"}}, model=trial.STANDARD)
+        candidate = trial.parse(reply, "token", 180, focus=True, standard=True)
+        self.assertEqual(candidate["action"], "pause")
+        with self.assertRaises(ValueError):
+            trial.parse(reply, "token", 180, focus=True)
+        self.assertAlmostEqual(trial.estimate(True, 1000, 100), 0.004)
+
     def test_focus_command_is_explicit(self):
         with patch.object(trial.subprocess, "run") as run:
             run.return_value.stdout = b'[{"id":1,"current":false,"verdict":"reject"}]'
