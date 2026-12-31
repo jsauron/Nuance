@@ -87,6 +87,24 @@ final class RemotePreviewTests: XCTestCase {
     }
 
     @MainActor
+    func testClippedOrOverlappingReplyCancelsSubmission() throws {
+        for clipped in [true, false] {
+            var cancelled = 0
+            let view = RemotePreview(draft: draft, received: received, relation: "", intention: "",
+                                     onConfirm: { _ in XCTFail("Unreviewable text") }, onCancel: { cancelled += 1 })
+            view.frame = CGRect(x: 0, y: 0, width: 320, height: 216)
+            view.layoutIfNeeded()
+            try tap("Include", in: view)
+            let reply = try XCTUnwrap(find("NuanceRemoteReceived", in: view))
+            let note = try XCTUnwrap(find("NuanceRemoteDisclosure", in: view))
+            if clipped { reply.bounds.size.height = 1 }
+            else { note.frame.origin.y = 0 }
+            try tap("Confirm", in: view)
+            XCTAssertEqual(cancelled, 1)
+        }
+    }
+
+    @MainActor
     func testCancellationAndSensitiveInputsCannotBeSubmitted() throws {
         var cancelled = 0
         let view = RemotePreview(draft: draft, received: blocked, relation: "", intention: "",

@@ -10,6 +10,7 @@ final class RemotePreview: UIView {
     private let confirm = UIButton(type: .system)
     private let cancel = UIButton(type: .system)
     private let incoming = UIStackView()
+    private var disclosure: UILabel?
     private let receivedText: String
     private var confirmOnce: ((String) -> Void)?
     private var cancelOnce: (() -> Void)?
@@ -89,6 +90,7 @@ final class RemotePreview: UIView {
         }
         let note = "Ton Mac transmet cet aperçu à OpenAI. Retire les détails sensibles. Pour prévenir les abus, OpenAI peut conserver ces données jusqu’à 30 jours par défaut."
         let disclosure = label(note, style: .footnote)
+        self.disclosure = disclosure
         disclosure.accessibilityIdentifier = "NuanceRemoteDisclosure"
         list.addArrangedSubview(disclosure)
         configure(confirm, title: "Envoyer une fois à OpenAI", id: "NuanceRemoteConfirm", filled: true)
@@ -168,13 +170,17 @@ final class RemotePreview: UIView {
         }
     }
 
+    private var replyFits: Bool {
+        guard let disclosure, !incoming.isHidden, let message = incoming.arrangedSubviews.last as? UILabel,
+              !message.isHidden, message.text == receivedText, message.bounds.width > 0,
+              incoming.bounds.contains(message.frame), incoming.frame.maxY <= disclosure.frame.minY else { return false }
+        let required = message.sizeThatFits(CGSize(width: message.bounds.width, height: .greatestFiniteMagnitude))
+        return message.bounds.height >= max(message.font.lineHeight, required.height).rounded(.down)
+    }
+
     private func send() {
         let action = confirmOnce
-        if include.isSelected {
-            guard !incoming.isHidden, let message = incoming.arrangedSubviews.last as? UILabel,
-                  message.text == receivedText, message.bounds.height > 0, message.bounds.width > 0,
-                  incoming.bounds.contains(message.frame) else { back(); return }
-        }
+        guard !include.isSelected || replyFits else { back(); return }
         let selectedText = include.isSelected ? receivedText : ""
         finish()
         action?(selectedText)
