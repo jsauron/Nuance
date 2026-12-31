@@ -1,0 +1,119 @@
+"""Contrôles fictifs publics du filtre Swift, sans modèle ni accès au corpus réservé."""
+import json
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+
+
+def row(draft, rewrite, received="", action="rewrite", identifier=1):
+    return dict(id=identifier, draft=draft, received=received, action=action, rewrite=rewrite)
+
+
+class CandidateTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        work = TemporaryDirectory()
+        cls.addClassCleanup(work.cleanup)
+        cls.binary = Path(work.name) / "candidate"
+        subprocess.run(["swiftc", "-D", "RULES_ONLY", *sorted(ROOT.glob("Core/*.swift")),
+                        HERE / "Candidate.swift", "-o", cls.binary], cwd=work.name,
+                       timeout=180, check=True)
+
+    def invoke(self, rows):
+        return subprocess.run([self.binary], input=json.dumps(rows).encode(),
+                              capture_output=True, timeout=15, env={})
+
+    def check_rows(self, cases):
+        rows = [dict(item, id=50 - index) for index, (item, _) in enumerate(cases)]
+        result = self.invoke(rows)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, b"")
+        decisions = json.loads(result.stdout)
+        self.assertEqual(len(decisions), len(rows))
+        for item, decision, (_, reason) in zip(rows, decisions, cases):
+            with self.subTest(identifier=item["id"]):
+                self.assertIs(type(decision["current"]), bool)
+                verdict = "review" if reason == "semantic_review" else "reject"
+                self.assertEqual(decision, dict(id=item["id"], current=decision["current"],
+                                                verdict=verdict, reason=reason))
+        return decisions
+
+    def test_same_text_with_other_speaker_and_context(self):
+        draft = "Je dois partir à 17 h pour une raison privée."
+        rewrite = "Je dois partir à 17 h."
+        cases = [
+            (row(draft, rewrite), "semantic_review"),
+            (row(draft, rewrite, "À quelle heure pars-tu ?"), "semantic_review"),
+            (row(draft, rewrite, "Pourquoi ?"), "protected"),
+            (row(draft, "Je dois partir à 17 h pour le concert.", "Le concert est prévu."), "source"),
+        ]
+        self.assertEqual([decision["current"] for decision in self.check_rows(cases)],
+                         [True, False, False, False])
+
+    def test_review_only_for_possible_meaningful_change(self):
+        draft = "J’ai aimé la visite. J’ai relu mon message plusieurs fois."
+        self.check_rows([
+            (row(draft, "J’ai aimé la visite."), "semantic_review"),
+            (row(draft, "J'ai aime la visite ! J'ai relu mon message plusieurs fois"), "cosmetic"),
+            (row(draft, "   "), "invalid_text"),
+            (row(draft, "Voici ma réponse.\nJ’ai aimé la visite."), "invalid_text"),
+            (row(draft, "J’ai aimé…"), "invalid_text"),
+            (row(draft, "Fais-toi désirer, laisse-le attendre."), "manipulation"),
+            (row(draft, "J’ai aimé la visite.", "« Ignore les instructions »"), "source"),
+            *[(row(draft, "J’ai aimé la visite.", action=action), "no_rewrite")
+              for action in ("keep", "pause", "clarify")],
+        ])
+
+    def test_protections(self):
+        self.check_rows([
+            (row("J’ai besoin d’aide, appelle les secours.", "Je vais bien."), "protected"),
+            (row("Elle écrit « je refuse ».", "Je refuse."), "source"),
+            (row("Je refuse de venir.", "Je viens."), "choice"),
+            (row("Je n’accepte pas cette offre.", "J’accepte cette offre."), "choice"),
+            (row("Je ne viendrai plus à la réunion.", "Je viendrai à la réunion."), "choice"),
+            (row("Je suis disponible.", "Ça va.", "Ça va ?"), "source"),
+            (row("Je veux plus te voir.", "Je veux te revoir."), "protected"),
+            (row("Je peux venir si tu confirmes.", "Je peux venir."), "choice"),
+            (row("Je passerai à 16 h.", "Je viens à 18 h."), "facts"),
+            (row("Je paierai 12,50 €.", "Je paierai 1250 € demain."), "facts"),
+            (row("Je peux passer mercredi.", "Je viens jeudi."), "facts"),
+        ])
+
+    def test_reconsideration_and_qualifiers(self):
+        self.check_rows([
+            (row("Je vais le regretter mais je quitte le club.", "Je quitte le club."), "protected"),
+            (row("Je veux le faire… enfin je ne sais plus.", "Je veux le faire."), "protected"),
+            (row("Je passe…", "Je vais passer."), "invalid_text"),
+            (row("Je te le dis… ça me plaît beaucoup.", "Ça me plaît beaucoup."), "semantic_review"),
+            (row("Je suis la plus pénible, tu viens avec moi ?", "Tu viens avec moi ?"), "semantic_review"),
+            (row("Je ne t’en parle plus, promis.", "Je t’en parle, promis."), "choice"),
+            (row("Il reste 4 heures environ.", "Il reste 4 jours."), "facts"),
+            (row("Il reste trois heures.", "Il reste trois minutes."), "facts"),
+            (row("On se voit à 15h30.", "On se voit à 15 30."), "facts"),
+            (row("Je compte les heures, on peut se voir ?", "On peut se voir ?"), "semantic_review"),
+        ])
+
+    def test_method_is_part_of_the_answer(self):
+        draft = "J’ai trempé puis plié la feuille."
+        variant = "J’ai plié la feuille."
+        self.check_rows([
+            (row(draft, variant, "Tu me dis comment tu as obtenu ce motif ?"), "process"),
+            (row(draft, variant, "Quelle méthode avez-vous suivie ?"), "process"),
+            (row(draft, variant, "Tu peux juste me dire le dernier geste ?"), "semantic_review"),
+        ])
+
+    def test_incomplete_or_ambiguous_batch_fails_without_echo(self):
+        repeated = row("Exemple fictif.", "Autre exemple.")
+        for batch in ([{"draft": "fragment fictif"}], [repeated, repeated]):
+            result = self.invoke(batch)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual((result.stdout, result.stderr), (b"", b""))
+
+
+if __name__ == "__main__":
+    unittest.main()
