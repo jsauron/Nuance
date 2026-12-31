@@ -4,6 +4,7 @@ import Foundation
 @main
 enum CheckContracts {
     static func main() {
+        checkPreview()
         let field = UUID()
         let original = DraftSnapshot(document: field, selected: "café", before: "👋 ", after: " !")
         for document in [field, UUID()] {
@@ -18,7 +19,7 @@ enum CheckContracts {
             }
         }
         var context = ContextBuffer()
-        for n in 1...4 {
+        for n in 1 ... 4 {
             context.add("A\(n)", as: .me)
             context.add("B\(n)", as: .other)
         }
@@ -37,5 +38,21 @@ enum CheckContracts {
         precondition(neutral.afterRejectedResponse().action == .review)
         precondition(neutral.withReason("IA locale · Apple").origin.isLocal)
         print("Contrats isolés · 72 états de sélection, ordre et effacement du contexte, source locale")
+    }
+
+    private static func checkPreview() {
+        let text = (1 ... 6).map { "Moi · \($0)" }.joined(separator: "\n")
+        let six = ContextExchange.confirmedTurns(in: text)
+        precondition(six.map(\.text) == ["1", "2", "3", "4", "5", "6"])
+        precondition(ContextExchange(text + "\nAutre : Sept").issue != nil)
+        precondition(ContextExchange("Moi : ").issue != nil)
+        precondition(ContextExchange("Moi : Oui\nSans auteur").issue != nil)
+        let preview = ContextExchange(text)
+        guard let masked = preview.masking(2) else { preconditionFailure() }
+        let input = ContextExchange.reviewInput(ReviewContext(situation: masked))
+        precondition(input.turns.map(\.text) == ["4", "5", "6"] && input.options.situation.isEmpty)
+        precondition(ContextExchange.confirmedTurns(in: ContextExchange(masked).visibleText) == input.turns)
+        precondition(preview.moving(5, by: -1) != nil && preview.mergingWithPrevious(2) != nil)
+        precondition(ContextExchange("Moi : Oui\nAutre : Non").mergingWithPrevious(1) == nil)
     }
 }

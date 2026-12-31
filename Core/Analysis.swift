@@ -128,7 +128,8 @@ enum NuanceEngine {
         guard draft.count <= 2000, !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               DraftAttribution.authoredParts(draft) == nil,
               details.intention != .feeling, details.intention != .boundary,
-              !ConversationEvidence.handles(local), !SituationFocus.handles(local), !ExplicitProtection.ambiguousChoice(draft),
+              !ConversationEvidence.handles(local), !ConversationEvidence.hasExplicitChoice(draft),
+              !SituationFocus.handles(local), !ExplicitProtection.ambiguousChoice(draft),
               !ReviewGuard.requestsHelp(draft) else { return false }
         if local.rewrite.isEmpty, local.action == .pause { return false }
         return local.action != .keep || local.topic == .noSignal

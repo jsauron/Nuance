@@ -12,6 +12,7 @@ final class ContextPanel: UIView {
         case relationship(Relationship), intention(Intention)
         case cancel, apply, erase, recall, forget
         case edit(Int?), speaker(Int), remove(Int)
+        case mask(Int), move(Int, Int), merge(Int)
     }
 
     var perform: ((Action) -> Void)?
@@ -19,14 +20,19 @@ final class ContextPanel: UIView {
     private(set) var remember = false
     private(set) var verified = false
     private var returnToPreview = false
-    private weak var previewHeader: UILabel?
+    private var displayed = ReviewContext()
+    private weak var consent: UIButton?
+    private weak var previewAnchor: UIView?
+    private weak var preferences: UIView?
+    private var focusIndex: Int?
+    private var compact: Bool?
+    private var adapt: [(Bool) -> Void] = []
     private let scroll = ContextScroll()
-    private let list = UIStackView()
+    let list = UIStackView()
     private let footer = UIStackView()
-    private lazy var footerHeight = footer.heightAnchor.constraint(equalToConstant: 44)
     private let tint = GlassKey.accentText
-    private let blue = UIColor(red: 0, green: 0.35, blue: 0.75, alpha: 1)
-    private let soft = UIColor { traits in
+    let blue = UIColor(red: 0, green: 0.35, blue: 0.75, alpha: 1)
+    let soft = UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0.14, green: 0.21, blue: 0.31, alpha: 1)
             : UIColor(red: 0.9, green: 0.94, blue: 1, alpha: 1)
@@ -46,7 +52,7 @@ final class ContextPanel: UIView {
         scroll.delaysContentTouches = false
         addSubview(scroll)
         list.axis = .vertical
-        list.spacing = 3
+        list.spacing = 2
         list.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(list)
         footer.translatesAutoresizingMaskIntoConstraints = false
@@ -69,8 +75,8 @@ final class ContextPanel: UIView {
             list.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -24),
             footer.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             footer.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
-            footer.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
-            footerHeight
+            footer.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+            footer.heightAnchor.constraint(equalToConstant: 44)
         ])
     }
 
@@ -79,43 +85,103 @@ final class ContextPanel: UIView {
     func applyPalette(_ traits: UITraitCollection) {
         colors = traits
         updates.forEach { $0(traits) }
+        setNeedsLayout()
     }
 
-    private func paint(_ update: @escaping (UITraitCollection) -> Void) {
+    func paint(_ update: @escaping (UITraitCollection) -> Void) {
         updates.append(update)
         update(colors)
     }
 
+    // Swift String equality also accepts canonically equivalent spellings.
+    func isVerified(for text: String) -> Bool {
+        verified && displayed.situation.utf8.elementsEqual(text.utf8)
+    }
+
+    func showPreferences() {
+        guard let preferences else { return }
+        previewAnchor = preferences
+        returnToPreview = true
+        setNeedsLayout()
+    }
+
     func resetConfirmation() {
         verified = false
+        consent?.isEnabled = false
+        updateCheck(consent, selected: false)
+        allowApply(false)
         returnToPreview = true
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let tight = bounds.height < 180 && !colors.preferredContentSizeCategory.isAccessibilityCategory
+        if compact != tight {
+            compact = tight
+            adapt.forEach { $0(tight) }
+        }
+        guard returnToPreview, let anchor = previewAnchor, !scroll.bounds.isEmpty else { return }
+        returnToPreview = false
+        scroll.layoutIfNeeded()
+        list.layoutIfNeeded()
+        let limit = scroll.contentSize.height - scroll.bounds.height
+        let top = anchor.convert(anchor.bounds, to: scroll).minY - 2
+        scroll.contentOffset.y = max(0, min(top, limit))
+        UIAccessibility.post(notification: .layoutChanged, argument: anchor)
+    }
+
     func render(_ context: ReviewContext, saved: Bool, textPaste: UIView, imagePaste: UIView) {
-        let offset = scroll.contentOffset.y
+        let changed = !displayed.situation.utf8.elementsEqual(context.situation.utf8)
+        if changed || displayed != context { verified = false }
+        displayed = context
         resetPage()
         if !context.hasPreferences { remember = false }
-        let relation = context.relationship
-        let goal = context.intention
-        addPicker("Relation", value: relation == .unspecified ? nil : relation.rawValue,
-                  id: "NuanceRelationship") { [weak self] in
-            let first: [Relationship] = [.unspecified, .new, .friend, .work]
-            let options = first + Relationship.allCases.filter { !first.contains($0) }
-            self?.choices("Relation", current: relation, options: options, event: Action.relationship)
-        }
-        addPicker("Intention", value: goal == .unspecified ? nil : goal.rawValue,
-                  id: "NuanceIntention") { [weak self] in
-            self?.choices("Intention", current: goal, options: Intention.allCases, event: Action.intention)
-        }
-
-        let hasText = !context.situation.isEmpty
-        if hasText {
-            preview(context.situation)
-        } else {
+        let exchange = ContextExchange(context.situation)
+        if !context.situation.isEmpty {
+            previewAnchor = preview(exchange, text: context.situation, focusing: focusIndex)
+            returnToPreview = returnToPreview || changed
+        } else { returnToPreview = false }
+        focusIndex = nil
+        addPickers(context)
+        if !exchange.isBlock, exchange.lines.count < ContextExchange.limit {
             let write = action("Écrire", event: .edit(nil), fill: soft)
+            write.accessibilityIdentifier = "NuanceContextWrite"
             write.setImage(UIImage(systemName: "pencil"), for: .normal)
             row([write, textPaste, imagePaste], equal: true)
         }
+        addPreferences(context, saved: saved)
+        addFooter()
+        setNeedsLayout()
+    }
+
+    private func addPickers(_ context: ReviewContext) {
+        let relation = context.relationship
+        let goal = context.intention
+        let relationship = picker("Relation", value: relation == .unspecified ? nil : relation.rawValue,
+                                  id: "NuanceRelationship") { [weak self] in
+            let first: [Relationship] = [.friend, .work, .unspecified, .recent]
+            let options = first + Relationship.allCases.filter { !first.contains($0) }
+            self?.choices("Relation", current: relation, options: options, unset: .unspecified, event: Action.relationship)
+        }
+        let intention = picker("Intention", value: goal == .unspecified ? nil : goal.rawValue,
+                               id: "NuanceIntention") { [weak self] in
+            let first: [Intention] = [.interestAndReserve, .reserve, .unspecified, .interest]
+            let options = first + Intention.allCases.filter { !first.contains($0) }
+            self?.choices("Intention", current: goal, options: options, unset: .unspecified, event: Action.intention)
+        }
+        let fields = UIStackView(arrangedSubviews: [relationship, intention])
+        fields.axis = .vertical
+        fields.spacing = 2
+        list.addArrangedSubview(fields)
+        preferences = fields
+        adapt.append { tight in
+            fields.axis = tight ? .horizontal : .vertical
+            fields.distribution = tight ? .fillEqually : .fill
+            fields.spacing = tight ? 8 : 2
+        }
+    }
+
+    private func addPreferences(_ context: ReviewContext, saved: Bool) {
         if context.hasPreferences {
             let save = check("Mémoriser uniquement la relation et l’intention", selected: remember)
             save.addAction(UIAction { [weak self, weak save] _ in
@@ -128,36 +194,30 @@ final class ContextPanel: UIView {
         if saved {
             row([action("Reprendre", event: .recall, fill: soft), action("Oublier", event: .forget, fill: soft)], equal: true)
         }
-        note(hasText ? "Cet extrait reste dans le clavier jusqu’à la relecture ou à la fermeture."
-            : "Pour une capture, copie l’image puis touche son icône de collage.")
         if !context.isEmpty { list.addArrangedSubview(action("Effacer le contexte", event: .erase)) }
-        addFooter(hasChoices: !context.isEmpty, hasText: hasText)
-        if returnToPreview, hasText, let header = previewHeader {
-            layoutIfNeeded()
-            let start = header.frame.minY
-            let limit = scroll.contentSize.height - scroll.bounds.height
-            scroll.contentOffset.y = max(0, min(max(offset, start), limit))
-            UIAccessibility.post(notification: .layoutChanged, argument: header)
-        }
-        returnToPreview = false
+        note(context.situation.isEmpty ? "Pour une capture, copie l’image puis touche son icône de collage."
+            : "L’extrait reste dans le clavier jusqu’à la relecture ou à la fermeture.")
     }
 
     private func resetPage() {
         updates.removeAll()
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
         footer.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        footerHeight.constant = 44
+        adapt.removeAll()
+        compact = nil
+        previewAnchor = nil
+        consent = nil
         scroll.contentOffset = .zero
     }
 
-    private func addFooter(hasChoices: Bool, hasText: Bool) {
+    private func addFooter() {
         let cancel = action("Annuler", event: .cancel, fill: soft)
         let use = action("Appliquer le contexte", event: .apply, fill: blue)
         use.accessibilityIdentifier = "NuanceApplyContext"
         footer.addArrangedSubview(cancel)
         footer.addArrangedSubview(use)
         cancel.widthAnchor.constraint(equalTo: footer.widthAnchor, multiplier: 0.30).isActive = true
-        allowApply(hasChoices && (!hasText || verified))
+        allowApply(!displayed.isEmpty && (displayed.situation.isEmpty || verified))
     }
 
     private func allowApply(_ enabled: Bool) {
@@ -167,18 +227,21 @@ final class ContextPanel: UIView {
     }
 
     private func choices<Value: RawRepresentable & Equatable>(
-        _ title: String, current: Value, options: [Value], event: (Value) -> Action
+        _ title: String, current: Value, options: [Value], unset: Value, event: (Value) -> Action
     ) where Value.RawValue == String {
         resetPage()
-        footerHeight.constant = 0
+        addFooter()
         let close = control("Fermer")
-        close.addAction(UIAction { [weak self] _ in self?.refresh?() }, for: .touchUpInside)
+        close.addAction(UIAction { [weak self, weak close] _ in
+            guard let self, close?.isDescendant(of: self) == true else { return }
+            self.refresh?()
+        }, for: .touchUpInside)
         let heading = textLabel(title, style: .headline)
         heading.accessibilityTraits.insert(.header)
         row([heading, close])
         var cells = [UIView]()
-        for (index, choice) in options.enumerated() {
-            let name = index == 0 ? "Non précisée" : choice.rawValue
+        for choice in options {
+            let name = choice == unset ? "Non précisée" : choice.rawValue
             cells.append(choiceButton(name, selected: choice == current, event: event(choice)))
             if cells.count == 2 {
                 row(cells, equal: true)
@@ -186,63 +249,29 @@ final class ContextPanel: UIView {
             }
         }
         if !cells.isEmpty { row(cells + [UIView()], equal: true) }
-        UIAccessibility.post(notification: .layoutChanged, argument: list.arrangedSubviews.first)
+        UIAccessibility.post(notification: .layoutChanged, argument: heading)
     }
 
     var refresh: (() -> Void)?
 
-    private func preview(_ text: String) {
-        let exchange = ContextExchange(text)
-        let turns = ContextExchange.confirmedTurns(in: text)
-        let count = turns.count == 1 ? "1 message" : "\(turns.count) messages"
-        previewHeader = note(turns.isEmpty ? "Aperçu · Texte libre" : "Aperçu · \(count)")
-        if exchange.isBlock {
-            note(text, primary: true)
-            row([action("Modifier le texte", event: .edit(0)), action("Effacer le texte", event: .remove(0))], equal: true)
-        } else {
-            for (index, line) in exchange.lines.enumerated() {
-                addBubble(line, index: index)
-            }
-        }
-        let hasAuthors = exchange.lines.contains { $0.speaker != nil }
-        let title = hasAuthors ? "J’ai vérifié le texte et les auteurs" : "J’ai vérifié le texte"
-        let consent = check(title, selected: verified)
-        consent.accessibilityIdentifier = "NuanceVerifyContext"
-        consent.addAction(UIAction { [weak self, weak consent] _ in
-            guard let self, let consent, consent.isDescendant(of: self) else { return }
+    func addConfirmation(_ title: String, valid: Bool) {
+        let button = check(title, selected: verified)
+        consent = button
+        button.isEnabled = valid
+        button.accessibilityIdentifier = "NuanceVerifyContext"
+        button.addAction(UIAction { [weak self, weak button] _ in
+            guard let self, let button, button === self.consent,
+                  button.isEnabled, button.isDescendant(of: self) else { return }
             self.verified.toggle()
-            self.updateCheck(consent, selected: self.verified)
+            self.updateCheck(button, selected: self.verified)
             self.allowApply(self.verified)
         }, for: .touchUpInside)
-        list.addArrangedSubview(consent)
-        if !exchange.isBlock, exchange.lines.count < 6 {
-            list.addArrangedSubview(action("Ajouter une ligne", event: .edit(nil), fill: soft))
-        }
-    }
-
-    private func addBubble(_ line: ContextExchange.Line, index: Int) {
-        let mine = line.speaker == .me
-        let name = mine ? "Moi" : (line.speaker == .other ? "Message reçu" : "Préciser l’auteur")
-        let speaker = action(name, event: .speaker(index))
-        speaker.accessibilityHint = "Changer l’auteur de cette ligne"
-        let edit = action("Modifier", event: .edit(index))
-        let remove = action("Effacer", event: .remove(index))
-        remove.accessibilityLabel = "Effacer la ligne \(index + 1)"
-        row([speaker, UIView(), edit, remove])
-        let bubble = textLabel(line.text, color: mine ? .white : .label)
-        let container = UIStackView(arrangedSubviews: [bubble])
-        container.directionalLayoutMargins = .init(top: 9, leading: 12, bottom: 9, trailing: 12)
-        container.isLayoutMarginsRelativeArrangement = true
-        paint { [blue, soft] in container.backgroundColor = mine ? blue : soft.resolvedColor(with: $0) }
-        container.layer.cornerRadius = 12
-        let inset = UIView()
-        inset.widthAnchor.constraint(equalToConstant: 26).isActive = true
-        row(mine ? [inset, container] : [container, inset])
+        list.addArrangedSubview(button)
     }
 }
 
-private extension ContextPanel {
-    func choiceButton(_ name: String, selected: Bool, event: Action) -> UIButton {
+extension ContextPanel {
+    private func choiceButton(_ name: String, selected: Bool, event: Action) -> UIButton {
         let cell = action("", event: event, fill: selected ? blue : soft)
         cell.accessibilityLabel = name
         if selected { cell.accessibilityTraits.insert(.selected) }
@@ -263,8 +292,9 @@ private extension ContextPanel {
     func action(_ title: String, event: Action, fill: UIColor? = nil) -> UIButton {
         let button = control(title, fill: fill)
         button.addAction(UIAction { [weak self, weak button] _ in
-            guard let self, let button, button.isDescendant(of: self) else { return }
+            guard let self, let button, button.isEnabled, button.isDescendant(of: self) else { return }
             if case .forget = event { self.remember = false }
+            self.focusIndex = event.targetLine
             self.perform?(event)
         }, for: .touchUpInside)
         return button
@@ -293,7 +323,7 @@ private extension ContextPanel {
         return button
     }
 
-    func check(_ title: String, selected: Bool) -> UIButton {
+    private func check(_ title: String, selected: Bool) -> UIButton {
         let check = control("  " + title)
         check.accessibilityLabel = title
         paint { check.setTitleColor(UIColor.label.resolvedColor(with: $0), for: .normal) }
@@ -304,26 +334,33 @@ private extension ContextPanel {
         return check
     }
 
-    func updateCheck(_ check: UIButton?, selected: Bool) {
+    private func updateCheck(_ check: UIButton?, selected: Bool) {
         check?.setImage(UIImage(systemName: selected ? "checkmark.square.fill" : "square"), for: .normal)
         check?.accessibilityValue = selected ? "Coché" : "Non coché"
     }
 
-    func addPicker(_ name: String, value: String?, id: String, open: @escaping () -> Void) {
+    private func picker(_ name: String, value: String?, id: String, open: @escaping () -> Void) -> UIButton {
         let button = control("")
         button.accessibilityIdentifier = id
         button.accessibilityLabel = name
         button.accessibilityValue = value ?? "Non précisée"
         let nameLabel = textLabel(name)
         let selection = textLabel(value ?? "Choisir", color: tint)
-        selection.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .semibold))
-        selection.textAlignment = .right
+        let fields = UIStackView(arrangedSubviews: [nameLabel, selection])
+        adapt.append { tight in
+            fields.axis = tight ? .vertical : .horizontal
+            fields.spacing = tight ? 0 : 4
+            nameLabel.font = .preferredFont(forTextStyle: tight ? .caption1 : .subheadline)
+            selection.textAlignment = tight ? .left : .right
+            selection.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(
+                for: .systemFont(ofSize: tight ? 13 : 15, weight: .semibold))
+        }
         let arrow = UIImageView(image: UIImage(systemName: "chevron.right"))
         arrow.setContentHuggingPriority(.required, for: .horizontal)
         arrow.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let stack = UIStackView(arrangedSubviews: [nameLabel, selection, arrow])
+        let stack = UIStackView(arrangedSubviews: [fields, arrow])
         nameLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-        stack.spacing = 6
+        stack.spacing = 4
         stack.alignment = .center
         stack.isUserInteractionEnabled = false
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -340,38 +377,22 @@ private extension ContextPanel {
             stack.trailingAnchor.constraint(equalTo: button.trailingAnchor),
             stack.topAnchor.constraint(equalTo: button.topAnchor, constant: 4),
             stack.bottomAnchor.constraint(equalTo: button.bottomAnchor, constant: -4),
-            nameLabel.widthAnchor.constraint(lessThanOrEqualTo: button.widthAnchor, multiplier: 0.38),
             separator.leadingAnchor.constraint(equalTo: button.leadingAnchor),
             separator.trailingAnchor.constraint(equalTo: button.trailingAnchor),
             separator.bottomAnchor.constraint(equalTo: button.bottomAnchor),
             separator.heightAnchor.constraint(equalToConstant: 0.5)
         ])
-        button.addAction(UIAction { _ in open() }, for: .touchUpInside)
-        list.addArrangedSubview(button)
+        button.addAction(UIAction { [weak self, weak button] _ in
+            guard let self, button?.isDescendant(of: self) == true else { return }
+            open()
+        }, for: .touchUpInside)
+        return button
     }
 
-    func textLabel(_ text: String, style: UIFont.TextStyle = .subheadline, color: UIColor = .label) -> UILabel {
-        let label = UILabel()
-        label.text = text
-        label.font = .preferredFont(forTextStyle: style)
-        label.adjustsFontForContentSizeCategory = true
-        label.numberOfLines = 0
-        paint { label.textColor = color.resolvedColor(with: $0) }
-        return label
-    }
-
-    func row(_ cells: [UIView], equal: Bool = false) {
-        let row = UIStackView(arrangedSubviews: cells)
-        row.spacing = 6
-        row.alignment = equal ? .fill : .center
-        if equal { row.distribution = .fillEqually }
-        list.addArrangedSubview(row)
-    }
-
-    @discardableResult
-    func note(_ text: String, primary: Bool = false) -> UILabel {
-        let label = textLabel(text, style: primary ? .subheadline : .footnote, color: primary ? .label : .secondaryLabel)
-        list.addArrangedSubview(label)
-        return label
+    func reveal(_ view: UIView, focus: UIView? = nil) {
+        layoutIfNeeded()
+        let target = view.convert(view.bounds, to: scroll)
+        scroll.scrollRectToVisible(target, animated: false)
+        UIAccessibility.post(notification: .layoutChanged, argument: focus ?? view)
     }
 }

@@ -176,11 +176,13 @@ final class NuanceTests: XCTestCase {
         XCTAssertEqual(ReadingCue.local("S’il te plaît, réponds-moi!").0, .pause)
     }
 
-    func testLastThreePerSpeakerPreserveOrder() {
+    func testLastSixTurnsPreserveOrderEvenWithSameAuthor() {
         var c = ContextBuffer()
         c.add("a", as: .me); c.add("b", as: .other); c.add("c", as: .me)
         c.add("d", as: .me); c.add("e", as: .other); c.add("f", as: .me)
-        XCTAssertEqual(c.turns.map(\.text), ["b", "c", "d", "e", "f"])
+        XCTAssertEqual(c.turns.map(\.text), ["a", "b", "c", "d", "e", "f"])
+        c.add("g", as: .me)
+        XCTAssertEqual(c.turns.map(\.text), ["b", "c", "d", "e", "f", "g"])
         c.clear(); XCTAssertTrue(c.turns.isEmpty)
     }
     func testExplicitLabelsOnly() {
@@ -255,7 +257,9 @@ final class NuanceTests: XCTestCase {
         context.add("b", as: .me)
         context.add("c", as: .me)
         context.add("d", as: .other)
-        XCTAssertFalse(context.swapAuthor(3))
+        XCTAssertTrue(context.swapAuthor(3))
+        XCTAssertEqual(context.turns.map(\.speaker), [.me, .me, .me, .me])
+        XCTAssertTrue(context.swapAuthor(3))
         XCTAssertEqual(context.turns.count, 4)
         context.remove(1)
         XCTAssertTrue(context.swapAuthor(2))

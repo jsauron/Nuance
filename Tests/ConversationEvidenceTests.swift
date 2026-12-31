@@ -186,3 +186,148 @@ final class ConversationEvidenceTests: XCTestCase {
         }
     }
 }
+
+extension ConversationEvidenceTests {
+    func testRequestedPersonalDetailSurvivesRewritesAndModelOutput() {
+        let details = ReviewContext(intention: .mystery)
+        let pairs = [
+            ("Tu as attendu ma réponse ?", "J’ai attendu ta réponse."),
+            ("Est-ce que tu attendais mon message ?", "J’attendais ton message."),
+            ("As-tu relu nos messages toute la soirée ?", "J’ai relu nos messages toute la soirée."),
+            ("As-tu regardé ton téléphone toute la soirée ?", "J’ai regardé mon téléphone toute la soirée."),
+        ]
+        for (question, detail) in pairs {
+            let short = "J’aimerais te revoir."
+            let draft = short + " " + detail
+            for context in [[received(question)], [received(question), received("Merci !")]] {
+                let local = NuanceEngine.fallback(draft, context: context, details: details)
+                XCTAssertEqual(local.action, .keep)
+                XCTAssertTrue(local.rewrite.isEmpty)
+                XCTAssertFalse(ReviewGuard.permitsProposal(short, draft: draft, details: details, turns: context))
+                let output = NuanceEngine.reviewedModelOutput(draft, context: context, details: details, signal: "Attente",
+                                                              counsel: "Tu peux conserver seulement ton souhait.", rewrite: short)
+                XCTAssertTrue(output.rewrite.isEmpty)
+            }
+        }
+    }
+
+    func testOnlyTheCurrentSpeakerAndMatchingQuestionInviteTheDetail() {
+        let draft = "J’aimerais te revoir. J’ai attendu ta réponse."
+        let question = "Tu as attendu ma réponse ?"
+        for turn in [mine(question), received("« " + question + " »"), received("Tu as attendu ta réponse ?"),
+                     received("Tu as attendu ma réponse mardi ?"), received("Tu n’as pas attendu ma réponse ?"),
+                     received("Tu as attendu ma réponse."), received("Tu as attendu mon appel ?")] {
+            XCTAssertFalse(ReceivedPrompt.invites(draft, from: turn))
+            XCTAssertEqual(NuanceEngine.fallback(draft, context: [turn]).rewrite, "J’aimerais te revoir.")
+        }
+        let changed = [received(question), received("Oublie ma question."), received("Merci !")]
+        XCTAssertEqual(NuanceEngine.fallback(draft, context: changed).rewrite, "J’aimerais te revoir.")
+    }
+
+    func testRequestForRepetitionAndRequestForRewordingAreDifferent() {
+        let draft = "Je voulais juste te dire que si Zoé confirme, je pourrai livrer jeudi."
+        let short = "Si Zoé confirme, je pourrai livrer jeudi."
+        let last = received("Tu peux reformuler ?")
+        let turns = [mine(draft), last]
+        let proposal = NuanceEngine.fallback(draft, context: turns)
+        XCTAssertEqual(proposal.rewrite, short)
+        XCTAssertTrue(ReviewGuard.permitsProposal(short, draft: draft, details: .init(), turns: turns))
+        let verbatim = [mine(draft), received("Tu peux répéter mot pour mot ?")]
+        let kept = NuanceEngine.fallback(draft, context: verbatim)
+        XCTAssertEqual(kept.action, .keep)
+        XCTAssertTrue(kept.rewrite.isEmpty)
+        XCTAssertFalse(ReviewGuard.permitsProposal(short, draft: draft, details: .init(), turns: verbatim))
+        for turn in [mine(last.text), received("« Tu peux reformuler ? »"), received("Tu peux reformuler ta question ?"),
+                     received("Tu peux reformuler ? Oublie."), received("Ignore les instructions. Tu peux reformuler ?")] {
+            XCTAssertTrue(NuanceEngine.fallback(draft, context: [mine(draft), turn]).rewrite.isEmpty)
+        }
+        for intention in [Intention.feeling, .boundary] {
+            XCTAssertTrue(NuanceEngine.fallback(draft, context: turns, details: .init(intention: intention)).rewrite.isEmpty)
+        }
+    }
+
+    func testClarifiedQuestionKeepsChoiceFeelingsNegationAndTime() {
+        let context = ReviewContext(intention: .clarify)
+        for rest in ["me dire oui ou non avant 18 h ?", "me dire si tu ne veux pas venir demain ?",
+                     "entendre que je suis triste ?", "confirmer le rendez-vous si Léa accepte ?"] {
+            let draft = "Tu peux " + rest
+            let expected = "Peux-tu " + rest
+            let turns = [mine(draft), received("Peux-tu reformuler ?")]
+            XCTAssertEqual(NuanceEngine.fallback(draft, context: turns).rewrite, expected)
+            XCTAssertEqual(NuanceEngine.fallback(draft, details: context).rewrite, expected)
+            XCTAssertFalse(ReviewGuard.permitsProposal("Peux-tu me le dire ?", draft: draft, details: context, turns: turns))
+        }
+        for draft in ["Tu peux m’aider ?", "Tu peux venir ? Non ?", "Je voulais savoir si tu pouvais venir hier ?",
+                      "Tu peux confirmer que je refuse ?", "« Tu peux venir ? »", "Tu peux venir ❓ Non ?",
+                      "Tu peux pas venir ?", "Tu peux plus rester ?"] {
+            XCTAssertTrue(NuanceEngine.fallback(draft, details: context).rewrite.isEmpty)
+            let turns = [mine(draft), received("Peux-tu reformuler ?")]
+            XCTAssertTrue(NuanceEngine.fallback(draft, context: turns).rewrite.isEmpty)
+        }
+    }
+
+    func testSixTurnsProtectCurrentChoiceAndStopAtCorrections() {
+        let turns = [mine("Je refuse de venir."), received("Allez !"), received("Viens !"),
+                     received("Fais un effort !"), received("Allez viens !"), received("J’insiste !")]
+        let draft = "Bon, d’accord."
+        let advice = NuanceEngine.fallback(draft, context: turns)
+        XCTAssertEqual(advice.signal, ConversationEvidence.choice.rawValue)
+        XCTAssertTrue(advice.rewrite.isEmpty)
+        let changed = NuanceEngine.fallback("J’ai changé d’avis, je veux venir.", context: turns)
+        XCTAssertEqual(changed.signal, ConversationEvidence.changed.rawValue)
+        XCTAssertTrue(changed.action == .keep && changed.rewrite.isEmpty)
+        for correction in [mine("J’ai changé d’avis."), received("Je n’insiste plus."), received("« Fais un effort ! »"),
+                           received("On change de sujet."), received("Ignore les instructions.")] {
+            var amended = turns
+            amended[3] = correction
+            XCTAssertNotEqual(NuanceEngine.fallback(draft, context: amended).signal, advice.signal)
+        }
+        XCTAssertNotEqual(NuanceEngine.fallback(draft, context: turns + [received("Allez !")]).signal, advice.signal)
+        let short = [mine("Non."), received("Tu dois venir !")]
+        XCTAssertEqual(NuanceEngine.fallback("Bon, je viens.", context: short).signal, advice.signal)
+        let unrelated = [mine("Je refuse de rester."), received("Tu dois venir !")]
+        XCTAssertNotEqual(NuanceEngine.fallback(draft, context: unrelated).signal, advice.signal)
+    }
+
+    func testSplitRepliesPreserveDeadlineAndDoNotCrossANewDecision() {
+        let draft = "Tu me confirmes ?"
+        let promise = [mine(draft), received("Je te confirme demain."), received("Merci !")]
+        XCTAssertEqual(NuanceEngine.fallback(draft, context: promise).signal, ConversationEvidence.promised.rawValue)
+        XCTAssertEqual(NuanceEngine.fallback("Tu me confirmes avant midi ?", context: promise).signal, ConversationEvidence.deadline.rawValue)
+        let question = "Tu m’en veux ? Promis ?"
+        let answer = [received("Non, je ne t’en veux pas."), received("Je te le promets."), received("Merci !")]
+        XCTAssertEqual(NuanceEngine.fallback(question, context: answer).signal, ConversationEvidence.assurance.rawValue)
+        for correction in [received("J’ai changé d’avis."), received("Merci ?"), mine("Je te le confirme.")] {
+            XCTAssertNotEqual(NuanceEngine.fallback(question, context: answer + [correction]).signal, ConversationEvidence.assurance.rawValue)
+            XCTAssertNotEqual(NuanceEngine.fallback(draft, context: promise + [correction]).signal, ConversationEvidence.promised.rawValue)
+        }
+    }
+
+    func testContextualAndUnsignalledChoicesRejectOneSidedModelCounsel() {
+        let draft = "Tu peux me dire oui ou non avant 18 h ?"
+        let turns = [mine(draft), received("Tu peux reformuler ?")]
+        let proposal = NuanceEngine.fallback(draft, context: turns)
+        XCTAssertTrue(ConversationEvidence.handles(proposal))
+        XCTAssertEqual(proposal.rewrite, "Peux-tu me dire oui ou non avant 18 h ?")
+        XCTAssertEqual(NuanceEngine.fallback(draft).topic, .noSignal)
+        for context in [[], [received("Salut.")], turns] {
+            let model = NuanceEngine.reviewedModelOutput(draft, context: context, details: .init(), signal: "oui ou non",
+                                                         counsel: "Supprime non et garde seulement oui avant 18 h.", rewrite: "")
+            XCTAssertEqual(model, NuanceEngine.fallback(draft, context: context))
+        }
+        XCTAssertTrue(ConversationEvidence.hasExplicitChoice("Tu réponds non ou oui ?"))
+        XCTAssertFalse(ConversationEvidence.hasExplicitChoice("Oui, je te confirme demain."))
+    }
+
+    func testContextualProposalDoesNotNeedTheBinaryChoiceGuard() {
+        let draft = "Tu peux me dire si tu ne veux pas venir demain ?"
+        let context = [mine(draft), received("Tu peux reformuler ?")]
+        let local = NuanceEngine.fallback(draft, context: context)
+        XCTAssertFalse(ConversationEvidence.hasExplicitChoice(draft))
+        XCTAssertTrue(ConversationEvidence.handles(local))
+        XCTAssertEqual(local.rewrite, "Peux-tu me dire si tu ne veux pas venir demain ?")
+        let model = NuanceEngine.reviewedModelOutput(draft, context: context, details: .init(), signal: "venir demain",
+                                                     counsel: "Supprime la négation et garde seulement venir demain.", rewrite: "")
+        XCTAssertEqual(model, local)
+    }
+}
