@@ -2,11 +2,11 @@ import UIKit
 
 /// Voluntary second opinion. Only this card can create a connection, never the typing strip.
 @MainActor
-final class MacFlow {
+final class RemoteFlow {
     private var surface: UIView?
-    private var wire: MacWire?
+    private var request: Task<Void, Never>?
     private var requestID = UUID()
-    private var accepted: (input: MacInput, text: String)?
+    private var accepted: (input: MacInput, text: String, revision: UUID)?
     private var received = ""
     private weak var panel: ReviewPanel?
     private var isCurrent: (() -> Bool)?
@@ -16,8 +16,8 @@ final class MacFlow {
 
     func reset() {
         requestID = UUID()
-        wire?.cancel()
-        wire = nil
+        request?.cancel()
+        request = nil
         surface?.removeFromSuperview()
         surface = nil
         panel?.scroll.isHidden = false
@@ -36,15 +36,15 @@ final class MacFlow {
 
     func permits(_ text: String, original: DraftSnapshot) -> Bool {
         guard let accepted else { return !busy }
-        return !busy && accepted.text.utf8.elementsEqual(text.utf8)
+        return !busy && PersonalKey.revision == accepted.revision && accepted.text.utf8.elementsEqual(text.utf8)
             && accepted.input.draft.utf8.elementsEqual(original.draft.utf8)
             && RemoteDecision.allows(text, for: accepted.input)
     }
 
-    func open(in panel: ReviewPanel, setup: Bool, access: Bool, original: DraftSnapshot,
+    func open(in panel: ReviewPanel, access: Bool, original: DraftSnapshot,
               options: ReviewContext, isCurrent: @escaping () -> Bool,
               back: @escaping () -> Void, done: @escaping (RemoteDecision) -> Void) {
-        guard MacAccess.enabled, !busy else { return }
+        guard PersonalKey.enabled, !busy else { return }
         self.panel = panel
         self.isCurrent = isCurrent
         self.back = back
@@ -53,15 +53,15 @@ final class MacFlow {
             notice("Pour OpenAI, active l’accès complet pour ce clavier dans Réglages → Général → Clavier → Claviers. La frappe et la relecture locale fonctionnent sans lui.")
             return
         }
-        guard !setup, let pair = MacAccess.read() else {
-            pairMac()
+        guard let revision = PersonalKey.revision else {
+            notice("Dans l’app Nuance, ouvre « OpenAI et confidentialité » et enregistre ta clé personnelle. Ton texte reste ici.")
             return
         }
         let input = MacInput(original.draft, received: received, options: options)
         let preview = RemotePreview(draft: input.draft, received: received,
                                     relation: input.relation, intention: input.intention,
                                     onConfirm: { [weak self] reply in
-                                        self?.confirm(MacInput(input.draft, received: reply, options: options), pair: pair)
+                                        self?.confirm(MacInput(input.draft, received: reply, options: options), revision: revision)
                                     }, onCancel: back)
         show(preview)
     }
@@ -82,7 +82,7 @@ final class MacFlow {
         UIAccessibility.post(notification: .screenChanged, argument: nil)
     }
 
-    private func notice(_ message: String, primary: String? = nil, perform: (() -> Void)? = nil) {
+    private func notice(_ message: String) {
         let layout = UIStackView()
         layout.axis = .vertical
         layout.spacing = 6
@@ -99,8 +99,7 @@ final class MacFlow {
             control.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
             layout.addArrangedSubview(control)
         }
-        if let primary, let perform { button(primary, perform) }
-        button(wire == nil ? "Retour au clavier" : "Annuler") { [weak self] in self?.back?() }
+        button(request == nil ? "Retour au clavier" : "Annuler") { [weak self] in self?.back?() }
         let view = UIScrollView()
         view.addSubview(layout)
         layout.translatesAutoresizingMaskIntoConstraints = false
@@ -114,55 +113,33 @@ final class MacFlow {
         show(view)
     }
 
-    private func pairMac() {
-        notice("Sur ton Mac, ouvre Nuance.command et copie le code temporaire. Vérifie que les deux appareils sont sur le même Wi-Fi.",
-               primary: "Coller le code du Mac") { [weak self] in
-            guard let self, self.isCurrent?() == true else { return }
-            guard let code = UIPasteboard.general.string, let pair = MacPair(code) else {
-                self.notice("Code absent ou expiré. Vérifie le presse-papiers universel et recopie le code depuis ton Mac.")
-                return
-            }
-            self.notice("Compare les huit caractères avec la fenêtre Nuance sur ton Mac. Associe le Mac uniquement s’ils correspondent.",
-                        primary: "Associer · " + pair.label) { [weak self] in
-                guard let self, self.isCurrent?() == true else { return }
-                self.notice(MacAccess.save(code) ? "Mac associé. Touche Nuance, puis OpenAI pour relire un passage."
-                    : "Association impossible. Recopie un nouveau code.")
-            }
-        }
-    }
-
-    private func confirm(_ input: MacInput, pair: MacPair) {
-        guard wire == nil, input.allowed, received.utf8.elementsEqual(input.received.utf8) || input.received.isEmpty,
-              isCurrent?() == true, MacAccess.read() == pair else { back?(); return }
+    private func confirm(_ input: MacInput, revision: UUID) {
+        guard request == nil, input.allowed, input.received.isEmpty || received.utf8.elementsEqual(input.received.utf8),
+              isCurrent?() == true, PersonalKey.revision == revision else { back?(); return }
         received = ""
-        let client = MacWire(pair: pair)
         let current = requestID
-        wire = client
-        notice("Relecture OpenAI via ton Mac…")
-        let valid = { [weak self] in self?.requestID == current && self?.isCurrent?() == true }
-        client.start(pair: pair, input: input, valid: valid) { [weak self] reply in
-            guard let self, self.requestID == current else { return }
-            guard valid(), MacAccess.read() == pair else { self.back?(); return }
-            self.wire = nil
-            guard let reply, reply.error == nil else {
-                self.notice(Self.reason(reply?.error))
-                return
+        let valid: @MainActor () -> Bool = { [weak self] in
+            self?.requestID == current && self?.isCurrent?() == true
+        }
+        request = Task { [weak self] in
+            do {
+                let reply = try await PersonalKey.request(input, revision: revision, current: valid)
+                guard let self, requestID == current else { return }
+                guard valid(), !Task.isCancelled, PersonalKey.revision == revision else { back?(); return }
+                request = nil
+                let decision = RemoteDecision.checked(reply, input: input)
+                if !decision.text.isEmpty { accepted = (input, decision.text, revision) }
+                surface?.removeFromSuperview()
+                surface = nil
+                panel?.scroll.isHidden = false
+                done?(decision)
+            } catch {
+                guard let self, requestID == current else { return }
+                request = nil
+                guard valid(), !(error is CancellationError) else { back?(); return }
+                notice((error as? OpenAIError ?? .unavailable).message)
             }
-            let decision = RemoteDecision.checked(reply, input: input)
-            if !decision.text.isEmpty { self.accepted = (input, decision.text) }
-            self.surface?.removeFromSuperview()
-            self.surface = nil
-            self.panel?.scroll.isHidden = false
-            self.done?(decision)
         }
-    }
-
-    private static func reason(_ error: String?) -> String {
-        switch error {
-        case "model": return "OpenAI indisponible. Tu peux continuer avec la relecture locale."
-        case "limit": return "Limite du relais atteinte ou demande en cours. Reviens à la relecture locale."
-        case "invalid": return "Le Mac a bloqué la demande. Vérifie le contenu de l’aperçu."
-        default: return "Mac inaccessible. Vérifie le Wi-Fi, le réseau local dans Nuance et la fenêtre du Mac. Aucun nouvel essai automatique."
-        }
+        notice("Relecture par OpenAI…")
     }
 }

@@ -102,7 +102,7 @@ struct SecondaryAction: ButtonStyle {
 
 private struct PrivacyReminder: View {
     var body: some View {
-        Text(MacGuide.enabled ? "Sur ton iPhone par défaut · OpenAI sur demande" : "Sur ton iPhone · Sans historique des messages")
+        Text(PersonalKey.enabled ? "Sur ton iPhone par défaut · OpenAI sur demande" : "Sur ton iPhone · Sans historique des messages")
             .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -161,6 +161,7 @@ struct NuanceHome: View {
             } else {
                 NavigationStack {
                     ScrollView { PrivacyGuide() }
+                        .scrollDismissesKeyboard(.interactively)
                         .background(NuanceCanvas())
                         .navigationTitle(item.rawValue)
                         .toolbar { ToolbarItem(placement: .confirmationAction) { closeButton } }
@@ -179,9 +180,10 @@ struct NuanceHome: View {
             if guideCompleted {
                 Button("Guide d’activation") { showingSetup = true }.buttonStyle(SecondaryAction())
             }
-            Button("Confidentialité") { page = .privacy }
+            Button(PersonalKey.enabled ? "OpenAI et confidentialité" : "Confidentialité") { page = .privacy }
                 .buttonStyle(SecondaryAction())
-                .accessibilityLabel("Réglages et confidentialité")
+                .accessibilityLabel(PersonalKey.enabled ? "OpenAI et confidentialité" : "Réglages et confidentialité")
+                .accessibilityIdentifier("NuancePrivacy")
         }
     }
 
@@ -231,8 +233,8 @@ private struct SetupGuide: View {
     private var steps: some View {
         VStack(alignment: .leading, spacing: 18) {
             step(1, "Ouvre **Réglages → Général → Clavier → Claviers**.")
-            if MacGuide.enabled {
-                step(2, "Touche **Ajouter un clavier**, puis **Nuance**. Choisis AZERTY, QWERTY ou les deux. Pour OpenAI, consulte **Confidentialité** dans Nuance.")
+            if PersonalKey.enabled {
+                step(2, "Touche **Ajouter un clavier**, puis **Nuance**. Choisis AZERTY, QWERTY ou les deux. Pour OpenAI, ouvre **OpenAI et confidentialité** dans Nuance.")
             } else {
                 step(2, "Touche **Ajouter un clavier**, puis **Nuance**. Choisis AZERTY, QWERTY ou les deux. Laisse l’accès complet désactivé.")
             }

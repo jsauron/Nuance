@@ -128,8 +128,8 @@ extension ReviewPanel {
         keep.accessibilityHint = "Revenir au clavier sans modifier le message"
         remote.accessibilityIdentifier = "NuanceRemote"
         remote.setTitle("OpenAI", for: .normal)
-        remote.accessibilityHint = "Voir le contenu avant tout envoi via ton Mac"
-        remote.isHidden = !MacAccess.enabled
+        remote.accessibilityHint = "Vérifier le texte avant de le transmettre à OpenAI"
+        remote.isHidden = !PersonalKey.enabled
         context.accessibilityIdentifier = "NuanceReviewContext"
         context.setTitle(" Contexte", for: .normal)
         context.accessibilityLabel = "Contexte"
@@ -283,7 +283,7 @@ extension ReviewPanel {
         otherVersion = text.alternative.map { ($0, text.localOrigin) }
         another.isHidden = otherVersion == nil
         another.setTitle("Version locale", for: .normal)
-        remote.isHidden = !MacAccess.enabled
+        remote.isHidden = !PersonalKey.enabled
         actions.isHidden = false
         divider.isHidden = false
         keep.isHidden = false
@@ -386,7 +386,7 @@ extension ReviewPanel {
         badge.text = "  " + kind.rawValue + "  "
         badge.backgroundColor = kind.ink
         heading.isHidden = false
-        source.text = "OpenAI · via ton Mac"
+        source.text = "OpenAI · GPT-5.4 mini"
         keep.isHidden = false
         keep.setTitle(choice.text.isEmpty ? "Retour au clavier" : "Garder mes mots", for: .normal)
         updateLayout(presentationTraits)

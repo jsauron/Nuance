@@ -88,7 +88,7 @@ final class RemotePreview: UIView {
         } else if hasReceived {
             list.addArrangedSubview(label("Le message reçu reste sur l’iPhone.", style: .footnote))
         }
-        let note = "Ton Mac transmet cet aperçu à OpenAI. Retire les détails sensibles. Pour prévenir les abus, OpenAI peut conserver ces données jusqu’à 30 jours par défaut."
+        let note = "Seul cet aperçu sera envoyé à OpenAI. Appel facturé. Conservation possible jusqu’à 30 jours par défaut pour prévenir les abus."
         let disclosure = label(note, style: .footnote)
         self.disclosure = disclosure
         disclosure.accessibilityIdentifier = "NuanceRemoteDisclosure"

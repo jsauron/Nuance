@@ -7,7 +7,7 @@ import sys
 
 GALLERIES = {
     "RemotePreviewTests": ("remote", "remote-share", "remote-blocked"),
-    "HomeGallery": ("home", "amitie", "crush", "guide", "trial", "trial-applied",
+    "HomeGallery": ("key", "home", "amitie", "crush", "guide", "trial", "trial-applied",
                     "trial-preview", "trial-confirmed", "trial-masked"),
     "KeyboardGallery": ("mac-result", "mac-question", "typing", "suggestion", "review", "pause", "card", "context", "compact",
                         "unselected", "ambiguous", "undo", "import", "relations", "intentions",

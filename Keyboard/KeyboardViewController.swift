@@ -1,7 +1,7 @@
 import UIKit
 
 final class KeyboardViewController: UIInputViewController {
-    private let mac = MacFlow()
+    private let remoteFlow = RemoteFlow()
     private var documentID: UUID?
     private var analysisTask: Task<Void, Never>?
     private var generation = 0
@@ -205,12 +205,12 @@ final class KeyboardViewController: UIInputViewController {
         if !reading.isHidden, let original = reviewSnapshot {
             let current = snapshot
             if original == current { return }
-            if showingResult, !mac.busy, original.acceptsSelection(current, replacement: rewrite) {
+            if showingResult, !remoteFlow.busy, original.acceptsSelection(current, replacement: rewrite) {
                 selectedSnapshot = current; reviewSnapshot = current
                 enableProposal()
                 return
             }
-            if showingResult, !mac.busy, !rewrite.isEmpty, original.sameVisibleDraft(as: current) {
+            if showingResult, !remoteFlow.busy, !rewrite.isEmpty, original.sameVisibleDraft(as: current) {
                 reviewPanel.requireSelection(ambiguous: false, partial: current.hasSelection)
                 return
             }
@@ -288,7 +288,7 @@ final class KeyboardViewController: UIInputViewController {
         // Every edit invalidates work immediately, but a hidden clean card
         // needs no further UIKit writes while both thumbs are typing.
         let resetCard = isViewLoaded && (!reading.isHidden || showingResult || !rewrite.isEmpty)
-        if resetCard { mac.reset() }
+        if resetCard { remoteFlow.reset() }
         discardUndo()
         insertionCheck?.cancel()
         insertionCheck = nil
@@ -1013,7 +1013,9 @@ final class KeyboardViewController: UIInputViewController {
             present(local.withReason("Texte trop court pour l’IA"), original: original, options: options, turns: turns)
             return
         }
-        if turns.isEmpty && NuanceEngine.readyLocally(local, details: options) {
+        // With a personal key, show the local card and its OpenAI button
+        // immediately. Don't queue a second model before the voluntary review.
+        if PersonalKey.ready(hasFullAccess) || (turns.isEmpty && NuanceEngine.readyLocally(local, details: options)) {
             present(local, original: original, options: options, turns: turns)
             return
         }
@@ -1043,7 +1045,7 @@ final class KeyboardViewController: UIInputViewController {
             showKeys(notice: "Le texte a changé · relance Nuance")
             return
         }
-        if MacAccess.enabled { startContextTimer(); mac.offer(turns) }
+        if PersonalKey.enabled { startContextTimer(); remoteFlow.offer(turns) }
         renderReview(advice, original: original, options: options,
                      alternative: turns.isEmpty ? alternative : nil, turns: turns)
         if !rewrite.isEmpty && !proposal.isEnabled && hasFullAccess { showCopyButton() }
@@ -1075,7 +1077,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private func previewVariant(_ value: String) -> Bool {
         guard checkLifetime(interaction: true) else { return false }
-        guard attached, showingResult, !mac.busy, !reading.isHidden, !proposal.isHidden,
+        guard attached, showingResult, !remoteFlow.busy, !reading.isHidden, !proposal.isHidden,
               let original = reviewSnapshot, original == snapshot else { return false }
         if proposal.isEnabled {
             guard selectedSnapshot == original, original.canReplace(snapshot, with: value) else { return false }
@@ -1094,8 +1096,8 @@ final class KeyboardViewController: UIInputViewController {
     private func copyProposal() {
         guard checkLifetime(interaction: true) else { return }
         checkDocument()
-        guard attached, showingResult, !mac.busy, hasFullAccess, !rewrite.isEmpty, !apply.isHidden,
-              let original = reviewSnapshot, original == snapshot else { return }
+        guard attached, showingResult, !remoteFlow.busy, hasFullAccess, !rewrite.isEmpty, !apply.isHidden,
+              let original = reviewSnapshot, original == snapshot, remoteFlow.permits(rewrite, original: original) else { return }
         UIPasteboard.general.setItems([["public.utf8-plain-text": rewrite]],
                                       options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(60)])
         status.text = "Copie locale · colle dans la sélection"
@@ -1109,7 +1111,7 @@ final class KeyboardViewController: UIInputViewController {
         let current = snapshot
         let value = rewrite
         guard original == selectedSnapshot, original.canReplace(current, with: value),
-              mac.permits(value, original: original),
+              remoteFlow.permits(value, original: original),
               original.canReplace(snapshot, with: value) else {
             closeChangedReview(); return
         }
@@ -1470,7 +1472,7 @@ private extension KeyboardViewController {
     func mountCardIfNeeded() {
         guard reading.arrangedSubviews.isEmpty else { return }
         reviewPanel.mount(reading, in: view, above: keys)
-        reviewPanel.remote.addAction(UIAction { [weak self] _ in self?.openMac(setup: false) }, for: .touchUpInside)
+        reviewPanel.remote.addAction(UIAction { [weak self] _ in self?.openRemote() }, for: .touchUpInside)
         reviewPanel.keep.addAction(UIAction { [weak self] _ in self?.returnToTyping() }, for: .touchUpInside)
         reviewPanel.context.addAction(UIAction { [weak self] _ in self?.showContext() }, for: .touchUpInside)
         reading.addArrangedSubview(panel)
@@ -1604,43 +1606,30 @@ private extension KeyboardViewController {
 extension KeyboardViewController {
     func refreshMenuContext() { if importing { updateContextLabel() } }
 
-    func finishUnpairing(_ success: Bool) {
-        if attached, !editingContext { showKeys(notice: success ? "Association supprimée" : "Suppression impossible · arrête le relais sur ton Mac") }
-    }
-
-    func openMac(setup: Bool) {
-        guard attached, MacAccess.enabled, !editingContext, !importing, !mac.busy, checkLifetime() else { return }
-        if setup {
-            invalidate()
-            clearContext()
-            showCard("")
-            reviewSnapshot = snapshot
-            fullCard.isActive = true
-            strip.alpha = 0
-            startContextTimer()
-        }
-        guard let original = reviewSnapshot, original == snapshot, setup || showingResult else { closeChangedReview(); return }
+    func openRemote() {
+        guard attached, PersonalKey.enabled, !editingContext, !importing, !remoteFlow.busy, checkLifetime() else { return }
+        guard let original = reviewSnapshot, original == snapshot, showingResult else { closeChangedReview(); return }
         let token = generation
         apply.isHidden = true
-        mac.open(in: reviewPanel, setup: setup, access: hasFullAccess, original: original, options: details,
-                 isCurrent: { [weak self] in
-                     guard let self, self.attached, self.generation == token, self.viewIfLoaded?.window != nil,
-                           self.checkLifetime(), self.hasFullAccess else { return false }
-                     return self.snapshot == original
-                 }, back: { [weak self] in self?.returnToTyping() }, done: { [weak self] decision in
-                     guard let self, self.attached, self.generation == token, self.snapshot == original else { return }
-                     self.reviewPanel.remoteResult(decision)
-                     self.rewrite = decision.text
-                     self.selectedSnapshot = nil
-                     guard !decision.text.isEmpty else { return }
-                     if original.canReplace(original, with: decision.text) {
-                         self.selectedSnapshot = original
-                         self.enableProposal()
-                     } else {
-                         self.reviewPanel.requireSelection(ambiguous: original.hasSelection)
-                         if self.hasFullAccess { self.showCopyButton() }
-                     }
-                 })
+        remoteFlow.open(in: reviewPanel, access: hasFullAccess, original: original, options: details,
+                        isCurrent: { [weak self] in
+                            guard let self, self.attached, self.generation == token, self.viewIfLoaded?.window != nil,
+                                  self.checkLifetime(), self.hasFullAccess else { return false }
+                            return self.snapshot == original
+                        }, back: { [weak self] in self?.returnToTyping() }, done: { [weak self] decision in
+                            guard let self, self.attached, self.generation == token, self.snapshot == original else { return }
+                            self.reviewPanel.remoteResult(decision)
+                            self.rewrite = decision.text
+                            self.selectedSnapshot = nil
+                            guard !decision.text.isEmpty else { return }
+                            if original.canReplace(original, with: decision.text) {
+                                self.selectedSnapshot = original
+                                self.enableProposal()
+                            } else {
+                                self.reviewPanel.requireSelection(ambiguous: original.hasSelection)
+                                if self.hasFullAccess { self.showCopyButton() }
+                            }
+                        })
     }
 }
 

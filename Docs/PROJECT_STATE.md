@@ -4,7 +4,7 @@
 
 ## État du développement
 
-**Essai interne sur demande** · [OpenAI via le Mac](AI/ESSAI_MAC.md). La version habituelle reste locale. Préparation dédiée via le paramètre trial de TestFlight. Confirmer la disponibilité Apple puis vérifier l’association et la sélection dans les deux claviers sur iPhone. Les résultats de développement sur 16 cas ne constituent pas une recette physique.
+**Priorité unique** · Tester [la clé personnelle sur iPhone](AI/CLE_IPHONE.md) dans la bêta interne. Le [build 30](https://github.com/jsauron/Nuance/actions/runs/53026753571) utilisait un relais Mac. Les deux extensions ont fini par démarrer directement après des échecs intermittents en simulation. La suite simplifie la connexion, conserve la validation de sélection et exige le même groupe du Trousseau dans les trois signatures. Recette physique ouverte.
 
 Le [build interne 29](https://github.com/jsauron/Nuance/actions/runs/52927714906) est disponible dans TestFlight, confirmé par Apple. La révision `a347f2e` inclut UX06 à UX10, les deux dispositions et le moteur local. Sur simulateur, 120 tests de l’app, deux parcours d’interface et démarrage direct des deux claviers réussis. La [recette physique](TESTS.md) reste ouverte dans Notes, Messages et WhatsApp. Prévoir la migration au SDK iOS 27 avant avril 2027 (avertissement ITMS-90725).
 
@@ -36,8 +36,8 @@ Les phases ordonnent les travaux. Les lots L01 à L08 désignent les modules et 
 | 2 · Fidélité | L06. Deux expériences écartées. Le blocage des propositions utiles reste ouvert | Mesurer séparément le découpage, la résolution des référents et la fidélité sur de nouvelles familles relues. Préserver refus, aide, négation, date, condition, consentement et choix actuel. |
 | 3 · Contexte | L05. Repères, aperçu et chronologie intégrés sur les formes couvertes | Vérifier l’import de captures, les interruptions et l’isolation en messagerie sur iPhone. Évaluer les changements de sujet et demandes implicites sur des échanges inédits. |
 | 4 · Détection | L04. Couverture insuffisante sur variantes inédites | Comparer D01–16 et témoins sur familles séparées. Vérifier les omissions et fausses alertes à vitesse de frappe constante. |
-| 5 · Bêta interne volontaire | Relais Mac sur Wi-Fi | Valider la relecture sur appareil et la fidélité sur un échantillon indépendant. Garder la V1 standard locale. Hébergement ultérieur à décider. |
+| 5 · Bêta interne volontaire | Clé personnelle sur iPhone | Valider la relecture sur appareil et la fidélité sur un échantillon indépendant. Garder la V1 standard locale. Hébergement ultérieur à décider. |
 | 6 · Finalisation complète du front | L02, L03, L05 à L07. [Matrice UX](FRONT.md) ouverte | Vérifier app, AZERTY et QWERTY en clair et sombre avec gestes, erreurs et accessibilité. |
-| 7 · Qualification | L08. Bêta interne 29 disponible, recette incomplète | Valider les suites sur la même révision avant envoi interne. Vérifier le traitement Apple et la recette Notes, Messages et WhatsApp avant diffusion élargie. |
+| 7 · Qualification | L08. Bêta interne 30 disponible, recette incomplète | Valider les suites sur la même révision avant envoi interne. Vérifier le traitement Apple et la recette Notes, Messages et WhatsApp avant diffusion élargie. |
 
 Réserver KeyboardViewController.swift à une seule branche. Actualiser les preuves à chaque lot. Garder les résultats de laboratoire, le rendu natif et les mesures sur appareil séparés.

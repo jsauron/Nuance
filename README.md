@@ -19,7 +19,7 @@ Grâce à une architecture d’IA hybride embarquée, Nuance analyse les formula
 
 Avec justesse, spontanéité et authenticité.
 
-> **Bêta interne facultative** · [Tester OpenAI via le Mac](Docs/AI/ESSAI_MAC.md). La frappe et la première analyse restent locales. Dans cette bêta uniquement, chaque relecture distante nécessite un aperçu et une confirmation.
+> **Bêta interne facultative** · [Configurer sa clé OpenAI sur iPhone](Docs/AI/CLE_IPHONE.md). La frappe et la première analyse restent locales. Dans cette bêta uniquement, chaque relecture distante nécessite un aperçu et une confirmation.
 
 ## Une intelligence qui s’adapte à l’intention
 
@@ -29,7 +29,7 @@ Avec justesse, spontanéité et authenticité.
 | **Réserve & aura** | Préserver une part de mystère et se dévoiler à son rythme. |
 | **Intelligence contextuelle** | Tenir compte de la relation, des échanges volontairement partagés et de l’intention. |
 | **Reformulation personnalisée** | Trouver les mots justes en préservant sa voix, ses émotions et ses limites. |
-| **Confidentialité native** | Bénéficier d’un traitement local, sans historique de conversations ni transmission à un serveur d’IA. |
+| **Confidentialité native** | Garder la frappe et les alertes sur l’iPhone. La bêta personnelle permet un second avis externe sur accord explicite. |
 
 ## Une IA conçue pour comprendre quand intervenir
 

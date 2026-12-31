@@ -24,13 +24,13 @@ struct PrivacyGuide: View {
     @State private var saved = ContextPreferences.saved
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            if MacGuide.enabled { MacGuide() }
+            if PersonalKey.enabled { PersonalKeyGuide() }
             VStack(alignment: .leading, spacing: 14) {
                 Label("Confidentialité", systemImage: "lock.shield").font(.title2.bold())
-                LabeledContent("Analyse distante", value: MacGuide.enabled ? "OpenAI sur demande" : "Aucune")
-                LabeledContent(MacGuide.enabled ? "Historique dans Nuance" : "Messages enregistrés", value: "Aucun")
-                LabeledContent("IA dans l’app", value: model)
-                Button(probe == nil ? "Tester l’IA de l’app" : "Test en cours…") {
+                LabeledContent("Analyse distante", value: PersonalKey.enabled ? "OpenAI sur demande" : "Aucune")
+                LabeledContent(PersonalKey.enabled ? "Historique dans Nuance" : "Messages enregistrés", value: "Aucun")
+                LabeledContent("IA locale dans l’app", value: model)
+                Button(probe == nil ? "Tester l’IA locale" : "Test en cours…") {
                     probe = Task {
                         let result = await NuanceEngine.probe()
                         guard !Task.isCancelled else { return }
@@ -40,7 +40,7 @@ struct PrivacyGuide: View {
                 }.disabled(probe != nil)
                     .onDisappear { probe?.cancel(); probe = nil }
                 Text("Le test utilise un exemple fictif. Dans le clavier, touche Réglages, puis « Tester l’IA du clavier ».").font(.caption)
-                LabeledContent("Accès complet", value: MacGuide.enabled ? "Facultatif" : "Non demandé")
+                LabeledContent("Accès complet", value: PersonalKey.enabled ? "Facultatif" : "Non demandé")
                 Text("Les réglages de chaque clavier indiquent son état et ses préférences.").font(.footnote).foregroundStyle(.secondary)
                 Divider()
                 Toggle("Expiration des choix après 24 h", isOn: $expiration)
@@ -60,7 +60,7 @@ struct PrivacyGuide: View {
             Hint(icon: "eye.slash", title: "Seulement ce que tu partages", bodyText: "Le clavier ne parcourt pas tes conversations. Il lit la sélection ou un extrait du champ de saisie. Il ne consulte le presse-papiers que si tu demandes un collage.")
             Hint(icon: "hand.raised", title: "Sans accès complet", bodyText: "Les deux claviers fonctionnent avec les permissions standard prévues. Si iOS refuse le collage dans le clavier, utilise l’essai privé de l’app.")
             Hint(icon: "bookmark", title: "Reprendre tes choix", bodyText: "Tu peux mémoriser une relation et une intention sans nom ni message. Reprendre les applique à ta demande. Oublier les supprime. L’app et chaque clavier ont leurs propres choix.")
-            Hint(icon: "eraser", title: "Aucun historique dans Nuance", bodyText: "Le contexte importé s’efface après l’analyse ou à la fermeture du clavier. L’icône à trois couches signale quand le contexte est actif. Ferme le clavier avant de changer de conversation. Le presse-papiers reste géré par iOS.")
+            Hint(icon: "eraser", title: "Aucun historique dans Nuance", bodyText: "Le contexte est temporaire. Il s’efface à la fermeture du clavier ou à l’expiration de la session. L’icône à trois couches signale quand le contexte est actif. Ferme le clavier avant de changer de conversation. Le presse-papiers reste géré par iOS.")
         }.frame(maxWidth: 550).padding(20)
     }
 }

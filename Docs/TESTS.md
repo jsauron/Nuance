@@ -2,7 +2,7 @@
 
 ## Bêta interne
 
-Exécuter aussi la [recette OpenAI sur Wi-Fi](AI/ESSAI_MAC.md) avec les deux dispositions, sans accès complet puis avec association. Fermer le clavier en cours de réponse, couper le Wi-Fi et révoquer le Mac. Aucun envoi automatique ni réemploi dans le fil suivant.
+Suivre la [recette OpenAI sur iPhone](AI/CLE_IPHONE.md) dans les deux claviers. Sans clé, sans accès complet ou hors ligne, vérifier le maintien de la frappe. Avec clé, vérifier le test fictif, la suppression, les erreurs et le refus de tout résultat périmé.
 
 ## Recette courte
 

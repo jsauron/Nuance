@@ -1,5 +1,4 @@
 import Foundation
-import Security
 
 // The relay credential is random, short-lived and valid only for a single
 // pinned server. It cannot be used with the OpenAI API.
@@ -32,42 +31,5 @@ struct MacPair: Equatable {
         guard octets.count == 4, octets.map({ String($0) }).joined(separator: ".") == text else { return false }
         return octets[0] == 10 || (octets[0] == 192 && octets[1] == 168) ||
             (octets[0] == 172 && (16 ... 31).contains(octets[1]))
-    }
-}
-
-enum MacAccess {
-    static var enabled: Bool { Bundle.main.object(forInfoDictionaryKey: "NuanceRemoteTrial") as? Bool == true }
-
-    private static var query: [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: "Nuance.MacPair",
-         kSecAttrAccount as String: "trial",
-         kSecAttrSynchronizable as String: false]
-    }
-
-    @discardableResult
-    static func forget() -> Bool {
-        let status = SecItemDelete(query as CFDictionary)
-        return status == errSecSuccess || status == errSecItemNotFound
-    }
-
-    static func save(_ code: String) -> Bool {
-        guard enabled, MacPair(code) != nil else { return false }
-        var attributes = query
-        attributes[kSecValueData as String] = Data(code.utf8)
-        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        guard forget() else { return false }
-        return SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess
-    }
-
-    static func read() -> MacPair? {
-        guard enabled else { return nil }
-        var search = query
-        search[kSecReturnData as String] = true
-        var result: CFTypeRef?
-        guard SecItemCopyMatching(search as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data else { return nil }
-        guard let pair = MacPair(String(decoding: data, as: UTF8.self)) else { forget(); return nil }
-        return pair
     }
 }
