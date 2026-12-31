@@ -84,6 +84,20 @@ class CandidateTests(unittest.TestCase):
             (row("Je peux passer mercredi.", "Je viens jeudi."), "facts"),
         ])
 
+    def test_reconsideration_and_qualifiers(self):
+        self.check_rows([
+            (row("Je vais le regretter mais je quitte le club.", "Je quitte le club."), "protected"),
+            (row("Je veux le faire… enfin je ne sais plus.", "Je veux le faire."), "protected"),
+            (row("Je passe…", "Je vais passer."), "invalid_text"),
+            (row("Je te le dis… ça me plaît beaucoup.", "Ça me plaît beaucoup."), "semantic_review"),
+            (row("Je suis la plus pénible, tu viens avec moi ?", "Tu viens avec moi ?"), "semantic_review"),
+            (row("Je ne t’en parle plus, promis.", "Je t’en parle, promis."), "choice"),
+            (row("Il reste 4 heures environ.", "Il reste 4 jours."), "facts"),
+            (row("Il reste trois heures.", "Il reste trois minutes."), "facts"),
+            (row("On se voit à 15h30.", "On se voit à 15 30."), "facts"),
+            (row("Je compte les heures, on peut se voir ?", "On peut se voir ?"), "semantic_review"),
+        ])
+
     def test_incomplete_or_ambiguous_batch_fails_without_echo(self):
         repeated = row("Exemple fictif.", "Autre exemple.")
         for batch in ([{"draft": "fragment fictif"}], [repeated, repeated]):

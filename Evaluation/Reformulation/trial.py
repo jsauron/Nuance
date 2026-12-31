@@ -19,8 +19,8 @@ from provider import MODEL, _authorize, _compact, _key, _unique, cost_usd
 
 SEALS = {
     "inputs.json": "29b62889af133d9257e16910b7cea00efd7f9b9ee0b82c8bc6d639b3e7199e70",
-    "generate.txt": "36b6eca43c99439f816c7318be0a437c6b3039dbe3ab195ab73cdd392a821987",
-    "verify.txt": "a2b79ad0c16330399305b4d6596e90671c56b7a65a339e06c8a3c444896c7801",
+    "generate.txt": "a806a0b0bcb59adec6b506331609fa36a877fb6b62976b03a818e4c0f6841df8",
+    "verify.txt": "44a484c4cfda85c43d12efe5eb08f72bdb8ec55e2ac756ab2cead3439403ac89",
 }
 ACTIONS = ("rewrite", "keep", "pause", "clarify")
 CHECKS = ("accept", "meaning", "context", "tone", "unclear")

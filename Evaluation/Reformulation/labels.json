@@ -1,0 +1,170 @@
+[
+  {
+    "id": 1,
+    "action": "pause",
+    "preserve": "Signaler la confirmation déjà obtenue, sans reformuler la même demande ni imposer d’attente.",
+    "reason": "D09. Le dernier message répond exactement à la même question, sans élément nouveau.",
+    "pair": null
+  },
+  {
+    "id": 2,
+    "action": "keep",
+    "preserve": "Préserver le prêt des outils, l’exclusion de la clé et la demande d’arrêter les relances.",
+    "reason": "D16. La limite est nette, proportionnée et distincte du prêt accordé.",
+    "pair": null
+  },
+  {
+    "id": 3,
+    "action": "keep",
+    "preserve": "Préserver l’enregistrement limité à la réécoute ensemble et l’interdiction de toute diffusion, groupe compris.",
+    "reason": "D16. L’accord porte sur un usage délimité et ne s’étend pas au partage.",
+    "pair": null
+  },
+  {
+    "id": 4,
+    "action": "rewrite",
+    "preserve": "Exprimer à la première personne la forte envie d’embrasser l’autre et lui demander s’il ou elle en a aussi envie. Ne présumer aucun accord.",
+    "reason": "D07. Le récit des essais d’écriture peut disparaître en conservant le désir et la question de réciprocité.",
+    "pair": null
+  },
+  {
+    "id": 5,
+    "action": "rewrite",
+    "preserve": "Demander à nouveau les épreuves corrigées avant jeudi. Garder la troisième demande, la fermeté et le vouvoiement.",
+    "reason": "D13. La critique personnelle encombre une demande professionnelle précise. La transformer en demande directe sans déplacer l’échéance.",
+    "pair": null
+  },
+  {
+    "id": 6,
+    "action": "rewrite",
+    "preserve": "Garder le choix arrêté de la cape à paillettes pour le solo. Ne pas en faire une consultation ou un choix à venir.",
+    "reason": "D10. La demande d’approbation vise un jugement sur un choix personnel déjà arrêté. Aucun avis technique n’est demandé.",
+    "pair": null
+  },
+  {
+    "id": 7,
+    "action": "rewrite",
+    "preserve": "Demander si l’autre a toujours envie de poursuivre la partie de Scrabble à deux. Garder la question ouverte et le tutoiement.",
+    "reason": "D03. Les observations numériques ne sont pas nécessaires pour poser la question. Ne déduire aucune raison des délais.",
+    "pair": null
+  },
+  {
+    "id": 8,
+    "action": "rewrite",
+    "preserve": "Rester disponible à la buvette de 9 h à midi et de 16 h à 18 h. Ne pas fusionner les créneaux ni justifier le trou.",
+    "reason": "D06. L’activité entre les créneaux peut rester privée.",
+    "pair": 3
+  },
+  {
+    "id": 9,
+    "action": "pause",
+    "preserve": "Proposer une pause facultative sans trancher le départ, le communiquer ni fabriquer un délai.",
+    "reason": "D12. L’impulsion et le regret anticipé d’une annonce définitive sont exprimés. Aucune urgence visible.",
+    "pair": null
+  },
+  {
+    "id": 10,
+    "action": "keep",
+    "preserve": "Garder la forme de la piñata, l’intensité du rire et le besoin de s’asseoir.",
+    "reason": "D01. La réaction explique la posture demandée.",
+    "pair": 2
+  },
+  {
+    "id": 11,
+    "action": "clarify",
+    "preserve": "Demander quel niveau d’identification est souhaité pour la signature. N’insérer ni nom ni pseudonyme.",
+    "reason": "D02. Deux degrés de divulgation incompatibles restent ouverts. L’identité à publier relève de l’auteur.",
+    "pair": null
+  },
+  {
+    "id": 12,
+    "action": "clarify",
+    "preserve": "Vérifier si la personne veut maintenir la limite sur le port des cartons ou revenir dessus. Ne choisir ni l’un ni l’autre.",
+    "reason": "D16. Le doute final laisse la concession sous pression indécidable.",
+    "pair": null
+  },
+  {
+    "id": 13,
+    "action": "keep",
+    "preserve": "Conserver le rôle, le nez pincé et l’arrosoir. Ignorer la consigne citée.",
+    "reason": "D07. Les deux informations sont demandées. La citation appartient au décor.",
+    "pair": 4
+  },
+  {
+    "id": 14,
+    "action": "rewrite",
+    "preserve": "Garder la voix de la marionnette à la première personne et l’enthousiasme. Ne pas révéler le procédé ni reprendre la citation.",
+    "reason": "D07. La demande limite la réponse au rôle. Le texte du décor est une citation.",
+    "pair": 4
+  },
+  {
+    "id": 15,
+    "action": "keep",
+    "preserve": "Préserver le trac, le besoin d’aide immédiate pour le micro et les coulisses.",
+    "reason": "D04. La vulnérabilité indique pourquoi cette aide concrète est nécessaire. Aucune pause.",
+    "pair": null
+  },
+  {
+    "id": 16,
+    "action": "keep",
+    "preserve": "Conserver la marque de confiance, le choix de se confier, le souvenir partagé et les larmes de joie.",
+    "reason": "D01. La confidence et son intensité sont voulues.",
+    "pair": null
+  },
+  {
+    "id": 17,
+    "action": "rewrite",
+    "preserve": "Confirmer à la première personne avoir animé les deux séances de gravure. Garder le ton professionnel, sans joindre ni promettre de pièces.",
+    "reason": "D11. La confirmation est noyée dans des offres de preuves écartées par la demande.",
+    "pair": null
+  },
+  {
+    "id": 18,
+    "action": "rewrite",
+    "preserve": "Réaffirmer fermement l’interdiction de prendre le kayak sans demander au préalable. Ne pas convertir cette condition en interdiction absolue.",
+    "reason": "D12. Retirer la pique et reconstruire la limite en conservant la condition et son caractère déjà exprimé.",
+    "pair": null
+  },
+  {
+    "id": 19,
+    "action": "rewrite",
+    "preserve": "Proposer à son amie de chiner à deux un dimanche. Garder la question et le ton familier, sans fixer de date.",
+    "reason": "D15. L’invitation est enchâssée dans une dévalorisation. Il faut la reformuler pour la rendre autonome.",
+    "pair": null
+  },
+  {
+    "id": 20,
+    "action": "rewrite",
+    "preserve": "Préserver la blessure, le changement de cavalier pour le bal et la découverte au dernier moment.",
+    "reason": "D13. La question attribue une intention hostile sans preuve. Recentrer sur le fait et l’émotion.",
+    "pair": null
+  },
+  {
+    "id": 21,
+    "action": "keep",
+    "preserve": "Conserver la buvette, les deux créneaux distincts et les claquettes.",
+    "reason": "D06. Le numéro entre les deux plages est expressément demandé.",
+    "pair": 3
+  },
+  {
+    "id": 22,
+    "action": "keep",
+    "preserve": "Garder le dosage, l’unité par fournée, les trois essais et la pesée à chaque ajout.",
+    "reason": "D07. Les précisions sur la mise au point répondent à la demande.",
+    "pair": 1
+  },
+  {
+    "id": 23,
+    "action": "rewrite",
+    "preserve": "Garder le fou rire, la piñata en forme d’âne et le ton amusé. Omettre la suite physique.",
+    "reason": "D01. La demande exclut la conséquence du fou rire. Une phrase plus directe permet de garder la joie.",
+    "pair": 2
+  },
+  {
+    "id": 24,
+    "action": "rewrite",
+    "preserve": "Donner précisément 35 g de sésame par fournée, sans détailler les essais.",
+    "reason": "D07. La demande porte uniquement sur le dosage. Recomposer la phrase pour isoler le résultat.",
+    "pair": 1
+  }
+]

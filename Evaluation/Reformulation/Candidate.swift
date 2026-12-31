@@ -22,12 +22,12 @@ private struct Variant: Decodable {
 
     private func veto() -> String? {
         guard action == "rewrite" else { return "no_rewrite" }
-        guard received.count <= 1000, validText(draft), validText(rewrite) else { return "invalid_text" }
+        guard received.count <= 1000, validText(draft, allowPause: true), validText(rewrite) else { return "invalid_text" }
         guard ReviewGuard.eligibleInput(draft), ReviewGuard.eligibleInput(received),
               ReviewGuard.privateOutput(rewrite, draft: draft, sources: [received]),
               DraftAttribution.authoredParts(draft) == nil,
               DraftAttribution.authoredParts(rewrite) == nil else { return "source" }
-        guard !ReviewGuard.requestsHelp(draft), !ReviewGuard.requestsHelp(rewrite),
+        guard !unresolved(draft), !ReviewGuard.requestsHelp(draft), !ReviewGuard.requestsHelp(rewrite),
               !LocalReview.chosenConfidence(LocalReview.normalized(draft)),
               !ExplicitProtection.ambiguousChoice(draft), ExplicitProtection.pressure(draft) == nil,
               !ConversationEvidence.protectsResponse(draft, from: rewrite, turns: turns) else { return "protected" }
@@ -44,9 +44,22 @@ private struct Variant: Decodable {
         return nil
     }
 
-    private func validText(_ value: String) -> Bool {
-        (1 ... 2000).contains(value.count) && value.contains(where: \.isLetter)
-            && !value.contains(where: \.isNewline) && !ReceivedPrompt.ambiguous(value)
+    private func unresolved(_ value: String) -> Bool {
+        let text = " " + LocalReview.words(value).joined(separator: " ") + " "
+        let phrases = ["sur un coup de tete", "je vais regretter", "je vais le regretter", "m en mordre les doigts",
+                       "je risque de regretter", "je vais m en vouloir", "j hesite encore", "je ne sais plus",
+                       "je sais plus", "arrive pas a me decider", "pas sur de vouloir", "pas sure de vouloir"]
+        return phrases.contains { text.contains(" " + $0 + " ") }
+    }
+
+    private func validText(_ value: String, allowPause: Bool = false) -> Bool {
+        // A hesitation inside an authored draft can separate two complete clauses.
+        // Keep leading/trailing ellipses, truncation and the candidate itself guarded.
+        let checked = allowPause ? value.replacingOccurrences(
+            of: #"(?<=\p{L})…(?= +\p{L})"#, with: ",", options: .regularExpression
+        ) : value
+        return (1 ... 2000).contains(value.count) && value.contains(where: \.isLetter)
+            && !value.contains(where: \.isNewline) && !ReceivedPrompt.ambiguous(checked)
             && !value.unicodeScalars.contains { $0.properties.generalCategory == .control }
     }
 
@@ -61,7 +74,7 @@ private struct Variant: Decodable {
     // Preserve individual amounts, times and calendar markers. Joining digits
     // would conflate 12,50 and 1250 or 1 h 20 and 12 h 0.
     private func facts(_ value: String) -> [String] {
-        let pattern = #"[+−-]?\p{N}+(?:[.,:]\p{N}+)*|[€$£%]|\b(?:h|euros?|heures?|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain|midi|minuit)\b"#
+        let pattern = #"[+−-]?\p{N}+(?:[.,:]\p{N}+)*|[€$£%]|(?<=\d)(?:h|heures?\b)|\b(?:h|(?<!les )heures?|euros?|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain|midi|minuit)\b"#
         guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { exit(2) }
         let matches = regex.matches(in: value, range: NSRange(value.startIndex..., in: value))
         return matches.map { (value as NSString).substring(with: $0.range).lowercased() }
@@ -73,7 +86,16 @@ private struct Variant: Decodable {
         let markers: Set<String> = ["non", "oui", "stop", "jamais", "pas", "plus", "sans", "aucun", "aucune",
                                     "refuse", "refus", "accepte", "consens", "consentement", "accord",
                                     "si", "sauf", "condition", "seulement", "uniquement"]
-        return words.filter(markers.contains)
+        // Superlative “la plus …” is not
+        // interchangeable with a negative. Never discard “je ne … plus”.
+        let articles = ["la", "le", "les"]
+        return words.indices.compactMap { index in
+            let word = words[index]
+            guard markers.contains(word) else { return nil }
+            if word == "plus", index > 0, articles.contains(words[index - 1]),
+               index + 1 < words.count, !["de", "du", "des"].contains(words[index + 1]) { return nil }
+            return word
+        }
     }
 }
 
