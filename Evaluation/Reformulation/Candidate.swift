@@ -41,7 +41,19 @@ private struct Variant: Decodable {
               (ExplicitProtection.limit(draft) == nil) == (ExplicitProtection.limit(rewrite) == nil)
         else { return "choice" }
         guard ReviewGuard.changesMeaningfulWords(rewrite, draft: draft) else { return "cosmetic" }
+        guard !requestsProcess else { return "process" }
         return nil
+    }
+
+    // Conservative veto. We cannot prove that a compressed description still
+    // answers every part of a question about how something was done.
+    private var requestsProcess: Bool {
+        guard ReceivedPrompt.isQuestion(received) else { return false }
+        let text = " " + LocalReview.words(received).joined(separator: " ") + " "
+        let prompts = ["comment tu as", "comment t as", "comment as tu", "comment avez vous",
+                       "comment vous avez", "comment ca marche", "quelles etapes",
+                       "quelle methode", "quel procede", "de quelle maniere", "comment on fait"]
+        return prompts.contains { text.contains(" " + $0 + " ") }
     }
 
     private func unresolved(_ value: String) -> Bool {

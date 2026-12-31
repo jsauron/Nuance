@@ -4,7 +4,9 @@
 
 ## État du développement
 
-La dernière base iOS de cette reprise est le [build interne 28](https://github.com/jsauron/Nuance/actions/runs/52490739052). Les deux claviers ont démarré directement sur le simulateur de livraison. Les PR [59](https://github.com/jsauron/Nuance/pull/59) et [60](https://github.com/jsauron/Nuance/pull/60) concernent le laboratoire. La [recette physique](TESTS.md) reste ouverte.
+Le [build interne 29](https://github.com/jsauron/Nuance/actions/runs/52927714906) est disponible dans TestFlight, confirmé par Apple. La révision `a347f2e` inclut UX06 à UX10, les deux dispositions et le moteur local. Sur simulateur, 120 tests de l’app, deux parcours d’interface et démarrage direct des deux claviers réussis. La [recette physique](TESTS.md) reste ouverte dans Notes, Messages et WhatsApp. Prévoir la migration au SDK iOS 27 avant avril 2027 (avertissement ITMS-90725).
+
+- **P0 · [Reformulations OpenAI](AI/REWRITE_P0.md)** · Laboratoire uniquement. Quatre variantes utiles sur douze attendues à la première mesure, deux propositions indues sur douze témoins. Après réglage sur les mêmes cas, cinq utiles et une indue. Un veto supplémentaire écarte cette dernière au rejeu. Le critère initial sur cas inédits a échoué. Conserver les protections iOS. Les clarifications, la fidélité du contexte et les variantes utiles encore bloquées restent prioritaires.
 
 - **Après le build 27 · étapes 2 à 5.** Le [diagnostic de la relecture locale](AI/LOCAL_PIPELINE.md) sépare bandeau, contexte confirmé, conseil, proposition et sélection. Les contrôles de choix, d’aide, d’attribution et de sélection sont communs aux deux claviers. Les règles repèrent 32/32 messages à relire sur le développement et seulement 1/32 sur le transfert inédit, avec 0/32 fausses alertes sur chaque jeu. Les huit transformations ciblées passent. La couverture lexicale reste insuffisante pour conclure que le clavier comprend des formulations nouvelles.
 - **Après le build 28 · [Comparaison sur 48 cas fictifs](AI/SHARED_MODEL_BENCH.md).** Sur Mac, les règles trouvent 0/16 alertes, Apple 3/16 et GPT-5.4 mini 14/16. GPT rend 35/48 décisions justes avant filtrage, contre 17/48 pour Apple. Une seule paire de contexte sur six est résolue par chaque modèle. Règles puis GPT rendent 22 décisions justes, 12 erronées et 14 abstentions. Les deux combinaisons bloquent toutes les variantes. Étudier hors app une transformation contrôlable et des paires inédites avant toute intégration. Aucune communication distante dans le clavier. La vitesse et le remplacement sur iPhone restent à mesurer.
@@ -25,13 +27,13 @@ Les phases ordonnent les travaux. Les lots L01 à L08 désignent les modules et 
 
 | Phase | Lots et état | Condition pour avancer |
 | --- | --- | --- |
-| 0 · Méthode | L01 et L08. Méthode et CI intégrées | Réexaminer les preuves du démarrage lors du prochain envoi interne. |
+| 0 · Méthode | L01 et L08. Méthode et CI intégrées | Maintenir le démarrage direct des deux claviers vérifié sur le build 29. |
 | 1 · Fondations | L01, L05, L07. Contrats, session temporaire et mesures locales en place | Effectuer la [recette courte](TESTS.md#recette-courte) sur un build qui contient ces changements. Mesurer frappe, alerte, proposition et remplacement dans chaque hôte. |
 | 2 · Fidélité | L06. Deux expériences écartées. Le blocage des propositions utiles reste ouvert | Mesurer séparément le découpage, la résolution des référents et la fidélité sur de nouvelles familles relues. Préserver refus, aide, négation, date, condition, consentement et choix actuel. |
 | 3 · Contexte | L05. Repères, aperçu et chronologie intégrés sur les formes couvertes | Vérifier l’import de captures, les interruptions et l’isolation en messagerie sur iPhone. Évaluer les changements de sujet et demandes implicites sur des échanges inédits. |
 | 4 · Détection | L04. Couverture insuffisante sur variantes inédites | Comparer D01–16 et témoins sur familles séparées. Vérifier les omissions et fausses alertes à vitesse de frappe constante. |
-| 5 · Option à décider | Laboratoire uniquement | Réexaminer le bénéfice et le coût d’un hybride sur données fictives après les étapes locales. Aucune intégration distante en V1. |
+| 5 · Option à décider | Laboratoire uniquement | Vérifier les gains et les erreurs du prototype de relecture sur de nouveaux cas fictifs. Aucune intégration distante en V1. |
 | 6 · Finalisation complète du front | L02, L03, L05 à L07. [Matrice UX](FRONT.md) ouverte | Vérifier app, AZERTY et QWERTY en clair et sombre avec gestes, erreurs et accessibilité. |
-| 7 · Qualification | L08. Bêta interne disponible à la date du build 28, recette incomplète | Valider les suites sur la même révision avant envoi interne. Vérifier le traitement Apple et la recette Notes, Messages et WhatsApp avant diffusion élargie. |
+| 7 · Qualification | L08. Bêta interne 29 disponible, recette incomplète | Valider les suites sur la même révision avant envoi interne. Vérifier le traitement Apple et la recette Notes, Messages et WhatsApp avant diffusion élargie. |
 
 Réserver KeyboardViewController.swift à une seule branche. Actualiser les preuves à chaque lot. Garder les résultats de laboratoire, le rendu natif et les mesures sur appareil séparés.

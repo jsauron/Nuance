@@ -1,5 +1,6 @@
 """Doubles hors ligne. Aucune lecture du lot inédit ou du trousseau."""
 from contextlib import ExitStack, nullcontext, redirect_stdout
+import csv
 import io
 import json
 import os
@@ -10,6 +11,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 import trial
+import score
 
 
 def response(value, model=trial.MODEL):
@@ -46,6 +48,18 @@ class TrialTests(unittest.TestCase):
             (Path(tmp) / "generate.txt").symlink_to(target)
             with self.assertRaises(ValueError):
                 trial.sealed("generate.txt")
+
+    def test_offline_replay_cannot_rescue_a_rejected_candidate(self):
+        with (score.HERE / "calibration.csv").open() as file:
+            rows = list(csv.DictReader(file))
+        labels = json.loads((score.HERE / "labels.json").read_bytes())
+        counts, _ = score.summarize(rows, labels)
+        self.assertEqual((counts["admitted"], counts["replayed"], counts["replayed_useful"]), (6, 5, 5))
+        with self.assertRaises(ValueError):
+            score.summarize(rows[1:], labels)
+        next(r for r in rows if r["local"] == "choice")["replay"] = "review"
+        with self.assertRaises(ValueError):
+            score.summarize(rows, labels)
 
     def test_malformed_outputs(self):
         for value in [{"action": "rewrite", "rewrite": ""},

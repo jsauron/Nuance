@@ -98,6 +98,15 @@ class CandidateTests(unittest.TestCase):
             (row("Je compte les heures, on peut se voir ?", "On peut se voir ?"), "semantic_review"),
         ])
 
+    def test_method_is_part_of_the_answer(self):
+        draft = "J’ai trempé puis plié la feuille."
+        variant = "J’ai plié la feuille."
+        self.check_rows([
+            (row(draft, variant, "Tu me dis comment tu as obtenu ce motif ?"), "process"),
+            (row(draft, variant, "Quelle méthode avez-vous suivie ?"), "process"),
+            (row(draft, variant, "Tu peux juste me dire le dernier geste ?"), "semantic_review"),
+        ])
+
     def test_incomplete_or_ambiguous_batch_fails_without_echo(self):
         repeated = row("Exemple fictif.", "Autre exemple.")
         for batch in ([{"draft": "fragment fictif"}], [repeated, repeated]):
