@@ -88,7 +88,9 @@ final class RemotePreview: UIView {
             list.addArrangedSubview(label("Le message reçu reste sur l’iPhone.", style: .footnote))
         }
         let note = "Ton Mac transmet cet aperçu à OpenAI. Retire les détails sensibles. Pour prévenir les abus, OpenAI peut conserver ces données jusqu’à 30 jours par défaut."
-        list.addArrangedSubview(label(note, style: .footnote))
+        let disclosure = label(note, style: .footnote)
+        disclosure.accessibilityIdentifier = "NuanceRemoteDisclosure"
+        list.addArrangedSubview(disclosure)
         configure(confirm, title: "Envoyer une fois à OpenAI", id: "NuanceRemoteConfirm", filled: true)
         confirm.addAction(UIAction { [weak self] _ in self?.send() }, for: .touchUpInside)
         list.addArrangedSubview(confirm)
@@ -111,7 +113,12 @@ final class RemotePreview: UIView {
         box.directionalLayoutMargins = .init(top: 7, leading: 11, bottom: 7, trailing: 11)
         box.addArrangedSubview(speaker)
         box.addArrangedSubview(message)
-        list.addArrangedSubview(box)
+        if outgoing { list.addArrangedSubview(box) }
+        else {
+            // A hidden arranged stack can retain a zero-height constraint on its first reveal.
+            box.isHidden = true
+            list.addSubview(box)
+        }
     }
 
     private func label(_ text: String, style: UIFont.TextStyle) -> UILabel {
@@ -140,6 +147,11 @@ final class RemotePreview: UIView {
     private func toggle() {
         guard confirmOnce != nil else { return }
         updateInclusion(!include.isSelected)
+        setNeedsLayout()
+        layoutIfNeeded()
+        if include.isSelected {
+            scroll.scrollRectToVisible(incoming.convert(incoming.bounds, to: scroll), animated: false)
+        }
         UIAccessibility.post(notification: .layoutChanged, argument: include.isSelected ? incoming.arrangedSubviews.last : include)
     }
 
@@ -147,11 +159,22 @@ final class RemotePreview: UIView {
         include.isSelected = selected
         include.configuration?.image = UIImage(systemName: selected ? "checkmark.square.fill" : "square")
         include.accessibilityValue = selected ? "Inclus" : "Exclu"
-        incoming.isHidden = !selected
+        if selected, let index = list.arrangedSubviews.firstIndex(of: include) {
+            incoming.isHidden = false
+            list.insertArrangedSubview(incoming, at: index + 1)
+        } else if !incoming.isHidden {
+            list.removeArrangedSubview(incoming)
+            incoming.isHidden = true
+        }
     }
 
     private func send() {
         let action = confirmOnce
+        if include.isSelected {
+            guard !incoming.isHidden, let message = incoming.arrangedSubviews.last as? UILabel,
+                  message.text == receivedText, message.bounds.height > 0, message.bounds.width > 0,
+                  incoming.bounds.contains(message.frame) else { back(); return }
+        }
         let selectedText = include.isSelected ? receivedText : ""
         finish()
         action?(selectedText)

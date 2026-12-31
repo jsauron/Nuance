@@ -50,6 +50,8 @@ final class RemotePreviewTests: XCTestCase {
             var calls: [String] = []
             let view = RemotePreview(draft: draft, received: received, relation: "Amitié", intention: "Garder ma réserve",
                                      onConfirm: { calls.append($0) }, onCancel: { XCTFail("Unexpected cancellation") })
+            view.frame = CGRect(x: 0, y: 0, width: 383, height: 260)
+            view.layoutIfNeeded()
             let text = try XCTUnwrap(find("NuanceRemoteDraft", in: view) as? UILabel)
             XCTAssertEqual(text.text, draft)
             let reply = try XCTUnwrap(find("NuanceRemoteReceived", in: view) as? UILabel)
@@ -62,6 +64,25 @@ final class RemotePreviewTests: XCTestCase {
             try tap("Confirm", in: view)
             try tap("Cancel", in: view)
             XCTAssertEqual(calls, [taps == 1 ? received : ""])
+        }
+    }
+
+    @MainActor
+    func testReceivedMessageHasReadingSpaceBeforeConsent() throws {
+        let view = RemotePreview(draft: draft, received: received, relation: "", intention: "",
+                                 onConfirm: { _ in XCTFail("No submission during preview") }, onCancel: {})
+        view.frame = CGRect(x: 0, y: 0, width: 320, height: 216)
+        view.layoutIfNeeded()
+        let reply = try XCTUnwrap(find("NuanceRemoteReceived", in: view) as? UILabel)
+        let note = try XCTUnwrap(find("NuanceRemoteDisclosure", in: view))
+        for _ in 0 ..< 2 {
+            try tap("Include", in: view)
+            let rect = reply.convert(reply.bounds, to: view)
+            XCTAssertGreaterThanOrEqual(rect.height, reply.font.lineHeight.rounded(.down))
+            XCTAssertTrue(view.bounds.intersects(rect))
+            XCTAssertLessThanOrEqual(rect.maxY, note.convert(note.bounds, to: view).minY)
+            try tap("Include", in: view)
+            XCTAssertEqual(reply.superview?.isHidden, true)
         }
     }
 
@@ -125,6 +146,19 @@ final class RemotePreviewTests: XCTestCase {
 
     #if targetEnvironment(simulator) && NUANCE_GALLERY
         @MainActor
+        private func revealReply(in view: RemotePreview) {
+            guard let button = find("NuanceRemoteInclude", in: view) as? UIButton,
+                  let footer = find("NuanceRemoteConfirm", in: view),
+                  let scroll = view.subviews.first as? UIScrollView else {
+                XCTFail("Missing preview controls")
+                return
+            }
+            button.sendActions(for: .touchUpInside)
+            view.layoutIfNeeded()
+            scroll.scrollRectToVisible(footer.convert(footer.bounds, to: scroll), animated: false)
+        }
+
+        @MainActor
         func testScreens() throws {
             try XCTSkipUnless(ProcessInfo.processInfo.environment["NUANCE_EPHEMERAL_SIM"] == "1")
             for theme in ["light", "dark"] {
@@ -134,27 +168,23 @@ final class RemotePreviewTests: XCTestCase {
                         let view = RemotePreview(draft: screen == "remote-blocked" ? blocked : draft,
                                                  received: received, relation: "Amitié", intention: "Garder ma réserve",
                                                  onConfirm: { _ in XCTFail("Unexpected confirmation") }, onCancel: {})
-                        view.overrideUserInterfaceStyle = style.userInterfaceStyle
-                        view.traitOverrides.preferredContentSizeCategory = .large
-                        view.backgroundColor = .secondarySystemBackground
+                        let controller = UIViewController()
+                        controller.traitOverrides.userInterfaceStyle = style.userInterfaceStyle
+                        controller.traitOverrides.preferredContentSizeCategory = .large
                         let size = CGSize(width: 383, height: 260)
-                        view.frame = CGRect(origin: .zero, size: size)
+                        controller.view.frame = CGRect(origin: .zero, size: size)
+                        controller.view.overrideUserInterfaceStyle = style.userInterfaceStyle
+                        controller.view.addSubview(view)
+                        view.backgroundColor = .secondarySystemBackground
+                        view.frame = controller.view.bounds
+                        controller.view.layoutIfNeeded()
                         view.layoutIfNeeded()
-                        if screen == "remote-share" {
-                            guard let button = self.find("NuanceRemoteInclude", in: view) as? UIButton,
-                                  let footer = self.find("NuanceRemoteConfirm", in: view),
-                                  let scroll = view.subviews.first as? UIScrollView else {
-                                XCTFail("Missing preview controls")
-                                return
-                            }
-                            button.sendActions(for: .touchUpInside)
-                            view.layoutIfNeeded()
-                            scroll.scrollRectToVisible(footer.convert(footer.bounds, to: scroll), animated: false)
-                        }
+                        XCTAssertEqual(view.traitCollection.userInterfaceStyle, style.userInterfaceStyle)
+                        if screen == "remote-share" { self.revealReply(in: view) }
                         let format = UIGraphicsImageRendererFormat()
                         format.scale = 2
                         let data = UIGraphicsImageRenderer(size: size, format: format).pngData { output in
-                            view.layer.render(in: output.cgContext)
+                            controller.view.layer.render(in: output.cgContext)
                         }
                         let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.png")
                         attachment.name = "NuanceUX-\(screen)-\(theme)"
