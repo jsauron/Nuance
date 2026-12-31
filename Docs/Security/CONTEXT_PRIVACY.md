@@ -1,6 +1,6 @@
 # C12 · Cycle de vie et confidentialité
 
-**Bêta interne distincte** · [Flux OpenAI via le Mac](../AI/ESSAI_MAC.md). Cette expérience a été demandée après l’atelier. Elle requiert l’activation explicite de la capacité à la compilation, le réseau local, l’accès complet, l’association et la confirmation de chaque aperçu. Les garanties locales ci-dessous restent applicables à la V1 standard.
+**Bêta personnelle distincte** · [OpenAI sur iPhone](../AI/CLE_IPHONE.md). La clé saisie dans le champ sécurisé sert uniquement à authentifier les requêtes vers OpenAI. La frappe reste locale. L’accès complet et la confirmation de chaque aperçu sont nécessaires dans le clavier. Le test depuis l’app transmet uniquement la phrase fictive affichée après accord. Aucune image transmise.
 
 [Cible produit](../Product/CONTEXT.md) · [Évaluation](../AI/CONTEXT_EVALUATION.md)
 

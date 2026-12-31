@@ -8,8 +8,6 @@ import tempfile
 SOURCES = ("App", "Keyboard", "Qwerty")
 PRODUCTS = (".", "PlugIns/NuanceKeyboard.appex", "PlugIns/NuanceQwerty.appex")
 FLAG = "NuanceRemoteTrial"
-NOTICE = "Relier Nuance à ton Mac en Wi-Fi pour la relecture OpenAI que tu confirmes."
-SERVICE = ["_nuance._tcp"]
 
 
 def manifest(root):
@@ -17,8 +15,7 @@ def manifest(root):
 
 
 def disclose(root):
-    # Unlike the standard local V1, approved text passes through the
-    # single-user Mac and may be retained by the provider for abuse monitoring.
+    # Approved excerpts may be retained by the provider for abuse monitoring.
     file = manifest(root)
     info = plistlib.loads(file.read_bytes())
     if info["NSPrivacyCollectedDataTypes"] or info["NSPrivacyTracking"]:
@@ -47,9 +44,8 @@ def check(root, names, enabled):
             attrs = info["NSExtension"]["NSExtensionAttributes"]
             if attrs["RequestsOpenAccess"] is not enabled:
                 raise SystemExit("Unexpected keyboard permission")
-        elif enabled and (info.get("NSLocalNetworkUsageDescription") != NOTICE
-                          or info.get("NSBonjourServices") != SERVICE):
-            raise SystemExit("Missing local network disclosure")
+        if "NSLocalNetworkUsageDescription" in info or "NSBonjourServices" in info:
+            raise SystemExit("Unexpected local network permission")
 
 
 def prepare(root):
@@ -60,8 +56,6 @@ def prepare(root):
         info[FLAG] = True
         if index:
             info["NSExtension"]["NSExtensionAttributes"]["RequestsOpenAccess"] = True
-        else:
-            info.update(NSLocalNetworkUsageDescription=NOTICE, NSBonjourServices=SERVICE)
         path.write_bytes(plistlib.dumps(info))
     disclose(root)
     check(root, SOURCES, True)

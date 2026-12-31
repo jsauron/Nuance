@@ -19,6 +19,7 @@
                 let start = app.buttons["Activer le clavier"]
                 XCTAssertTrue(start.exists)
                 capture("home-\(appearance)", in: app)
+                keySetup(appearance, in: app)
 
                 for (screen, prefix) in [("amitie", "Je suis épuisée"), ("crush", "J’ai écouté")] {
                     app.buttons["Exemple suivant"].tap()
@@ -54,6 +55,25 @@
                 XCTAssertEqual(app.textViews.firstMatch.value as? String, "Tu m’en veux ? Promis ?")
                 contextTrial(appearance, in: app)
             }
+        }
+
+        @MainActor
+        private func keySetup(_ appearance: String, in app: XCUIApplication) {
+            let settings = app.buttons["NuancePrivacy"]
+            XCTAssertTrue(settings.waitForExistence(timeout: 5))
+            XCTAssertEqual(settings.label, "OpenAI et confidentialité")
+            reveal(settings, in: app)
+            settings.tap()
+            let entry = app.secureTextFields["NuanceKeyEntry"]
+            XCTAssertTrue(entry.waitForExistence(timeout: 5))
+            let save = app.buttons["NuanceKeySave"]
+            XCTAssertTrue(save.waitForExistence(timeout: 5))
+            XCTAssertFalse(save.isEnabled)
+            XCTAssertFalse(app.buttons["NuanceKeyTest"].exists)
+            // The gallery only captures the empty form, with no typing or API call.
+            capture("key-\(appearance)", in: app)
+            app.buttons["Fermer"].firstMatch.tap()
+            XCTAssertTrue(entry.waitForNonExistence(timeout: 5))
         }
 
         // SwiftUI Form creates offscreen rows lazily. Scroll the sheet by a bounded

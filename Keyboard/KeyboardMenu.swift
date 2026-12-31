@@ -9,7 +9,7 @@ enum KeyboardMenu {
                 owner?.refreshCue()
             }
         }
-        return UIMenu(children: macOptions(owner) + [
+        return UIMenu(children: [
             UIAction(title: "Tester l’IA du clavier", image: UIImage(systemName: "brain")) { [weak owner] _ in owner?.testModel() },
             UIMenu(title: "Langue des corrections", children: languageActions),
             UIAction(title: "Vibration sur Pause", state: owner.vibrations ? .on : .off) { [weak owner] _ in
@@ -31,18 +31,5 @@ enum KeyboardMenu {
             UIAction(title: "Accès complet · " + (owner.attached ? (owner.hasFullAccess ? "actif" : "inactif") : "à vérifier"), attributes: .disabled) { _ in },
             UIAction(title: "IA locale · " + NuanceEngine.availability, attributes: .disabled) { _ in }
         ])
-    }
-
-    static func macOptions(_ owner: KeyboardViewController) -> [UIMenuElement] {
-        guard MacAccess.enabled else { return [] }
-        var list = [UIAction(title: "Associer mon Mac", image: UIImage(systemName: "laptopcomputer")) { [weak owner] _ in
-            owner?.openMac(setup: true)
-        }]
-        if MacAccess.read() != nil {
-            list.append(UIAction(title: "Oublier mon Mac", attributes: .destructive) { [weak owner] _ in
-                owner?.finishUnpairing(MacAccess.forget())
-            })
-        }
-        return list
     }
 }

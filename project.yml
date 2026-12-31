@@ -14,7 +14,7 @@ targets:
   Nuance:
     type: application
     platform: iOS
-    sources: [App, Core]
+    sources: [App, Core, Direct]
     info:
       path: App/Info.plist
       properties:
@@ -25,6 +25,8 @@ targets:
       base:
         TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.nuance
+        CODE_SIGN_ENTITLEMENTS: "$(NUANCE_TRIAL_ENTITLEMENTS)"
+        PROVISIONING_PROFILE_SPECIFIER: "$(NUANCE_APP_PROFILE)"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_CFBundleDisplayName: Nuance
@@ -43,6 +45,7 @@ targets:
         excludes: [Info.plist]
       - path: App/Assets.xcassets/NuanceMark.imageset/Mark.png
       - Core
+      - Direct
     info:
       path: Keyboard/Info.plist
       properties:
@@ -61,6 +64,8 @@ targets:
       base:
         TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.nuance.keyboard
+        CODE_SIGN_ENTITLEMENTS: "$(NUANCE_TRIAL_ENTITLEMENTS)"
+        PROVISIONING_PROFILE_SPECIFIER: "$(NUANCE_KEYBOARD_PROFILE)"
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
   NuanceQwerty:
@@ -71,6 +76,7 @@ targets:
         excludes: [Info.plist]
       - path: App/Assets.xcassets/NuanceMark.imageset/Mark.png
       - Core
+      - Direct
     info:
       path: Qwerty/Info.plist
       properties:
@@ -89,6 +95,8 @@ targets:
       base:
         TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: fr.jeannesauron.nuance.qwerty
+        CODE_SIGN_ENTITLEMENTS: "$(NUANCE_TRIAL_ENTITLEMENTS)"
+        PROVISIONING_PROFILE_SPECIFIER: "$(NUANCE_QWERTY_PROFILE)"
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) QWERTY"
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
@@ -98,6 +106,7 @@ targets:
     sources:
       - Tests
       - Core
+      - Direct
       - path: Keyboard
         excludes: [Info.plist]
       - path: App/Assets.xcassets/NuanceMark.imageset/Mark.png

@@ -1,6 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 umask 077
+[[ $# == 1 && ( $1 == true || $1 == false ) ]] || exit 2
+trial=$1
 : "${APPLE_P12:?}" "${P12_PASSWORD:?}" "${APP_PROFILE:?}" "${KEYBOARD_PROFILE:?}" "${QWERTY_PROFILE:?}"
 dir="$(mktemp -d "$RUNNER_TEMP/nuance.XXXXXX")"
 chain="$dir/nuance.keychain-db"
@@ -45,6 +47,16 @@ install_profile fr.jeannesauron.nuance "$APP_PROFILE"
 install_profile fr.jeannesauron.nuance.keyboard "$KEYBOARD_PROFILE"
 install_profile fr.jeannesauron.nuance.qwerty "$QWERTY_PROFILE"
 unset APP_PROFILE KEYBOARD_PROFILE QWERTY_PROFILE
+if [[ "$trial" == true ]]; then
+  # Entitlements must be present in the signed archive that Xcode exports.
+  # Keep App Store Connect credentials out of the build environment.
+  profile_uuid() {
+    /usr/libexec/PlistBuddy -c "Print :provisioningProfiles:$1" "$opts"
+  }
+  env -u ASC_KEY -u ASC_KEY_ID -u ASC_ISSUER_ID bash Scripts/archive-ios.sh true \
+    "$(profile_uuid fr.jeannesauron.nuance)" "$(profile_uuid fr.jeannesauron.nuance.keyboard)" \
+    "$(profile_uuid fr.jeannesauron.nuance.qwerty)"
+fi
 printf '%s\n' "$ASC_KEY" > "$dir/key.p8"
 unset ASC_KEY
 xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Nuance.xcarchive" \
