@@ -60,6 +60,11 @@
             if screen == "exchange" {
                 XCTAssertEqual(find("NuanceContextSpeaker0", in: view)?.accessibilityLabel?.contains("Citation"), true)
                 XCTAssertEqual(enabled("NuanceContextSpeaker1"), true)
+                guard let first = find("NuanceContextSpeaker0", in: view),
+                      let footer = find(apply, in: view) else { XCTFail("Missing preview"); return }
+                let bounds = first.convert(first.bounds, to: view)
+                XCTAssertGreaterThanOrEqual(bounds.height, 44)
+                XCTAssertLessThanOrEqual(bounds.maxY, footer.convert(footer.bounds, to: view).minY)
             }
             if screen == "verified" || screen == "masked" {
                 tap("NuanceVerifyContext", in: view)

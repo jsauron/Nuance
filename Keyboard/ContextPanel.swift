@@ -23,6 +23,7 @@ final class ContextPanel: UIView {
     private var displayed = ReviewContext()
     private weak var consent: UIButton?
     private weak var previewAnchor: UIView?
+    private weak var preferences: UIView?
     private var focusIndex: Int?
     private var compact: Bool?
     private var adapt: [(Bool) -> Void] = []
@@ -99,8 +100,7 @@ final class ContextPanel: UIView {
 
     func showPreferences() {
         returnToPreview = false
-        scroll.setContentOffset(.zero, animated: false)
-        UIAccessibility.post(notification: .layoutChanged, argument: list.arrangedSubviews.first)
+        if let preferences { reveal(preferences) }
     }
 
     func resetConfirmation() {
@@ -121,6 +121,7 @@ final class ContextPanel: UIView {
         guard returnToPreview, let anchor = previewAnchor, !scroll.bounds.isEmpty else { return }
         returnToPreview = false
         scroll.layoutIfNeeded()
+        list.layoutIfNeeded()
         let limit = scroll.contentSize.height - scroll.bounds.height
         let top = anchor.convert(anchor.bounds, to: scroll).minY - 2
         scroll.contentOffset.y = max(0, min(top, limit))
@@ -133,13 +134,13 @@ final class ContextPanel: UIView {
         displayed = context
         resetPage()
         if !context.hasPreferences { remember = false }
-        addPickers(context)
         let exchange = ContextExchange(context.situation)
         if !context.situation.isEmpty {
             previewAnchor = preview(exchange, text: context.situation, focusing: focusIndex)
             returnToPreview = returnToPreview || changed
         } else { returnToPreview = false }
         focusIndex = nil
+        addPickers(context)
         if !exchange.isBlock, exchange.lines.count < ContextExchange.limit {
             let write = action("Écrire", event: .edit(nil), fill: soft)
             write.accessibilityIdentifier = "NuanceContextWrite"
@@ -170,6 +171,7 @@ final class ContextPanel: UIView {
         fields.axis = .vertical
         fields.spacing = 2
         list.addArrangedSubview(fields)
+        preferences = fields
         adapt.append { tight in
             fields.axis = tight ? .horizontal : .vertical
             fields.distribution = tight ? .fillEqually : .fill

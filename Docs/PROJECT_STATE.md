@@ -17,7 +17,7 @@ La dernière base iOS de cette reprise est le [build interne 28](https://github.
 
 - **Interface en parallèle de la phase 2 · [UX06 à UX08](FRONT.md#conseil-et-remplacement--ux06-à-ux08)** · Conseil ciblé, extrait vérifié, contrôle des tours confirmés, présentation des variantes, guidage de sélection et resélection pour annuler. La [PR 64](https://github.com/jsauron/Nuance/pull/64) reste isolée du clavier. Les contrôles locaux portent sur les règles et la sélection. Les preuves natives sont à lire dans la PR d’interface. Navigation réelle, vitesse et annulation en messagerie à qualifier sur iPhone.
 
-- **Phase 3 · [Contexte, UX09 et UX10](FRONT.md#repères-et-extrait--ux09-et-ux10)** · Six tours confirmés au total et sans quota par auteur. Corrections avant analyse et rupture après masquage. La relecture distingue demande de détail, de répétition, de réduction et de reformulation. Clarifier peut déplacer une condition sans l’effacer. Les cas ciblés passent localement. La preuve native est à lire dans la PR. Aucune généralisation établie sur le langage libre.
+- **Phase 3 · [Contexte, UX09 et UX10](FRONT.md#repères-et-extrait--ux09-et-ux10)** · Six tours confirmés au total et sans quota par auteur. Corrections avant analyse et rupture après masquage. La relecture distingue une demande de détail, de répétition, de réduction et de reformulation. Une question directe peut évoluer uniquement si la demande concerne le bon tour. Clarifier peut déplacer une condition sans l’effacer. Les cas ciblés passent localement. La preuve native est à lire dans la PR. Aucune généralisation établie sur le langage libre.
 
 ## File de travail
 

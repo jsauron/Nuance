@@ -256,3 +256,65 @@ extension ContextBuffer {
         return turns.contains { $0.speaker == speaker && LocalReview.normalized($0.text) == clean }
     }
 }
+
+// Interpret the request separately from the subject it refers to. An adverb
+// can change a request to repeat into a request to reword. Unknown complements
+// must still match the previous turn before permission to edit is granted.
+extension ReceivedPrompt {
+    enum Edit { case repeatText, reword, shorten }
+
+    static func edit(_ question: String) -> (operation: Edit, object: String)? {
+        let leads = ["tu peux", "peux tu", "tu pourrais", "pourrais tu", "vous pouvez", "pouvez vous",
+                     "vous pourriez", "pourriez vous", "est ce que tu peux", "est ce que vous pouvez",
+                     "tu veux bien", "vous voulez bien", "tu me", "vous me"]
+        guard let lead = leads.first(where: { question.hasPrefix($0 + " ") }) else { return nil }
+        var task = String(question.dropFirst(lead.count + 1))
+        if let suffix = [" s il te plait", " s il vous plait", " stp", " svp"].first(where: task.hasSuffix) {
+            task.removeLast(suffix.count)
+        }
+        if lead.hasSuffix(" me") {
+            return conjugatedEdit(task)
+        }
+        if task.hasPrefix("me ") { task.removeFirst(3) }
+        return infinitiveEdit(task)
+    }
+
+    private static func conjugatedEdit(_ text: String) -> (Edit, String)? {
+        let imperative = ["renvoies": "renvoyer", "renvoyez": "renvoyer", "repetes": "repeter",
+                          "repetez": "repeter", "redis": "redire", "redites": "redire",
+                          "reformules": "reformuler", "reformulez": "reformuler"]
+        let parts = text.split(separator: " ", maxSplits: 1)
+        guard let first = parts.first, let verb = imperative[String(first)] else { return nil }
+        return infinitiveEdit(verb + text.dropFirst(first.count))
+    }
+
+    private static func infinitiveEdit(_ text: String) -> (Edit, String)? {
+        let verbs = ["repeter", "redire", "renvoyer", "recopier", "reformuler", "le dire autrement",
+                     "faire plus court", "poser", "formuler"]
+        guard let verb = verbs.first(where: { text == $0 || text.hasPrefix($0 + " ") }) else { return nil }
+        let repeats = ["repeter", "redire", "renvoyer", "recopier"].contains(verb)
+        let phrase = String(text.dropFirst(verb.count)).trimmingCharacters(in: .whitespaces)
+        if verb == "faire plus court" { return (.shorten, phrase) }
+        if ["renvoyer", "recopier"].contains(verb), phrase.isEmpty { return nil }
+        let same = ["mot pour mot", "a l identique", "tel quel", "telle quelle", "sans changer un mot",
+                    "sans rien changer", "exactement", "en gardant les memes mots", "en gardant exactement les memes mots"]
+        let rephrase = ["autrement", "differemment", "avec d autres mots", "en d autres termes",
+                        "pour que je comprenne mieux"]
+        if let object = stripModifier(phrase, same) { return repeats ? (.repeatText, object) : nil }
+        if let object = stripModifier(phrase, rephrase) {
+            guard !["renvoyer", "recopier"].contains(verb) else { return nil }
+            return (.reword, object)
+        }
+        if ["poser", "formuler"].contains(verb) { return nil }
+        return (repeats ? .repeatText : .reword, phrase)
+    }
+
+    private static func stripModifier(_ phrase: String, _ choices: [String]) -> String? {
+        for modifier in choices {
+            if phrase == modifier { return "" }
+            if phrase.hasPrefix(modifier + " ") { return String(phrase.dropFirst(modifier.count + 1)) }
+            if phrase.hasSuffix(" " + modifier) { return String(phrase.dropLast(modifier.count + 1)) }
+        }
+        return nil
+    }
+}

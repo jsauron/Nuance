@@ -163,6 +163,14 @@ extension Checks {
                      "Si elle confirme, je pourrai venir lundi."] {
             precondition(card(text, "Tu peux reformuler ton message ?").isEmpty)
         }
-        return 15
+        let invitation = "Tu viens samedi ou dimanche ?"
+        precondition(card(invitation, "Tu peux poser ta question avec d’autres mots ?") == "Viens-tu samedi ou dimanche ?")
+        precondition(card(invitation, "Tu me reformules la question ?") == "Viens-tu samedi ou dimanche ?")
+        for request in ["Tu pourrais me renvoyer ta question à l’identique ?", "Tu reformules tout pour me dire oui ?",
+                        "Tu peux reformuler ta question sans rien changer ?", "Tu peux reformuler la question de Léa ?"] {
+            precondition(card(invitation, request).isEmpty)
+        }
+        precondition(card("Tu viens pas samedi ?", ask).isEmpty)
+        return 22
     }
 }

@@ -226,34 +226,12 @@ enum ConversationEvidence: String {
 }
 
 extension ConversationEvidence {
-    private enum Request { case repeatText, reword, shorten }
-
-    private static func repeatRequest(_ draft: String, in turns: ArraySlice<Turn>) -> Request? {
+    private static func repeatRequest(_ draft: String, in turns: ArraySlice<Turn>) -> ReceivedPrompt.Edit? {
         guard let last = turns.last, ReceivedPrompt.isQuestion(last.text), let question = last.words(by: .other),
               let prior = turns.dropLast().last, prior.speaker == .me,
               LocalReview.normalized(prior.text) == LocalReview.normalized(draft) else { return nil }
-        let openers = ["tu peux ", "peux tu ", "tu pourrais ", "pourrais tu ", "vous pouvez ", "pouvez vous ",
-                       "vous pourriez ", "pourriez vous ", "est ce que tu peux ", "est ce que vous pouvez "]
-        guard let lead = openers.first(where: question.hasPrefix) else { return nil }
-        let task = String(question.dropFirst(lead.count))
-        let courtesy = [" s il te plait", " s il vous plait", " stp", " svp"].first(where: task.hasSuffix) ?? ""
-        return command(String(task.dropLast(courtesy.count)), draft: draft)
-    }
-
-    private static func command(_ task: String, draft: String) -> Request? {
-        if ["me renvoyer ton message", "me renvoyer votre message"].contains(task) { return .repeatText }
-        let verbs = ["repeter", "redire", "reformuler", "le dire autrement", "faire plus court"]
-        guard let verb = verbs.first(where: { task == $0 || task.hasPrefix($0 + " ") }) else { return nil }
-        let repeatText = ["repeter", "redire"].contains(verb)
-        var object = String(task.dropFirst(verb.count)).trimmingCharacters(in: .whitespaces)
-        if repeatText {
-            if object.hasPrefix("mot pour mot ") { object.removeFirst("mot pour mot ".count) }
-            else if object == "mot pour mot" { object = "" }
-            else if object.hasSuffix(" mot pour mot") { object.removeLast(" mot pour mot".count) }
-        }
-        guard matches(object: object, draft: draft) else { return nil }
-        if repeatText { return .repeatText }
-        return verb == "faire plus court" ? .shorten : .reword
+        guard let command = ReceivedPrompt.edit(question), matches(object: command.object, draft: draft) else { return nil }
+        return command.operation
     }
 
     private static func matches(object: String, draft: String) -> Bool {
@@ -297,12 +275,24 @@ extension ConversationEvidence {
               !ReceivedPrompt.isQuestion(String(draft.dropLast())) else { return nil }
         let text = LocalReview.normalized(draft)
         let markers = ["est-ce que ", "est-ce qu’"]
-        guard let marker = markers.first(where: text.hasPrefix) else { return nil }
+        guard let marker = markers.first(where: text.hasPrefix) else { return invertedQuestion(draft) }
         let clause = String(draft.dropFirst(marker.count))
         let words = LocalReview.words(clause)
         guard words.count >= 3, let actor = words.first, ["je", "tu", "nous", "vous", "on", "il", "elle", "ils", "elles"].contains(actor),
               let start = clause.first, start.isLetter, !clause.contains("!") else { return nil }
         return start.uppercased() + clause.dropFirst()
+    }
+
+    private static func invertedQuestion(_ draft: String) -> String? {
+        let parts = draft.split(separator: " ", maxSplits: 2, omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[0].lowercased() == "tu", parts[2].first?.isLetter == true,
+              !["pas", "jamais", "plus", "rien", "personne"].contains(LocalReview.words(String(parts[2])).first ?? "") else { return nil }
+        // Only forms that can move before their subject without changing spelling.
+        let verbs = ["prends", "choisis", "préfères", "viens", "passes", "restes", "sais", "vois", "pars",
+                     "gardes", "comptes", "penses", "confirmes", "acceptes", "souhaites", "proposes", "réserves"]
+        let verb = parts[1]
+        guard verbs.contains(String(verb)) else { return nil }
+        return verb.prefix(1).uppercased() + verb.dropFirst() + "-tu " + parts[2]
     }
 
     // Moving a third-person pronoun may attach it to the object of the main clause.
