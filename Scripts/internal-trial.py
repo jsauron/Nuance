@@ -36,6 +36,11 @@ def disclose(root):
 def check(root, names, enabled):
     for index, name in enumerate(names):
         info = plistlib.loads((root / name / "Info.plist").read_bytes())
+        if names == PRODUCTS:
+            expected = plistlib.loads(manifest(Path(".")).read_bytes())
+            actual = plistlib.loads((root / name / "PrivacyInfo.xcprivacy").read_bytes())
+            if actual != expected or bool(actual["NSPrivacyCollectedDataTypes"]) != enabled:
+                raise SystemExit("Unexpected privacy manifest in " + name)
         if info.get(FLAG, False) is not enabled:
             raise SystemExit("Unexpected trial mode")
         if index:

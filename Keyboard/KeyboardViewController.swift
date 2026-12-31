@@ -1604,8 +1604,8 @@ private extension KeyboardViewController {
 extension KeyboardViewController {
     func refreshMenuContext() { if importing { updateContextLabel() } }
 
-    func forgetRelay() {
-        if attached, !editingContext { showKeys(notice: "Association supprimée") }
+    func finishUnpairing(_ success: Bool) {
+        if attached, !editingContext { showKeys(notice: success ? "Association supprimée" : "Suppression impossible · arrête le relais sur ton Mac") }
     }
 
     func openMac(setup: Bool) {

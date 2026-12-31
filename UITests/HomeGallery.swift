@@ -82,9 +82,16 @@
 
             context.tap()
             maskFirstTurn(appearance, in: app)
-            let clear = app.buttons["Effacer l’extrait"]
-            if !clear.isHittable { app.swipeUp() }
+            let clear = app.buttons["NuanceTrialClear"]
+            // Keep the row on screen as the form reflows after masking.
+            if !clear.exists || !clear.isHittable {
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+                let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28))
+                start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            }
             XCTAssertTrue(clear.waitForExistence(timeout: 5))
+            XCTAssertEqual(clear.label, "Effacer l’extrait")
+            XCTAssertTrue(clear.isEnabled)
             clear.tap()
             XCTAssertFalse(review.isEnabled)
             XCTAssertFalse(copy.exists)

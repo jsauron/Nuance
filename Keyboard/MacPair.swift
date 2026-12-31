@@ -45,8 +45,10 @@ enum MacAccess {
          kSecAttrSynchronizable as String: false]
     }
 
-    static func forget() {
-        SecItemDelete(query as CFDictionary)
+    @discardableResult
+    static func forget() -> Bool {
+        let status = SecItemDelete(query as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
     }
 
     static func save(_ code: String) -> Bool {
@@ -54,7 +56,7 @@ enum MacAccess {
         var attributes = query
         attributes[kSecValueData as String] = Data(code.utf8)
         attributes[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        forget()
+        guard forget() else { return false }
         return SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess
     }
 

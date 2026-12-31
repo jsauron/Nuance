@@ -40,8 +40,7 @@ enum KeyboardMenu {
         }]
         if MacAccess.read() != nil {
             list.append(UIAction(title: "Oublier mon Mac", attributes: .destructive) { [weak owner] _ in
-                MacAccess.forget()
-                owner?.forgetRelay()
+                owner?.finishUnpairing(MacAccess.forget())
             })
         }
         return list

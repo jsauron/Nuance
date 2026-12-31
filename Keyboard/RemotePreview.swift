@@ -36,7 +36,7 @@ final class RemotePreview: UIView {
             list.addArrangedSubview(blocked)
         }
         configure(cancel, title: "Retour pour modifier", id: "NuanceRemoteCancel")
-        cancel.addTarget(self, action: #selector(back), for: .touchUpInside)
+        cancel.addAction(UIAction { [weak self] _ in self?.back() }, for: .touchUpInside)
         list.addArrangedSubview(cancel)
     }
 
@@ -80,7 +80,7 @@ final class RemotePreview: UIView {
         if !receivedText.isEmpty {
             configure(include, title: "Inclure le dernier message reçu", id: "NuanceRemoteInclude")
             include.contentHorizontalAlignment = .leading
-            include.addTarget(self, action: #selector(toggle), for: .touchUpInside)
+            include.addAction(UIAction { [weak self] _ in self?.toggle() }, for: .touchUpInside)
             list.addArrangedSubview(include)
             bubble(receivedText, in: incoming, outgoing: false)
             updateInclusion(false)
@@ -90,7 +90,7 @@ final class RemotePreview: UIView {
         let note = "Ton Mac transmet cet aperçu à OpenAI. Retire les détails sensibles. Pour prévenir les abus, OpenAI peut conserver ces données jusqu’à 30 jours par défaut."
         list.addArrangedSubview(label(note, style: .footnote))
         configure(confirm, title: "Envoyer une fois à OpenAI", id: "NuanceRemoteConfirm", filled: true)
-        confirm.addTarget(self, action: #selector(send), for: .touchUpInside)
+        confirm.addAction(UIAction { [weak self] _ in self?.send() }, for: .touchUpInside)
         list.addArrangedSubview(confirm)
     }
 
@@ -137,7 +137,7 @@ final class RemotePreview: UIView {
         button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
     }
 
-    @objc private func toggle() {
+    private func toggle() {
         guard confirmOnce != nil else { return }
         updateInclusion(!include.isSelected)
         UIAccessibility.post(notification: .layoutChanged, argument: include.isSelected ? incoming.arrangedSubviews.last : include)
@@ -150,14 +150,14 @@ final class RemotePreview: UIView {
         incoming.isHidden = !selected
     }
 
-    @objc private func send() {
+    private func send() {
         let action = confirmOnce
         let selectedText = include.isSelected ? receivedText : ""
         finish()
         action?(selectedText)
     }
 
-    @objc private func back() {
+    private func back() {
         let action = cancelOnce
         finish()
         action?()
