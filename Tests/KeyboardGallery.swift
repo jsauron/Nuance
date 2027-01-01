@@ -89,6 +89,29 @@
         }
 
         @MainActor
+        private func previewAuto(_ screen: String, controller: KeyboardViewController, words: [UIButton]) {
+            guard let view = controller.view,
+                  let strip = find("NuanceAutoPause", in: view)?.superview as? KeyboardStrip else {
+                XCTFail("Missing keyboard strip")
+                return
+            }
+            strip.autoEnabled = true
+            view.layoutIfNeeded()
+            controller.prepareGallery("typing", sample: nil, options: .init(), suggestions: words)
+            if screen == "auto-on" {
+                XCTAssertFalse(strip.suggestions.isHidden)
+                return
+            }
+            let long = screen == "auto-long"
+            let sample = long ? "Si je sors avant dix-huit heures, je te confirme le rendez-vous de demain." : "J’ai adoré hier soir."
+            strip.showSignal(.shorten)
+            strip.showAuto(sample, ready: screen != "auto-preview")
+            view.layoutIfNeeded()
+            XCTAssertFalse(strip.autoProposal.isHidden)
+            XCTAssertEqual(strip.autoNeedsExpansion, long)
+        }
+
+        @MainActor
         private func prepare(_ screen: String, controller: KeyboardViewController) {
             if screen.hasPrefix("mac-") {
                 controller.prepareMacGallery(question: screen == "mac-question")
@@ -114,6 +137,10 @@
                 button.tintColor = .label
                 return button
             }
+            if screen.hasPrefix("auto-") {
+                previewAuto(screen, controller: controller, words: suggestions)
+                return
+            }
             controller.prepareGallery(screen, sample: draft, options: options, suggestions: suggestions)
         }
 
@@ -122,7 +149,8 @@
             try XCTSkipUnless(ProcessInfo.processInfo.environment["NUANCE_EPHEMERAL_SIM"] == "1")
             XCTAssertNotNil(UIImage(named: "Mark", in: Bundle(for: NuanceButton.self), compatibleWith: nil))
             for theme in ["light", "dark"] {
-                for screen in ["mac-result", "mac-question", "typing", "suggestion", "review", "pause", "card", "context", "compact",
+                for screen in ["auto-on", "auto-preview", "auto-selected", "auto-long",
+                               "mac-result", "mac-question", "typing", "suggestion", "review", "pause", "card", "context", "compact",
                                "unselected", "ambiguous", "undo", "import", "relations", "intentions",
                                "keep", "smallcard", "longcard", "axcard", "why", "partial", "invitation", "confidence",
                                "pausecard", "modified", "unconfirmed", "observation", "limit"] + contexts.keys.sorted() {
@@ -133,7 +161,7 @@
                         controller.traitOverrides.preferredContentSizeCategory = .large
                         guard let view = controller.view else { XCTFail("No keyboard"); return }
                         view.overrideUserInterfaceStyle = style.userInterfaceStyle
-                        let small = ["compact", "smallcard", "axcard", "smallcontext"].contains(screen)
+                        let small = ["compact", "smallcard", "axcard", "smallcontext", "auto-long"].contains(screen)
                         let size = small ? CGSize(width: 320, height: 216) : CGSize(width: 393, height: 270)
                         view.frame = CGRect(origin: .zero, size: size)
                         view.setNeedsLayout()

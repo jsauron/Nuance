@@ -1,6 +1,6 @@
 # Product brief — V1 Jeanne
 
-**Périmètre distinct demandé pour TestFlight interne** · [Second avis OpenAI avec clé personnelle sur iPhone](AI/CLE_IPHONE.md). Le cadre local décrit ci-dessous reste celui du build standard. Aucun accord de traitement distant par défaut.
+**Périmètre distinct demandé pour TestFlight interne** · [Relecture OpenAI manuelle ou automatique après autorisation spécifique(AI/CLE_IPHONE.md). Le cadre local décrit ci-dessous reste celui du build standard. Aucun accord de traitement distant par défaut.
 Outcome: Before sending a message, be more intentional, retain privacy, avoid reactive overdisclosure and unnecessary justification. Not to become cold or perform mystery; retain warmth, authenticity and boundaries. Advice should depend on observable language, not assumed inner states or the other person's motives.
 
 Core UX: always visible, compact local cue while typing ("À relire" if heuristic triggers); a single Nuance button expands a card with exposure low/moderate/high/uncertain, concrete phrase(s) to reconsider, a specific reason, an alternative ("Conserver", "Reformuler", "Attendre" or "Ne pas répondre") and a ready-to-use rewrite if appropriate. Do not block Send or send for the user. Keep draft unchanged until explicit action. V1 selection replacement only (or show suggestion if no explicit selection); ensure stale analysis cannot overwrite edited content. Later prototype safely replacing a verified entire draft.

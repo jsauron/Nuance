@@ -186,13 +186,6 @@ final class NuanceButton: UIButton {
     }
 }
 
-final class StripStatus: UILabel {
-    var covered: () -> Bool = { false }
-    override var text: String? {
-        didSet { isHidden = text?.isEmpty != false || covered() }
-    }
-}
-
 final class KeyboardStrip: UIStackView {
     let review = NuanceButton()
     let status = StripStatus()
@@ -201,6 +194,8 @@ final class KeyboardStrip: UIStackView {
     let keyboard = UIButton(type: .system)
     let settings = UIButton(type: .system)
     let undo = UIButton(type: .system)
+    let autoPause = UIButton(type: .system)
+    let autoProposal = AutoBanner()
     private var selectionReady = false
     private let middle = UIView()
     private let cueLabel = UILabel()
@@ -222,6 +217,7 @@ final class KeyboardStrip: UIStackView {
         addArrangedSubview(review)
         addArrangedSubview(middle)
         configureMiddle()
+        configurePause()
         configure(history, "Contexte", "square.3.layers.3d")
         history.accessibilityIdentifier = "NuanceHistory"
         configure(keyboard, "Clavier", "keyboard")
@@ -236,7 +232,7 @@ final class KeyboardStrip: UIStackView {
         cueLabel.textColor = review.signal.ink.resolvedColor(with: traits)
         ink = UIColor.label.resolvedColor(with: traits)
         accent = GlassKey.accentText.resolvedColor(with: traits)
-        for button in [history, keyboard, settings, undo] {
+        for button in [history, keyboard, settings, undo, autoPause] {
             button.tintColor = accent
             button.setTitleColor(accent, for: .normal)
         }
@@ -255,7 +251,7 @@ final class KeyboardStrip: UIStackView {
     }
 
     private func configureMiddle() {
-        status.covered = { [weak self] in self?.suggestions.isHidden == false || self?.undo.isHidden == false }
+        status.covered = { [weak self] in self?.statusCovered == true }
         status.accessibilityIdentifier = "NuanceStatus"
         status.numberOfLines = 2
         status.textAlignment = .center
@@ -271,7 +267,7 @@ final class KeyboardStrip: UIStackView {
         undo.titleLabel?.adjustsFontSizeToFitWidth = true
         undo.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
         undo.accessibilityLabel = "Annuler le remplacement"
-        for child in [status, suggestions, undo] as [UIView] {
+        for child in [status, suggestions, undo, autoProposal] as [UIView] {
             middle.addSubview(child)
             child.translatesAutoresizingMaskIntoConstraints = false
             child.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -327,6 +323,7 @@ final class KeyboardStrip: UIStackView {
     }
 
     func mode(panel: Bool, editing: Bool = false) {
+        if panel || editing { showAuto(nil) }
         keyboard.isHidden = !panel && !editing
         settings.isHidden = panel || editing
         history.isHidden = editing
@@ -344,12 +341,12 @@ final class KeyboardStrip: UIStackView {
         suggestions.arrangedSubviews.forEach { $0.removeFromSuperview() }
         suggestions.isHidden = true
         cueLabel.isHidden = true
-        status.isHidden = status.text?.isEmpty != false || !undo.isHidden
+        status.isHidden = status.text?.isEmpty != false || statusCovered
     }
 
     func showWords(_ controls: [UIButton]) {
         clearWords()
-        guard undo.isHidden else { return }
+        guard undo.isHidden, autoProposal.isHidden else { return }
         let available = middle.bounds.width
         var widest: CGFloat = 0
         for button in controls.prefix(3) {
@@ -381,6 +378,7 @@ final class KeyboardStrip: UIStackView {
 
 extension KeyboardStrip {
     func showUndo() {
+        showAuto(nil)
         selectionReady = false
         undo.setTitle("✓ Remplacé · Annuler", for: .normal)
         undo.accessibilityHint = "Sélectionne à nouveau la phrase puis touche Annuler"

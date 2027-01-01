@@ -4,7 +4,7 @@
 
 ## État du développement
 
-**Priorité unique** · Tester [la clé personnelle sur iPhone](AI/CLE_IPHONE.md) dans la bêta interne. Le [build 30](https://github.com/jsauron/Nuance/actions/runs/53026753571) utilisait un relais Mac. Les deux extensions ont fini par démarrer directement après des échecs intermittents en simulation. La suite simplifie la connexion, conserve la validation de sélection et exige le même groupe du Trousseau dans les trois signatures. Recette physique ouverte.
+**Priorité unique** · [Relecture automatique facultative](AI/CLE_IPHONE.md) pour la bêta personnelle. Le [build 31](https://github.com/jsauron/Nuance/actions/runs/53051904509) a livré l’avis manuel avec clé sur iPhone. Deux tentatives de démarrage avec reprise ont précédé le démarrage direct sur simulateur. Ce lot ajoute un accord partagé et révocable, une pause de 500 ms et une proposition dans le bandeau. Qualification physique ouverte pour la bascule entre apps, les appels, la frappe et le remplacement.
 
 Le [build interne 29](https://github.com/jsauron/Nuance/actions/runs/52927714906) est disponible dans TestFlight, confirmé par Apple. La révision `a347f2e` inclut UX06 à UX10, les deux dispositions et le moteur local. Sur simulateur, 120 tests de l’app, deux parcours d’interface et démarrage direct des deux claviers réussis. La [recette physique](TESTS.md) reste ouverte dans Notes, Messages et WhatsApp. Prévoir la migration au SDK iOS 27 avant avril 2027 (avertissement ITMS-90725).
 

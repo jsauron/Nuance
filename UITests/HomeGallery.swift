@@ -70,6 +70,10 @@
             XCTAssertTrue(save.waitForExistence(timeout: 5))
             XCTAssertFalse(save.isEnabled)
             XCTAssertFalse(app.buttons["NuanceKeyTest"].exists)
+            let automation = app.switches["NuanceAutomaticOpenAI"].firstMatch
+            XCTAssertTrue(automation.waitForExistence(timeout: 5))
+            XCTAssertFalse(automation.isEnabled)
+            XCTAssertEqual(automation.value as? String, "0")
             // The gallery only captures the empty form, with no typing or API call.
             capture("key-\(appearance)", in: app)
             app.buttons["Fermer"].firstMatch.tap()

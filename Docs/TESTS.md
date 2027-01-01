@@ -2,7 +2,7 @@
 
 ## Bêta interne
 
-Suivre la [recette OpenAI sur iPhone](AI/CLE_IPHONE.md) dans les deux claviers. Sans clé, sans accès complet ou hors ligne, vérifier le maintien de la frappe. Avec clé, vérifier le test fictif, la suppression, les erreurs et le refus de tout résultat périmé.
+Suivre la [recette OpenAI sur iPhone](AI/CLE_IPHONE.md) en AZERTY et QWERTY sur contenu fictif. Vérifier l’option initialement inactive avec une clé existante, l’annulation de la demande d’autorisation et le partage du choix après confirmation. Contrôler sans réseau ni accès complet, en lecture seule puis en frappe, après une pause, pendant une édition rapide et sur changement de champ. Vérifier le message reçu exclu de l’automatique, le blocage d’un code fictif, la suspension depuis le bandeau, le retour manuel, la révocation et l’absence de remplacement sur sélection partielle. Chronométrer séparément le premier signal, la proposition et la frappe.
 
 ## Recette courte
 

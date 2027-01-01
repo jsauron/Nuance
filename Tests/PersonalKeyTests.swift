@@ -12,6 +12,20 @@ final class PersonalKeyTests: XCTestCase {
         XCTAssertTrue(RemotePrivacy.allows(PersonalKey.testDraft))
     }
 
+    func testAutomaticGrantBindsCredentialAndRejectsReactivation() throws {
+        let key = UUID()
+        let grant = AutomaticGrant(credential: key)
+        let data = try JSONEncoder().encode(grant)
+        let restored = try JSONDecoder().decode(AutomaticGrant.self, from: data)
+        XCTAssertTrue(restored.authorizes(grant.token, key: key))
+        XCTAssertFalse(restored.authorizes(grant.token, key: nil))
+        XCTAssertFalse(restored.authorizes(grant.token, key: UUID()))
+        let fresh = AutomaticGrant(credential: key)
+        XCTAssertFalse(fresh.authorizes(grant.token, key: key))
+        XCTAssertFalse(restored.authorizes(fresh.token, key: key))
+        XCTAssertThrowsError(try JSONDecoder().decode(AutomaticGrant.self, from: Data()))
+    }
+
     func testRateLimitSurvivesReloadAndBlocksClockRollback() throws {
         var budget = TrialBudget()
         let start = Date(timeIntervalSince1970: 1704067200)
