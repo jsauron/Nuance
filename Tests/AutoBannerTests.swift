@@ -3,6 +3,25 @@ import XCTest
 
 final class AutoBannerTests: XCTestCase {
     @MainActor
+    func testUnselectedPreviewUsesResolvedKeyboardPalette() throws {
+        let strip = KeyboardStrip()
+        strip.frame = CGRect(x: 0, y: 0, width: 393, height: 52)
+        strip.autoEnabled = true
+        strip.showAuto("Avec plaisir.")
+        strip.layoutIfNeeded()
+        let label = try XCTUnwrap(strip.autoProposal.subviews.compactMap { $0 as? UILabel }
+            .first { $0.text == "Avec plaisir." })
+        for style in [UIUserInterfaceStyle.dark, .light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            strip.applyPalette(traits)
+            strip.autoProposal.layoutIfNeeded()
+            let opposite = UITraitCollection(userInterfaceStyle: style == .dark ? .light : .dark)
+            let color = try XCTUnwrap(label.textColor).resolvedColor(with: opposite)
+            XCTAssertEqual(color, GlassKey.accentText.resolvedColor(with: traits))
+        }
+    }
+
+    @MainActor
     func testDormantModeAndSuspendClearProposal() {
         let strip = KeyboardStrip()
         strip.frame = CGRect(x: 0, y: 0, width: 383, height: 52)

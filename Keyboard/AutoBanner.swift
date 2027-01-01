@@ -64,6 +64,9 @@ extension KeyboardStrip {
 /// A compact preview never authorizes applying words that cannot be read in full.
 /// The panel shows the whole message when the preview is too small or unselected.
 final class AutoBanner: UIButton {
+    var previewInk = UIColor.systemBlue {
+        didSet { setNeedsLayout() }
+    }
     private let phrase = UILabel()
     private let caption = UILabel()
     private let icon = UIImageView()
@@ -170,7 +173,7 @@ final class AutoBanner: UIButton {
         needsExpansion = expand
         let direct = ready && !needsExpansion
         let captionHeight: CGFloat = oneLine || needsExpansion ? 14 : 0
-        let ink = direct ? UIColor.white : GlassKey.accentText
+        let ink = direct ? UIColor.white : previewInk
         pill.frame = area
         pill.backgroundColor = direct ? UIColor(red: 0.01, green: 0.32, blue: 0.71, alpha: 1) : ink.withAlphaComponent(0.13)
         let top = area.minY + max(0, (area.height - ceil(font.lineHeight) - captionHeight) * 0.35)

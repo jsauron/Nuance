@@ -232,6 +232,7 @@ final class KeyboardStrip: UIStackView {
         cueLabel.textColor = review.signal.ink.resolvedColor(with: traits)
         ink = UIColor.label.resolvedColor(with: traits)
         accent = GlassKey.accentText.resolvedColor(with: traits)
+        autoProposal.previewInk = accent
         for button in [history, keyboard, settings, undo, autoPause] {
             button.tintColor = accent
             button.setTitleColor(accent, for: .normal)
