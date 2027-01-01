@@ -25,7 +25,6 @@ final class KeyboardViewController: UIInputViewController {
     #endif
     private var numeric = false
     var showLetterPreview = true
-    private var cueCalculation: Task<Void, Never>?
     private var emojiPage: Bool { numeric && symbolPage == 2 }
     private let root = UIStackView()
     private let strip = KeyboardStrip()
@@ -37,8 +36,7 @@ final class KeyboardViewController: UIInputViewController {
     private var reviewSnapshot: DraftSnapshot?
     private var wantsExplanation = false
     private var fallbackTask: Task<Void, Never>?
-    private var modelDeadline: Task<Void, Never>?
-    private var cueTask: Task<Void, Never>?
+    private let typingReview = TypingReview()
     private var status: UILabel { strip.status }
     private lazy var reviewPanel = ReviewPanel()
     private let surface = CAGradientLayer()
@@ -75,6 +73,7 @@ final class KeyboardViewController: UIInputViewController {
             root.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -5)
         ])
         bindStrip()
+        typingReview.bind(self, strip: strip)
         headerHeight.isActive = true
         root.addArrangedSubview(strip)
         // The grid always sizes the keyboard. A scroll view has no intrinsic height
@@ -202,19 +201,7 @@ final class KeyboardViewController: UIInputViewController {
         if editingContext { cancelPrivateEdit(); return }
         if inserting { return }
         if !ownEdit && handlesHostNotification() { return }
-        if !reading.isHidden, let original = reviewSnapshot {
-            let current = snapshot
-            if original == current { return }
-            if showingResult, !remoteFlow.busy, original.acceptsSelection(current, replacement: rewrite) {
-                selectedSnapshot = current; reviewSnapshot = current
-                enableProposal()
-                return
-            }
-            if showingResult, !remoteFlow.busy, !rewrite.isEmpty, original.sameVisibleDraft(as: current) {
-                reviewPanel.requireSelection(ambiguous: false, partial: current.hasSelection)
-                return
-            }
-        }
+        if updateSelection() { return }
         if staged && !ownEdit {
             let current = snapshot
             if matchesContext(current) { sessionDraft = current }
@@ -224,37 +211,31 @@ final class KeyboardViewController: UIInputViewController {
         if importing { clearContext() }
         if !reading.isHidden { closeChangedReview() }
         else {
+            if !ownEdit && typingReview.preserves(snapshot) { return }
             invalidate()
-            let token = generation
-            cueTask = Task { [weak self] in
-                do {
-                    try await Task.sleep(for: .milliseconds(Typing.localPause))
-                    try Task.checkCancellation()
-                    self?.refreshCue()
-                    try await Task.sleep(for: .milliseconds(Typing.modelPause - Typing.localPause))
-                    try Task.checkCancellation()
-                } catch { return }
-                guard let original = self?.automaticSnapshot(token),
-                      await SemanticCue.consultAfterPause(original.draft), !Task.isCancelled else { return }
-                // A late classification must neither interrupt typing nor supersede a manual review.
-                let start = ContinuousClock.now
-                let deadline = Task { [weak self] in
-                    do { try await Task.sleep(for: .milliseconds(Typing.automaticBudget)) } catch { return }
-                    guard self?.generation == token else { return }
-                    self?.cueTask?.cancel()
-                }
-                self?.modelDeadline = deadline
-                defer { deadline.cancel() }
-                guard let cue = await NuanceEngine.semanticCue(original.draft), cue != .quiet,
-                      start.duration(to: .now) < .milliseconds(Typing.automaticBudget),
-                      !Task.isCancelled, let self, self.automaticSnapshot(token) == original else { return }
-                self.displayCue(cue.question, indicator: cue.indicator, source: "IA Apple", sample: original.draft)
+            typingReview.schedule(typed: ownEdit)
+        }
+    }
+    private func updateSelection() -> Bool {
+        if !reading.isHidden, let original = reviewSnapshot {
+            let current = snapshot
+            if original == current { return true }
+            if showingResult, !remoteFlow.busy, original.acceptsSelection(current, replacement: rewrite) {
+                selectedSnapshot = current; reviewSnapshot = current
+                enableProposal()
+                return true
+            }
+            if showingResult, !remoteFlow.busy, !rewrite.isEmpty, original.sameVisibleDraft(as: current) {
+                reviewPanel.requireSelection(ambiguous: false, partial: current.hasSelection)
+                return true
             }
         }
+        return false
     }
     override func viewWillDisappear(_ animated: Bool) {
         KeyboardStage.leaving.mark()
         attached = false
+        typingReview.end()
         let discardGrid = numeric || editingContext || pendingKey != nil || activeHold != nil || repeatTask?.isCancelled == false
         stopTypingEffects()
         numeric = false
@@ -281,6 +262,7 @@ final class KeyboardViewController: UIInputViewController {
             stopTypingEffects()
             resetGesture()
             clearContext(); invalidate(); documentID = current
+            typingReview.begin()
             if isViewLoaded && !reading.arrangedSubviews.isEmpty { detail.text = "Nouveau champ : contexte effacé." }
         }
     }
@@ -315,20 +297,15 @@ final class KeyboardViewController: UIInputViewController {
         fallbackTask?.cancel()
         fallbackTask = nil
         hideWords()
-        cueCalculation?.cancel()
-        cueCalculation = nil
-        modelDeadline?.cancel()
-        modelDeadline = nil
-        cueTask?.cancel()
-        cueTask = nil
+        typingReview.cancel()
         generation += 1; analysisTask?.cancel(); analysisTask = nil; selectedSnapshot = nil; rewrite = ""
         if resetCard {
             apply.isEnabled = false
             reviewPanel.clear()
         }
     }
-    private func automaticSnapshot(_ token: Int) -> DraftSnapshot? {
-        guard attached, viewIfLoaded?.window != nil, generation == token,
+    func automaticSnapshot() -> DraftSnapshot? {
+        guard attached, viewIfLoaded?.window != nil,
               reading.isHidden, !importing, !staged, details.isEmpty else { return nil }
         let current = snapshot
         guard current.document == documentID, !current.hasSelection else { return nil }
@@ -336,60 +313,29 @@ final class KeyboardViewController: UIInputViewController {
     }
     func refreshCue() {
         guard attached, reading.isHidden, !editingContext else { return }
-        wordTask?.cancel()
-        let current = snapshot
-        let sample = current.draft
-        cueCalculation?.cancel()
-        let revision = generation
-        cueCalculation = Task { [weak self] in
-            let result = await ReadingCue.compute(sample)
-            guard !Task.isCancelled, let self, self.attached, self.generation == revision,
-                  self.reading.isHidden, !self.editingContext, self.snapshot == current else { return }
-            self.showCue(result, current: current)
-        }
+        typingReview.local(snapshot)
     }
-    private func showCue(_ result: (ReadingCue, String?), current: DraftSnapshot) {
-        let sample = current.draft
+    func liveMatches(_ current: DraftSnapshot) -> Bool {
+        attached && reading.isHidden && !editingContext && snapshot == current
+    }
+    func showCue(_ result: (ReadingCue, String?), current: DraftSnapshot) {
         guard undoState == nil, insertionCheck == nil, checkLifetime() else { return }
-        let (indicator, hint) = result
-        displayCue(hint, indicator: indicator, source: "Règles locales", sample: sample)
-        if staged && hint == nil && sample.count <= 2000 {
+        displayCue(result.1, indicator: result.0, source: "Règles locales", sample: current.draft)
+        if staged && result.1 == nil && current.draft.count <= 2000 {
             status.text = details.label.isEmpty ? "Contexte actif" : details.label
             status.textColor = GlassKey.accentText.resolvedColor(with: traitCollection)
-        }
-        if !sample.isEmpty && sample.count <= 2000 {
-            let choice = languageChoice
-            let token = generation
-            wordTask = Task { [weak self] in
-                do { try await Task.sleep(for: .milliseconds(185)) } catch { return }
-                let language = await Typing.detectLanguage(sample, preference: choice)
-                guard !Task.isCancelled, let self, self.generation == token, self.attached,
-                      self.reading.isHidden, !self.editingContext, self.snapshot == current else { return }
-                self.language = language
-                self.showWords(current)
-            }
         }
     }
     func displayCue(_ hint: String?, indicator: ReadingCue, source: String, sample: String) {
         guard undoState == nil, insertionCheck == nil else { return }
         if sample.count > 2000 { hideWords() }
-        let now = ProcessInfo.processInfo.systemUptime
-        if vibrations && indicator == .pause && lastIndicator != .pause && now - lastImpact >= 8 && view.window != nil {
-            UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.45)
-            lastImpact = now
-        }
+        typingReview.display(hint, indicator: indicator, source: source, sample: sample, previous: lastIndicator)
         lastIndicator = indicator
-        strip.showSignal(indicator)
-        review.accessibilityLabel = "Nuance"
-        review.accessibilityValue = hint.map { indicator.bannerTitle + ". " + $0 + " " + source }
-        status.textColor = indicator.ink.resolvedColor(with: traitCollection)
-        if let hint {
-            status.text = hint
-        } else if sample.count > 2000 {
-            status.text = "Sélectionne un extrait plus court"
-        } else {
-            status.text = nil
-        }
+    }
+    func completeWords(_ current: DraftSnapshot, language: String) {
+        guard liveMatches(current), undoState == nil, insertionCheck == nil else { return }
+        self.language = language
+        showWords(current)
     }
     private func button(_ title: String, _ style: GlassKey.Style = .pill, symbol: String? = nil,
                         action: @escaping () -> Void) -> GlassKey {
@@ -398,14 +344,11 @@ final class KeyboardViewController: UIInputViewController {
         return key
     }
 
-    private var wordTask: Task<Void, Never>?
     private lazy var checker = UITextChecker()
-    private var lastImpact: TimeInterval = -10
     private var lastIndicator = ReadingCue.neutral
 
     private func hideWords() {
-        wordTask?.cancel()
-        wordTask = nil
+        typingReview.cancelLocal()
         strip.clearWords()
     }
 
@@ -1097,7 +1040,7 @@ final class KeyboardViewController: UIInputViewController {
         guard checkLifetime(interaction: true) else { return }
         checkDocument()
         guard attached, showingResult, !remoteFlow.busy, hasFullAccess, !rewrite.isEmpty, !apply.isHidden,
-              let original = reviewSnapshot, original == snapshot, remoteFlow.permits(rewrite, original: original) else { return }
+              let original = reviewSnapshot, original == snapshot, remoteFlow.permitsCopy(rewrite, original: original) else { return }
         UIPasteboard.general.setItems([["public.utf8-plain-text": rewrite]],
                                       options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(60)])
         status.text = "Copie locale · colle dans la sélection"
@@ -1111,7 +1054,7 @@ final class KeyboardViewController: UIInputViewController {
         let current = snapshot
         let value = rewrite
         guard original == selectedSnapshot, original.canReplace(current, with: value),
-              remoteFlow.permits(value, original: original),
+              remoteFlow.permits(value, original: original, access: hasFullAccess),
               original.canReplace(snapshot, with: value) else {
             closeChangedReview(); return
         }
@@ -1135,7 +1078,7 @@ final class KeyboardViewController: UIInputViewController {
                 if original.confirmsInsertion(self.snapshot, of: value) { break }
             }
             guard let self, self.attached, self.generation == token else { return }
-            self.cueCalculation?.cancel()
+            self.typingReview.cancelLocal()
             self.insertionCheck = nil
             let now = self.snapshot
             if original.confirmsInsertion(now, of: value) {
@@ -1606,6 +1549,65 @@ private extension KeyboardViewController {
 extension KeyboardViewController {
     func refreshMenuContext() { if importing { updateContextLabel() } }
 
+    func pausedOpenAI(_ saved: Bool) {
+        let notice = saved ? "OpenAI auto désactivé" : "En pause ici · vérifie les réglages"
+        // Turning off automatic review must not discard an in-progress note.
+        if importing || editingContext || !reading.isHidden {
+            UIAccessibility.post(notification: .announcement, argument: notice)
+            return
+        }
+        invalidate()
+        status.text = notice
+    }
+
+    func automaticDraft(grant: UUID) -> AutomaticDraft? {
+        guard attached, viewIfLoaded?.window != nil, reading.isHidden, regularField,
+              !importing, !editingContext, hasFullAccess, pendingKey == nil, activeHold == nil,
+              textDocumentProxy.isSecureTextEntry != true, (textDocumentProxy.textContentType ?? nil)?.rawValue.isEmpty != false,
+              checkLifetime() else { return nil }
+        let current = snapshot
+        guard current.document == documentID, !staged || matchesContext(current) else { return nil }
+        return AutomaticDraft(current, options: staged ? details : ReviewContext(), grant: grant)
+    }
+
+    func useAutomatic(_ draft: AutomaticDraft, result: RemoteDecision, replace: Bool) {
+        guard attached, reading.isHidden, !editingContext, checkLifetime(interaction: true) else { return }
+        let current = snapshot
+        guard current == draft.original || draft.original.sameVisibleDraft(as: current) else {
+            closeChangedReview()
+            return
+        }
+        if replace, draft.canApply(result.text, to: current, authorization: PersonalKey.automaticRevision),
+           hasFullAccess, current.canReplace(snapshot, with: result.text) {
+            commitSelection(current, result.text, restoring: false)
+            return
+        }
+        invalidate()
+        startContextTimer()
+        reviewSnapshot = draft.original
+        showCard("")
+        showingResult = true
+        fullCard.isActive = true
+        strip.alpha = 0
+        remoteFlow.accept(draft, result.text)
+        displayRemote(result, original: draft.original)
+        _ = updateSelection()
+    }
+
+    private func displayRemote(_ decision: RemoteDecision, original: DraftSnapshot) {
+        reviewPanel.remoteResult(decision)
+        rewrite = decision.text
+        selectedSnapshot = nil
+        guard !decision.text.isEmpty else { return }
+        if original.canReplace(original, with: decision.text) {
+            selectedSnapshot = original
+            enableProposal()
+        } else {
+            reviewPanel.requireSelection(ambiguous: original.hasSelection)
+            if hasFullAccess { showCopyButton() }
+        }
+    }
+
     func openRemote() {
         guard attached, PersonalKey.enabled, !editingContext, !importing, !remoteFlow.busy, checkLifetime() else { return }
         guard let original = reviewSnapshot, original == snapshot, showingResult else { closeChangedReview(); return }
@@ -1618,17 +1620,7 @@ extension KeyboardViewController {
                             return self.snapshot == original
                         }, back: { [weak self] in self?.returnToTyping() }, done: { [weak self] decision in
                             guard let self, self.attached, self.generation == token, self.snapshot == original else { return }
-                            self.reviewPanel.remoteResult(decision)
-                            self.rewrite = decision.text
-                            self.selectedSnapshot = nil
-                            guard !decision.text.isEmpty else { return }
-                            if original.canReplace(original, with: decision.text) {
-                                self.selectedSnapshot = original
-                                self.enableProposal()
-                            } else {
-                                self.reviewPanel.requireSelection(ambiguous: original.hasSelection)
-                                if self.hasFullAccess { self.showCopyButton() }
-                            }
+                            self.displayRemote(decision, original: original)
                         })
     }
 }

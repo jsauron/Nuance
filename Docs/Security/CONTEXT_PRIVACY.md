@@ -1,6 +1,6 @@
 # C12 · Cycle de vie et confidentialité
 
-**Bêta personnelle distincte** · [OpenAI sur iPhone](../AI/CLE_IPHONE.md). La clé saisie dans le champ sécurisé sert uniquement à authentifier les requêtes vers OpenAI. La frappe reste locale. L’accès complet et la confirmation de chaque aperçu sont nécessaires dans le clavier. Le test depuis l’app transmet uniquement la phrase fictive affichée après accord. Aucune image transmise.
+**Bêta personnelle distincte** · [OpenAI sur iPhone](../AI/CLE_IPHONE.md). L’accès complet et la clé personnelle ne suffisent pas à activer les demandes automatiques. La relecture manuelle conserve son aperçu et son accord individuel. En option, un accord explicite lié à la révision de clé autorise les deux claviers à soumettre le brouillon après 500 ms de pause avec les seuls repères génériques appliqués. Aucune pièce jointe, note ou ligne importée depuis le panneau de contexte. La révocation annule le travail et invalide les résultats. Elle ne rappelle pas un extrait déjà transmis. La politique locale reste la règle de la V1 standard.
 
 [Cible produit](../Product/CONTEXT.md) · [Évaluation](../AI/CONTEXT_EVALUATION.md)
 

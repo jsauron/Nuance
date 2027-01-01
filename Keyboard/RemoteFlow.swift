@@ -1,12 +1,13 @@
 import UIKit
 
-/// Voluntary second opinion. Only this card can create a connection, never the typing strip.
+/// Manual re-read with preview. Also validates a previously reviewed automatic proposal.
 @MainActor
 final class RemoteFlow {
     private var surface: UIView?
     private var request: Task<Void, Never>?
     private var requestID = UUID()
     private var accepted: (input: MacInput, text: String, revision: UUID)?
+    private var automatic: (draft: AutomaticDraft, text: String)?
     private var received = ""
     private weak var panel: ReviewPanel?
     private var isCurrent: (() -> Bool)?
@@ -23,6 +24,7 @@ final class RemoteFlow {
         panel?.scroll.isHidden = false
         panel = nil
         accepted = nil
+        automatic = nil
         received = ""
         isCurrent = nil
         done = nil
@@ -34,9 +36,24 @@ final class RemoteFlow {
         received = turns.last?.speaker == .other ? turns.last?.text ?? "" : ""
     }
 
-    func permits(_ text: String, original: DraftSnapshot) -> Bool {
+    func accept(_ draft: AutomaticDraft, _ text: String) {
+        automatic = (draft, text)
+    }
+
+    func permitsCopy(_ text: String, original: DraftSnapshot) -> Bool {
+        guard let automatic else { return permits(text, original: original, access: true) }
+        return !busy && automatic.draft.grant == PersonalKey.automaticRevision
+            && automatic.text.utf8.elementsEqual(text.utf8) && automatic.draft.original == original
+            && RemoteDecision.allows(text, for: automatic.draft.input)
+    }
+
+    func permits(_ text: String, original: DraftSnapshot, access: Bool) -> Bool {
+        if let automatic {
+            return access && !busy && automatic.text.utf8.elementsEqual(text.utf8)
+                && automatic.draft.canApply(text, to: original, authorization: PersonalKey.automaticRevision)
+        }
         guard let accepted else { return !busy }
-        return !busy && PersonalKey.revision == accepted.revision && accepted.text.utf8.elementsEqual(text.utf8)
+        return access && !busy && PersonalKey.revision == accepted.revision && accepted.text.utf8.elementsEqual(text.utf8)
             && accepted.input.draft.utf8.elementsEqual(original.draft.utf8)
             && RemoteDecision.allows(text, for: accepted.input)
     }

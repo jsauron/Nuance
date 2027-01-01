@@ -102,7 +102,7 @@ struct SecondaryAction: ButtonStyle {
 
 private struct PrivacyReminder: View {
     var body: some View {
-        Text(PersonalKey.enabled ? "Sur ton iPhone par défaut · OpenAI sur demande" : "Sur ton iPhone · Sans historique des messages")
+        Text(PersonalKey.enabled ? "OpenAI facultatif · Sans historique dans Nuance" : "Sur ton iPhone · Sans historique des messages")
             .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -149,6 +149,7 @@ struct NuanceHome: View {
                 PrivacyReminder()
             }
         }
+        .onAppear { PersonalKey.prepareHost() }
         .fullScreenCover(isPresented: $showingSetup) {
             SetupGuide {
                 guideCompleted = true

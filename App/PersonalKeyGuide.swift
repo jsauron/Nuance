@@ -4,7 +4,10 @@ struct PersonalKeyGuide: View {
     @Environment(\.scenePhase) private var phase
     @FocusState private var focused: Bool
     @State private var entry = ""
+    @Binding var automatic: Bool
     @State private var configured = false
+    @State private var confirmAutomatic = false
+    @State private var pendingKey: UUID?
     @State private var replacing = false
     @State private var confirmDelete = false
     @State private var confirmTest = false
@@ -26,18 +29,80 @@ struct PersonalKeyGuide: View {
                     .accessibilityIdentifier("NuanceKeyStatus")
             }
             Divider()
+            automaticControl
             Text("Dans **Réglages → Général → Clavier → Claviers**, active **Autoriser l’accès complet** pour chaque clavier Nuance que tu utilises avec OpenAI.")
-            Text("Sélectionne ton texte, touche **Nuance** puis **OpenAI**. Vérifie l’aperçu avant chaque envoi.")
-            Text("La frappe et la relecture locale fonctionnent sans clé. OpenAI peut conserver les extraits confirmés jusqu’à 30 jours par défaut pour prévenir les abus.")
+            if !automatic {
+                Text("En mode manuel, sélectionne ton texte, touche **Nuance** puis **OpenAI** et confirme l’aperçu.")
+            }
+            Text("OpenAI facture les appels. La bêta autorise 5 tentatives par minute et 100 par mois, tests inclus. OpenAI peut conserver les extraits jusqu’à 30 jours par défaut pour prévenir les abus.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
         .font(.subheadline)
         .padding().background(.thinMaterial, in: RoundedRectangle(cornerRadius: 20))
-        .onAppear { configured = PersonalKey.isConfigured }
+        .onAppear { refresh() }
         .onDisappear { reset() }
         .onChange(of: phase) {
-            if phase == .active { configured = PersonalKey.isConfigured }
+            if phase == .active { refresh() }
             else { reset() }
+        }
+    }
+
+    private var automaticControl: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle("Analyse automatique OpenAI", isOn: Binding(get: { automatic }, set: { @MainActor in toggleAutomatic($0) }))
+                .font(.headline).tint(nuanceBlue)
+                .frame(minHeight: 44)
+                .disabled(!configured || (replacing && !automatic))
+                .accessibilityIdentifier("NuanceAutomaticOpenAI")
+                .alert("Autoriser les envois automatiques à OpenAI ?", isPresented: $confirmAutomatic) {
+                    Button("Autoriser et activer") { enableAutomatic() }
+                    Button("Annuler", role: .cancel) { pendingKey = nil }
+                } message: {
+                    Text("""
+                    Dans toutes les apps avec Nuance et l’accès complet, après 0,5 s de pause, OpenAI peut recevoir ton brouillon, même inachevé ou jamais envoyé, et la relation et l’intention choisies. Les deux claviers sont concernés jusqu’à désactivation.
+
+                    Les filtres peuvent manquer des données sensibles. Aucun message reçu ni capture de contexte n’est joint automatiquement. Appels facturés. Conservation possible jusqu’à 30 jours par défaut.
+                    """)
+                }
+            Text(automaticHint)
+                .fixedSize(horizontal: false, vertical: true)
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private var automaticHint: String {
+        if !configured { return "Enregistre ta clé pour activer cette option." }
+        if automatic {
+            return "Après 0,5 s de pause, les deux claviers peuvent envoyer tes brouillons à OpenAI dans toutes les apps. Désactive ici ou depuis le clavier."
+        }
+        return "Après 0,5 s de pause, OpenAI peut relire le brouillon sans confirmation à chaque fois. Le remplacement reste ton choix."
+    }
+
+    private func refresh() {
+        configured = PersonalKey.isConfigured
+        automatic = PersonalKey.automaticRevision != nil
+    }
+
+    private func toggleAutomatic(_ enabled: Bool) {
+        guard phase == .active else { return }
+        notice = nil
+        if enabled {
+            guard let key = PersonalKey.revision else { refresh(); return }
+            pendingKey = key
+            confirmAutomatic = true
+        } else {
+            if !PersonalKey.setAutomatic(false) {
+                notice = "Désactivation impossible. Coupe l’accès complet pour les deux claviers dans Réglages."
+            }
+            refresh()
+        }
+    }
+
+    private func enableAutomatic() {
+        defer { pendingKey = nil; refresh() }
+        guard phase == .active, let pendingKey, pendingKey == PersonalKey.revision else { return }
+        if !PersonalKey.setAutomatic(true) {
+            notice = "Activation non confirmée. Vérifie le réglage après avoir déverrouillé ton iPhone."
         }
     }
 
@@ -114,14 +179,14 @@ struct PersonalKeyGuide: View {
             return
         }
         reset()
-        configured = true
+        refresh()
     }
 
     private func remove() {
         guard phase == .active, test == nil else { return }
         reset()
-        if PersonalKey.remove() { configured = false }
-        else { notice = "La clé n’a pas pu être retirée du Trousseau." }
+        if !PersonalKey.remove() { notice = "La clé n’a pas pu être retirée du Trousseau." }
+        refresh()
     }
 
     private func startTest() {
@@ -154,6 +219,8 @@ struct PersonalKeyGuide: View {
         entry = ""
         replacing = false
         confirmDelete = false
+        confirmAutomatic = false
+        pendingKey = nil
         confirmTest = false
     }
 }

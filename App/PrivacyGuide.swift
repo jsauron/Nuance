@@ -19,15 +19,16 @@ private struct Hint: View {
 struct PrivacyGuide: View {
     @Environment(\.scenePhase) private var phase
     @State private var model = NuanceEngine.availability
+    @State private var automatic = false
     @State private var probe: Task<Void, Never>?
     @State private var expiration = ContextPreferences.expires
     @State private var saved = ContextPreferences.saved
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            if PersonalKey.enabled { PersonalKeyGuide() }
+            if PersonalKey.enabled { PersonalKeyGuide(automatic: $automatic) }
             VStack(alignment: .leading, spacing: 14) {
                 Label("Confidentialité", systemImage: "lock.shield").font(.title2.bold())
-                LabeledContent("Analyse distante", value: PersonalKey.enabled ? "OpenAI sur demande" : "Aucune")
+                LabeledContent("Analyse distante", value: PersonalKey.enabled ? (automatic ? "OpenAI automatique" : "OpenAI sur demande") : "Aucune")
                 LabeledContent(PersonalKey.enabled ? "Historique dans Nuance" : "Messages enregistrés", value: "Aucun")
                 LabeledContent("IA locale dans l’app", value: model)
                 Button(probe == nil ? "Tester l’IA locale" : "Test en cours…") {

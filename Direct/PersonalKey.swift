@@ -1,6 +1,22 @@
 import Foundation
 import Security
 
+/// Two unrelated non-secret UUIDs. Every opt-in binds a fresh grant to
+/// exactly one credential revision. Turning off and back on invalidates old work.
+struct AutomaticGrant: Codable {
+    let token: UUID
+    let credential: UUID
+
+    init(credential: UUID) {
+        token = UUID()
+        self.credential = credential
+    }
+
+    func authorizes(_ expected: UUID, key: UUID?) -> Bool {
+        token == expected && credential == key
+    }
+}
+
 /// Only the signed personal beta grants the app and the two extensions the
 /// same default access group. Neither the key nor the prompt is a preference.
 enum PersonalKey {
@@ -30,13 +46,82 @@ enum PersonalKey {
         guard enabled, valid(value) else { return false }
         let id = UUID()
         let stored = Vault.write(.credential, bytes: Data(value.utf8), label: id, replacing: revision)
-        return stored && revision == id
+        guard stored, revision == id else { return false }
+        // Rotation invalidates the old grant even if cleanup fails.
+        _ = Vault.delete(.automatic)
+        return true
     }
 
     static func remove() -> Bool {
         guard enabled else { return false }
-        let status = SecItemDelete(Vault.query(.credential) as CFDictionary)
-        return status == errSecSuccess || status == errSecItemNotFound
+        guard Vault.delete(.credential) else { return false }
+        _ = Vault.delete(.automatic)
+        return true
+    }
+
+    static var automaticRevision: UUID? {
+        guard enabled, let grant = Vault.grant, grant.credential == revision else { return nil }
+        return grant.token
+    }
+
+    // A Keychain item can survive deletion of the app. On first host launch
+    // after a fresh installation, reset the opt-in without touching the key.
+    @discardableResult
+    static func prepareHost() -> Bool {
+        guard enabled, Bundle.main.bundleIdentifier == "fr.jeannesauron.nuance" else { return false }
+        let marker = "nuancePreparedOpenAIPreferences"
+        if UserDefaults.standard.bool(forKey: marker) { return true }
+        guard Vault.delete(.automatic) else { return false }
+        UserDefaults.standard.set(true, forKey: marker)
+        return true
+    }
+
+    static func setAutomatic(_ value: Bool) -> Bool {
+        guard enabled else { return false }
+        // Either keyboard can revoke. Only the host can issue a grant.
+        guard value else { return Vault.delete(.automatic) }
+        guard prepareHost(), let credential = revision else { return false }
+        let grant = AutomaticGrant(credential: credential)
+        guard let bytes = try? JSONEncoder().encode(grant),
+              Vault.write(.automatic, bytes: bytes, label: grant.token, replacing: Vault.grant?.token) else {
+            return false
+        }
+        return automaticRevision == grant.token
+    }
+
+    @MainActor
+    static func automaticRequest(_ input: MacInput, revision expected: UUID,
+                                 current: @escaping @MainActor () -> Bool) async throws -> MacReply {
+        try Task.checkCancellation()
+        guard enabled, current(), input.received.isEmpty else { throw CancellationError() }
+        let key = try await prepareAutomatic(input, expected: expected)
+        try Task.checkCancellation()
+        guard current() else { throw CancellationError() }
+        // OpenAIClient checks this closure immediately before dispatch and again
+        // on receipt. Re-read the shared grant even when the draft is unchanged.
+        return try await OpenAIClient.review(input, key: key) {
+            current() && automaticRevision == expected && !Task.isCancelled
+        }
+    }
+
+    // Keep privacy screening, secret lookup and quota writes off the typing path.
+    // The structured task stays cancellable by the keyboard for the whole pause.
+    @concurrent
+    private static func prepareAutomatic(_ input: MacInput, expected: UUID) async throws -> String {
+        try Task.checkCancellation()
+        guard AutomaticPrivacy.allows(input), let grant = Vault.grant,
+              grant.authorizes(expected, key: revision) else { throw CancellationError() }
+        let key = try credential(grant.credential)
+        try Task.checkCancellation()
+        guard automaticRevision == expected else { throw CancellationError() }
+        guard Vault.reserve() else { throw OpenAIError.localLimit }
+        return key
+    }
+
+    private static func credential(_ expected: UUID) throws -> String {
+        guard let bytes = Vault.data(.credential, matching: expected),
+              let key = String(data: bytes, encoding: .utf8), valid(key) else { throw OpenAIError.invalidKey }
+        return key
     }
 
     @MainActor
@@ -45,15 +130,13 @@ enum PersonalKey {
         _ = try await request(MacInput(testDraft, received: "", options: .init()), revision: current) { true }
     }
 
-    // The only two callers are explicit confirmation of the immutable preview
-    // and the app's fixed, fictional connection test.
+    // Manual preview and fixed connection test require individual confirmation.
     @MainActor
     static func request(_ input: MacInput, revision expected: UUID,
                         current: @escaping @MainActor () -> Bool) async throws -> MacReply {
         try Task.checkCancellation()
         guard enabled, current(), input.allowed else { throw CancellationError() }
-        guard let bytes = Vault.data(.credential, matching: expected),
-              let key = String(data: bytes, encoding: .utf8), valid(key) else { throw OpenAIError.invalidKey }
+        let key = try credential(expected)
         guard current(), revision == expected else { throw CancellationError() }
         guard Vault.reserve() else { throw OpenAIError.localLimit }
         return try await OpenAIClient.review(input, key: key) {
@@ -63,7 +146,21 @@ enum PersonalKey {
 }
 
 private enum Vault {
-    enum Item: String { case credential, budget }
+    enum Item: String { case credential, budget, automatic }
+
+    static var grant: AutomaticGrant? {
+        var search = query(.automatic)
+        search[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(search as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return try? JSONDecoder().decode(AutomaticGrant.self, from: data)
+    }
+
+    static func delete(_ item: Item) -> Bool {
+        let status = SecItemDelete(query(item) as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
+    }
 
     static func query(_ item: Item) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
