@@ -19,7 +19,7 @@ Grâce à une architecture d’IA hybride embarquée, Nuance analyse les formula
 
 Avec justesse, spontanéité et authenticité.
 
-> **Bêta interne facultative** · [Configurer OpenAI sur iPhone](Docs/AI/CLE_IPHONE.md). Par défaut, chaque avis distant nécessite un aperçu et une confirmation. L’option « Analyse automatique OpenAI » autorise séparément les deux claviers à transmettre un brouillon après une pause de 500 ms. La commande OpenAI du bandeau permet de désactiver cette option.
+> **Bêta interne facultative** · [Configurer OpenAI sur iPhone](Docs/AI/CLE_IPHONE.md). Par défaut, chaque avis distant nécessite un aperçu et une confirmation. L’option « Analyse automatique OpenAI » autorise séparément les deux claviers à transmettre un brouillon après une pause de 0,5 à 0,85 seconde. Dans « OpenAI et confidentialité », tu peux suivre les appels et le budget local de 10 $ US par mois, réserves comprises. La commande OpenAI du bandeau permet de désactiver cette option.
 
 ## Une intelligence qui s’adapte à l’intention
 

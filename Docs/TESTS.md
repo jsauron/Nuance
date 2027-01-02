@@ -4,6 +4,8 @@
 
 Suivre la [recette OpenAI sur iPhone](AI/CLE_IPHONE.md) en AZERTY et QWERTY sur contenu fictif. Vérifier l’option initialement inactive avec une clé existante, l’annulation de la demande d’autorisation et le partage du choix après confirmation. Contrôler sans réseau ni accès complet, en lecture seule puis en frappe, après une pause, pendant une édition rapide et sur changement de champ. Vérifier le message reçu exclu de l’automatique, le blocage d’un code fictif, la suspension depuis le bandeau, le retour manuel, la révocation et l’absence de remplacement sur sélection partielle. Chronométrer séparément le premier signal, la proposition et la frappe.
 
+Dans **OpenAI et confidentialité**, relever le nombre initial, y compris les anciennes tentatives du mois. Après « Ok merci » sans alerte, revenir dans l’app et vérifier le compteur inchangé. Après une demande fictive admissible, vérifier une seule tentative, puis le montant mobilisé et la réserve si le coût est inconnu. Refaire le test sur l’autre disposition et vérifier le cumul. Vérifier les seuils par horloge simulée dans les tests unitaires, sans épuiser le crédit sur l’appareil. Après suspension, aucune analyse automatique.
+
 ## Recette courte
 
 À lancer dès la première bêta contenant le changement. Avec le même texte fictif, hors ligne sans accès complet, rejouer AZERTY et QWERTY dans Notes puis Messages et WhatsApp. Ne rien envoyer.

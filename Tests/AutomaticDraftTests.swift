@@ -61,6 +61,63 @@ final class AutomaticDraftTests: XCTestCase {
     }
 
     @MainActor
+    func testOnlyStandaloneAcknowledgementsStayLocal() async throws {
+        var calls = 0
+        let analysis = AutomaticAnalysis { _, _, valid in
+            XCTAssertTrue(valid())
+            calls += 1
+            return MacReply(id: "fixture", action: "keep", rewrite: "", question: "", error: nil)
+        }
+        for text in ["OK merci", "  Ok,  merci. ", "Merci beaucoup !", "Bien reçu", "Bien noté.", "Thank you", "Ok, thanks!"] {
+            let draft = try XCTUnwrap(AutomaticDraft(field(text), options: .init(), grant: consent))
+            XCTAssertTrue(AutomaticPrivacy.allows(draft.input))
+            _ = try await analysis.review(draft) { true }
+            XCTAssertEqual(calls, 0, text)
+        }
+        for text in ["Ok merci ?", "MERCI BEAUCOUP", "Ok merci !!!", "Ok merci ❤️", "« Bien reçu »", "Non merci",
+                     "Bien reçu, mais je refuse.", "Merci beaucoup, viens me chercher."] {
+            let draft = try XCTUnwrap(AutomaticDraft(field(text), options: .init(), grant: consent))
+            let previous = calls
+            analysis.reset()
+            _ = try await analysis.review(draft) { true }
+            XCTAssertEqual(calls, previous + 1, text)
+        }
+        let acknowledgement = try XCTUnwrap(AutomaticDraft(field("Bien reçu"), options: .init(), grant: consent))
+        analysis.reset()
+        let previous = calls
+        _ = try await analysis.review(acknowledgement, cue: .clarify) { true }
+        XCTAssertEqual(calls, previous + 1)
+    }
+
+    func testPausesFavorCompletedSentencesAndFreshSignals() throws {
+        let partial = try XCTUnwrap(AutomaticDraft(field("On peut venir"), options: .init(), grant: consent))
+        XCTAssertEqual(AutomaticAnalysis.pause(for: partial, cue: .neutral), 850)
+        for cue in [ReadingCue.reserve, .shorten, .clarify, .pause] {
+            XCTAssertEqual(AutomaticAnalysis.pause(for: partial, cue: cue), 500)
+        }
+        for suffix in [".", "…", " ? ", "!\n"] {
+            let draft = try XCTUnwrap(AutomaticDraft(field("On peut venir" + suffix), options: .init(), grant: consent))
+            XCTAssertEqual(AutomaticAnalysis.pause(for: draft, cue: .neutral), 500)
+        }
+    }
+
+    func testCosmeticEditsKeepMeaningfulChangesDistinct() throws {
+        func draft(_ text: String) throws -> AutomaticDraft {
+            try XCTUnwrap(AutomaticDraft(field(text), options: .init(), grant: consent))
+        }
+        let original = try draft("Je n’ai pas dû venir.")
+        let spacing = try draft(" Je n'ai  pas dû venir. ")
+        XCTAssertEqual(original.stamp, spacing.stamp)
+        XCTAssertNotEqual(original.original, spacing.original)
+        XCTAssertEqual(try draft("Je veux vraimnet venir.").stamp, try draft("Je veux vraiment venir.").stamp)
+        XCTAssertEqual(try draft("See you tomorow!").stamp, try draft("See you tomorrow!").stamp)
+        XCTAssertNotEqual(try draft("Je veux vraimnet venir.").stamp, try draft("Je ne veux vraiment pas venir.").stamp)
+        for text in ["Je n’ai pas du venir.", "Je n’ai pas dû venir ?", "J’ai dû venir.", "Je n’ai pas\ndû venir."] {
+            XCTAssertNotEqual(original.stamp, try draft(text).stamp, text)
+        }
+    }
+
+    @MainActor
     func testOldResponseCannotEraseOrReplaceNewDraft() async throws {
         let first = try XCTUnwrap(AutomaticDraft(field(message), options: .init(), grant: consent))
         let next = try XCTUnwrap(AutomaticDraft(field(message), options: .init(intention: .boundary), grant: consent))

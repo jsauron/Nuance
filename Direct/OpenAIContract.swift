@@ -49,12 +49,14 @@ enum OpenAIContract {
               input.relation.isEmpty || Relationship(rawValue: input.relation) != nil,
               input.intention.isEmpty || Intention(rawValue: input.intention) != nil,
               !fields.values.contains(where: { $0.contains(key) }),
-              let payload = try? JSONEncoder().encode(fields), payload.count <= 4096 else {
+              let payload = try? JSONEncoder().encode(fields), payload.count <= 4096,
+              let schema = try? JSONSerialization.data(withJSONObject: format),
+              instructions.utf8.count + schema.count + payload.count + 1024 <= ResponseCost.inputAllowance else {
             throw OpenAIError.invalidReply
         }
         let body: [String: Any] = [
             "model": model, "store": false, "service_tier": "default", "reasoning": ["effort": "none"],
-            "max_output_tokens": 240, "instructions": instructions,
+            "max_output_tokens": ResponseCost.outputLimit, "instructions": instructions,
             "input": String(decoding: payload, as: UTF8.self), "text": ["format": format]
         ]
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
