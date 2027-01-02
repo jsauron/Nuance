@@ -24,6 +24,23 @@ enum PersonalKey {
     static let testDraft = "On se retrouve demain ?"
     static var isConfigured: Bool { revision != nil }
 
+    @concurrent
+    static func usage() async -> BudgetUsage? {
+        enabled ? Vault.budget.usage() : nil
+    }
+
+    @concurrent
+    static func reserve() async throws -> TrialBudget.Ticket {
+        try Task.checkCancellation()
+        guard enabled else { throw OpenAIError.unavailable }
+        return try Vault.budget.reserve()
+    }
+
+    @concurrent
+    static func settle(_ ticket: TrialBudget.Ticket, cost: Int) async {
+        Vault.budget.settle(ticket, cost: cost)
+    }
+
     static func ready(_ fullAccess: Bool) -> Bool {
         enabled && fullAccess && isConfigured
     }
@@ -114,7 +131,6 @@ enum PersonalKey {
         let key = try credential(grant.credential)
         try Task.checkCancellation()
         guard automaticRevision == expected else { throw CancellationError() }
-        guard Vault.reserve() else { throw OpenAIError.localLimit }
         return key
     }
 
@@ -138,7 +154,6 @@ enum PersonalKey {
         guard enabled, current(), input.allowed else { throw CancellationError() }
         let key = try credential(expected)
         guard current(), revision == expected else { throw CancellationError() }
-        guard Vault.reserve() else { throw OpenAIError.localLimit }
         return try await OpenAIClient.review(input, key: key) {
             current() && revision == expected && !Task.isCancelled
         }
@@ -203,40 +218,19 @@ private enum Vault {
         return SecItemAdd(search as CFDictionary, nil) == errSecSuccess
     }
 
-    static func reserve() -> Bool {
-        let existing = attributes(.budget)?[kSecAttrLabel as String] as? String
-        let previous = existing.flatMap(UUID.init(uuidString:))
-        var budget = TrialBudget()
-        if let previous {
-            guard let bytes = data(.budget, matching: previous),
-                  let saved = try? JSONDecoder().decode(TrialBudget.self, from: bytes) else { return false }
-            budget = saved
-        }
-        guard budget.reserve(at: Date()), let data = try? JSONEncoder().encode(budget) else { return false }
-        return write(.budget, bytes: data, label: UUID(), replacing: previous)
-    }
-}
-
-/// Numeric counters only. Shared across connection tests, both keyboards
-/// and key changes. These local limits do not cap usage outside this app.
-struct TrialBudget: Codable {
-    private var month = 0
-    private var count = 0
-    private var slots: [Date] = []
-
-    mutating func reserve(at now: Date) -> Bool {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        let period = 12 * calendar.component(.year, from: now) + calendar.component(.month, from: now)
-        guard period >= month, (0 ... 100).contains(count), slots.count <= 5 else { return false }
-        slots.removeAll { $0 <= now }
-        if period > month {
-            month = period
-            count = 0
-        }
-        guard count < 100, slots.count < 5 else { return false }
-        count += 1
-        slots.append(now.addingTimeInterval(60))
-        return true
-    }
+    static let budget = BudgetStore(read: {
+        var search = query(.budget)
+        search[kSecReturnAttributes as String] = true
+        search[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(search as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let item = result as? [String: Any],
+              let label = item[kSecAttrLabel as String] as? String,
+              let revision = UUID(uuidString: label),
+              let bytes = item[kSecValueData as String] as? Data else { throw OpenAIError.localLimit }
+        return BudgetStore.State(bytes: bytes, revision: revision)
+    }, write: { bytes, revision, previous in
+        write(.budget, bytes: bytes, label: revision, replacing: previous)
+    })
 }

@@ -7,7 +7,7 @@ enum OpenAIError: Error, Equatable {
         switch self {
         case .invalidKey: "Clé refusée. Vérifie ta clé dans Nuance."
         case .permission: "Cette clé doit autoriser l’API Responses et le modèle GPT-5.4 mini."
-        case .localLimit: "Limite de la bêta atteinte. 5 appels par minute et 100 par mois, tests inclus."
+        case .localLimit: "Budget indisponible ou limite atteinte. Vérifie la consommation dans Nuance."
         case .limit: "Limite OpenAI atteinte. Vérifie ton crédit ou réessaie plus tard."
         case .unavailable: "OpenAI indisponible. Vérifie ta connexion ou réessaie plus tard."
         case .invalidReply: "Relecture impossible à vérifier. Ton texte est inchangé."
@@ -19,13 +19,24 @@ enum OpenAIClient {
     @MainActor
     static func review(_ input: MacInput, key: String, valid: @MainActor () -> Bool = { true }) async throws -> MacReply {
         guard PersonalKey.enabled else { throw OpenAIError.unavailable }
+        guard !Task.isCancelled, valid() else { throw CancellationError() }
         let request = try OpenAIContract.request(input, key: key)
         let session = URLSession(configuration: configuration(), delegate: NoRedirect(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
+        let ticket = try await PersonalKey.reserve()
+        // This is the only point where we can prove no request has left the device.
+        guard ticket.current(at: Date()), !Task.isCancelled, valid() else {
+            await PersonalKey.settle(ticket, cost: 0)
+            throw CancellationError()
+        }
         return try await approved(key: key, valid: valid) {
             let (bytes, response) = try await session.bytes(for: request)
             try check(response)
-            return try await collect(bytes)
+            let data = try await collect(bytes)
+            if let amount = ResponseCost.amount(for: data) {
+                await PersonalKey.settle(ticket, cost: amount)
+            }
+            return data
         }
     }
 

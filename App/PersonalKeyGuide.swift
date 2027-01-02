@@ -1,5 +1,7 @@
 import SwiftUI
 
+private let callFormat = IntegerFormatStyle<Int>.number.locale(Locale(identifier: "fr_FR"))
+
 struct PersonalKeyGuide: View {
     @Environment(\.scenePhase) private var phase
     @FocusState private var focused: Bool
@@ -12,6 +14,7 @@ struct PersonalKeyGuide: View {
     @State private var confirmDelete = false
     @State private var confirmTest = false
     @State private var test: Task<Void, Never>?
+    @State private var usageRevision = UUID()
     @State private var notice: String?
 
     var body: some View {
@@ -30,11 +33,13 @@ struct PersonalKeyGuide: View {
             }
             Divider()
             automaticControl
+            Divider()
+            MonthlyUsage(revision: phase == .active ? usageRevision : nil)
             Text("Dans **Réglages → Général → Clavier → Claviers**, active **Autoriser l’accès complet** pour chaque clavier Nuance que tu utilises avec OpenAI.")
             if !automatic {
                 Text("En mode manuel, sélectionne ton texte, touche **Nuance** puis **OpenAI** et confirme l’aperçu.")
             }
-            Text("OpenAI facture les appels. La bêta autorise 5 tentatives par minute et 100 par mois, tests inclus. OpenAI peut conserver les extraits jusqu’à 30 jours par défaut pour prévenir les abus.")
+            Text("OpenAI facture les appels et peut conserver les extraits jusqu’à 30 jours par défaut pour prévenir les abus.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
         .font(.subheadline)
@@ -59,9 +64,11 @@ struct PersonalKeyGuide: View {
                     Button("Annuler", role: .cancel) { pendingKey = nil }
                 } message: {
                     Text("""
-                    Dans toutes les apps avec Nuance et l’accès complet, après 0,5 s de pause, OpenAI peut recevoir ton brouillon, même inachevé ou jamais envoyé, et la relation et l’intention choisies. Les deux claviers sont concernés jusqu’à désactivation.
+                    Dans toutes les apps avec l’accès complet, les deux claviers peuvent envoyer à OpenAI ton brouillon, même inachevé ou jamais envoyé, avec la relation et l’intention choisies, jusqu’à désactivation.
 
-                    Les filtres peuvent manquer des données sensibles. Aucun message reçu ni capture de contexte n’est joint automatiquement. Appels facturés. Conservation possible jusqu’à 30 jours par défaut.
+                    Nuance attend 0,5 s en fin de phrase ou en cas d’alerte, 0,85 s sinon. Aucun message reçu ni capture du contexte n’est joint. Les filtres peuvent manquer des données sensibles. Conservation possible jusqu’à 30 jours par défaut.
+
+                    Appels facturés. Sur cet iPhone, Nuance autorise \(TrialBudget.minuteCalls) appels par minute et \(TrialBudget.monthlyCalls.formatted(callFormat)) par mois, dans la limite de \(TrialBudget.monthlyUSD) $ US estimés par mois. Les autres usages de ta clé restent hors de ce budget.
                     """)
                 }
             Text(automaticHint)
@@ -73,9 +80,9 @@ struct PersonalKeyGuide: View {
     private var automaticHint: String {
         if !configured { return "Enregistre ta clé pour activer cette option." }
         if automatic {
-            return "Après 0,5 s de pause, les deux claviers peuvent envoyer tes brouillons à OpenAI dans toutes les apps. Désactive ici ou depuis le clavier."
+            return "Après une pause de 0,5 à 0,85 s, les deux claviers peuvent envoyer tes brouillons à OpenAI dans toutes les apps. Désactive ici ou depuis le clavier."
         }
-        return "Après 0,5 s de pause, OpenAI peut relire le brouillon sans confirmation à chaque fois. Le remplacement reste ton choix."
+        return "Après une pause de 0,5 à 0,85 s, OpenAI peut relire le brouillon sans confirmation à chaque fois. Le remplacement reste ton choix."
     }
 
     private func refresh() {
@@ -193,6 +200,9 @@ struct PersonalKeyGuide: View {
         guard phase == .active, PersonalKey.enabled, configured, test == nil else { return }
         notice = "Vérification en cours…"
         test = Task { @MainActor in
+            // Cancellation may race the asynchronous reservation. Refresh after
+            // the request unwinds, including a late release of unused credit.
+            defer { usageRevision = UUID() }
             guard !Task.isCancelled, phase == .active else { return }
             let result: String
             do {
@@ -222,5 +232,62 @@ struct PersonalKeyGuide: View {
         confirmAutomatic = false
         pendingKey = nil
         confirmTest = false
+    }
+}
+
+private struct MonthlyUsage: View {
+    let revision: UUID?
+    @State private var usage: BudgetUsage?
+    @State private var unavailable = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let usage {
+                summary(usage)
+            } else if unavailable {
+                Text("Consommation indisponible. Rouvre les réglages de Nuance pour réessayer.")
+            } else {
+                ProgressView("Lecture du budget…")
+            }
+            Text("Estimation sur cet iPhone en dollars US, tests inclus. Remise à zéro le 1er du mois (UTC).")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .task(id: revision) {
+            guard revision != nil else { return }
+            let snapshot = await PersonalKey.usage()
+            guard !Task.isCancelled else { return }
+            usage = snapshot
+            unavailable = snapshot == nil
+        }
+    }
+
+    @ViewBuilder
+    private func summary(_ snapshot: BudgetUsage) -> some View {
+        let total = snapshot.estimatedUSD + snapshot.reservedUSD
+        LabeledContent("Budget mensuel") {
+            Text("\(amount(total)) sur \(TrialBudget.monthlyUSD) $")
+                .foregroundStyle(nuanceBlue).monospacedDigit()
+        }
+        .font(.headline)
+        ProgressView(value: min(total, Double(TrialBudget.monthlyUSD)), total: Double(TrialBudget.monthlyUSD))
+            .tint(nuanceBlue).accessibilityHidden(true)
+        Text("\(snapshot.calls.formatted(callFormat)) sur \(TrialBudget.monthlyCalls.formatted(callFormat)) appels · \(TrialBudget.minuteCalls) par minute")
+            .monospacedDigit()
+            .accessibilityIdentifier("NuanceUsageCalls")
+        if snapshot.reservedUSD > 0 {
+            Text("Dont \(amount(snapshot.reservedUSD)) de réserve pour les appels au coût inconnu.")
+                .font(.footnote)
+        }
+        if snapshot.blocked {
+            Label("Plafond mensuel atteint. La relecture locale reste disponible.", systemImage: "pause.circle")
+                .font(.subheadline.weight(.semibold))
+        }
+    }
+
+    private func amount(_ value: Double) -> String {
+        if value > 0 && value < 0.001 { return "< 0,001 $" }
+        let decimals = value > 0 && value < 0.01 ? 3 : 2
+        return value.formatted(.number.locale(Locale(identifier: "fr_FR")).precision(.fractionLength(decimals))) + " $"
     }
 }

@@ -15,6 +15,7 @@ final class TypingReview {
     private var version = 0
     private var pending: AutomaticDraft?
     private var localWork: Task<Void, Never>?
+    private var localCue = ReadingCue.neutral
     private var lastImpact: TimeInterval = -10
 
     func bind(_ host: KeyboardViewController, strip: KeyboardStrip) {
@@ -46,6 +47,7 @@ final class TypingReview {
     func cancel(session: Bool = false) {
         version &+= 1
         pending = nil
+        localCue = .neutral
         cancelLocal()
         work?.cancel()
         work = nil
@@ -83,8 +85,13 @@ final class TypingReview {
                 let pause = draft == nil ? Typing.modelPause : AutomaticAnalysis.delay
                 try await Task.sleep(until: start.advanced(by: .milliseconds(pause)), clock: .continuous)
                 guard !Task.isCancelled, let self, self.version == token else { return }
-                self.pending = nil
                 if let draft {
+                    let delay = AutomaticAnalysis.pause(for: draft, cue: self.localCue)
+                    if delay > AutomaticAnalysis.delay {
+                        try await Task.sleep(until: start.advanced(by: .milliseconds(delay)), clock: .continuous)
+                        guard !Task.isCancelled, self.version == token else { return }
+                    }
+                    self.pending = nil
                     try await self.request(draft, token: token)
                 } else if self.grant == nil {
                     await self.apple(token: token)
@@ -106,7 +113,7 @@ final class TypingReview {
         }
         limit(2500, token: token, remote: true)
         defer { if version == token { deadline?.cancel() } }
-        guard let result = try await analysis.review(draft, current: valid),
+        guard let result = try await analysis.review(draft, cue: localCue, current: valid),
               valid(), PersonalKey.automaticRevision == draft.grant else { return }
         show(result, draft: draft)
         expiry = Task { [weak self] in
@@ -210,6 +217,7 @@ extension TypingReview {
         localWork = Task { [weak self] in
             let result = await ReadingCue.compute(current.draft)
             guard !Task.isCancelled, self?.version == token, self?.host?.liveMatches(current) == true else { return }
+            self?.localCue = result.0
             self?.host?.showCue(result, current: current)
             guard (1 ... 2000).contains(current.draft.count), let choice = self?.host?.languageChoice else { return }
             do { try await Task.sleep(for: .milliseconds(185)) } catch { return }

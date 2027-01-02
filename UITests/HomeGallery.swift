@@ -74,6 +74,9 @@
             XCTAssertTrue(automation.waitForExistence(timeout: 5))
             XCTAssertFalse(automation.isEnabled)
             XCTAssertEqual(automation.value as? String, "0")
+            let usage = app.staticTexts["NuanceUsageCalls"].firstMatch
+            XCTAssertTrue(usage.waitForExistence(timeout: 5))
+            XCTAssertTrue(usage.label.hasPrefix("0 sur "))
             // The gallery only captures the empty form, with no typing or API call.
             capture("key-\(appearance)", in: app)
             app.buttons["Fermer"].firstMatch.tap()

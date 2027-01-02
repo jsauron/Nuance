@@ -29,12 +29,12 @@ final class PersonalKeyTests: XCTestCase {
     func testRateLimitSurvivesReloadAndBlocksClockRollback() throws {
         var budget = TrialBudget()
         let start = Date(timeIntervalSince1970: 1704067200)
-        for _ in 0 ..< 5 { XCTAssertTrue(budget.reserve(at: start)) }
+        for _ in 0 ..< 15 { XCTAssertNotNil(budget.reserve(at: start)) }
         budget = try JSONDecoder().decode(TrialBudget.self, from: JSONEncoder().encode(budget))
-        XCTAssertFalse(budget.reserve(at: start.addingTimeInterval(59)))
-        for i in 1 ... 95 { XCTAssertTrue(budget.reserve(at: start.addingTimeInterval(Double(i) * 60))) }
-        XCTAssertFalse(budget.reserve(at: start.addingTimeInterval(6050)))
-        XCTAssertTrue(budget.reserve(at: start.addingTimeInterval(31 * 86400)))
-        XCTAssertFalse(budget.reserve(at: start))
+        XCTAssertNil(budget.reserve(at: start.addingTimeInterval(59)))
+        XCTAssertNotNil(budget.reserve(at: start.addingTimeInterval(60)))
+        XCTAssertNil(budget.reserve(at: start.addingTimeInterval(59)))
+        XCTAssertNotNil(budget.reserve(at: start.addingTimeInterval(31 * 86400)))
+        XCTAssertNil(budget.reserve(at: start))
     }
 }
